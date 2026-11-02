@@ -1,11 +1,4 @@
 {
-  "compilerVersion": "1.3.0",
-  "dependencies": {
-    "image": "4.8.0",
-    "vector_graphics_compiler": "1.3.0",
-    "vector_graphics_runtimeTarget": "1.2.3",
-    "xml": "6.6.1"
-  },
   "maps": [
     {
       "artworkFrame": {
@@ -1075401,7 +1075394,6 @@
     }
   ],
   "preparationVersion": 3,
-  "runtimeVectorVersion": "1.2.3",
   "schemaVersion": 1,
   "sourceGeneration": "c194227b36f168984e31cf0acad828e2988ac711a78a366d3afb19f46b4962f6",
   "sourceLock": {
@@ -1075441,5 +1075433,13 @@
     "icebreaker",
     "labyrinth"
   ],
+  "toolchain": {
+    "image": "4.12.0",
+    "vector_graphics": "1.2.5",
+    "vector_graphics_codec": "1.1.13",
+    "vector_graphics_compiler": "1.3.4",
+    "xml": "6.6.1"
+  },
+  "vectorCodecFormat": 1,
   "vectorsCompiled": true
 }
