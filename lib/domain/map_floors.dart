@@ -84,9 +84,6 @@ class MapFloorPolicy {
       }
     }
     _layerOwners = Map.unmodifiable(owners);
-    _selectable = Map.unmodifiable({
-      for (final floor in this.floors) floor.id: floor,
-    });
   }
   final String mapId;
 
@@ -96,16 +93,11 @@ class MapFloorPolicy {
   /// The base floor's index in [floors].
   late final int baseIndex;
 
-  late final List<MapFloor> overlays = List.unmodifiable(
-    floors.where((floor) => floor.id != base.id),
-  );
   final bool exclusive;
   late final Map<String, MapFloor> _layerOwners;
-  late final Map<String, MapFloor> _selectable;
 
   /// Selectable floors in the prepared bottom-to-top order.
   final List<MapFloor> floors;
-  Iterable<MapFloor> get selectableFloors => _selectable.values;
 
   /// Whether any prepared floor provides automatic classification data.
   late final bool supportsAutomaticHeight = floors.any(
@@ -113,6 +105,20 @@ class MapFloorPolicy {
   );
 
   MapFloorSelection reset() => MapFloorSelection._(this, const {});
+
+  void _requireSelectableFloor(String floorId) {
+    if (_layerOwners[floorId]?.id != floorId) {
+      throw ArgumentError.value(
+        floorId,
+        'floorId',
+        'Not a manually selectable floor.',
+      );
+    }
+  }
+
+  /// Returns the explicit [floorId], or classifies [position] if unassigned.
+  String? floorIdForMarker(GamePoint position, {String? floorId}) =>
+      floorId ?? floorForPosition(position)?.id;
 
   /// Classifies [position] using the narrowest matching extent, then floor ID.
   ///
@@ -154,30 +160,9 @@ class MapFloorSelection {
           (floor) => selectedOverlayIds.contains(floor.id),
         );
 
-  MapFloorSelection select(String floorId) {
-    if (!policy._selectable.containsKey(floorId)) {
-      throw ArgumentError.value(
-        floorId,
-        'floorId',
-        'Not a manually selectable floor.',
-      );
-    }
-    if (floorId == policy.base.id) return policy.reset();
-    return MapFloorSelection._(
-      policy,
-      policy.exclusive ? {floorId} : {...selectedOverlayIds, floorId},
-    );
-  }
-
   /// Shows only [floorId] and the base if this map draws additive overlays.
   MapFloorSelection selectOnly(String floorId) {
-    if (!policy._selectable.containsKey(floorId)) {
-      throw ArgumentError.value(
-        floorId,
-        'floorId',
-        'Not a manually selectable floor.',
-      );
-    }
+    policy._requireSelectableFloor(floorId);
     return _selectOnly(floorId);
   }
 
@@ -192,28 +177,20 @@ class MapFloorSelection {
     return MapFloorSelection._(policy, {floorId});
   }
 
+  /// Toggles [floorId], or clears the overlays when it is the base.
   MapFloorSelection toggle(String floorId) {
-    if (!policy._selectable.containsKey(floorId)) {
-      throw ArgumentError.value(
-        floorId,
-        'floorId',
-        'Not a manually selectable floor.',
-      );
-    }
-    if (floorId == policy.base.id) return policy.reset();
+    policy._requireSelectableFloor(floorId);
+    if (floorId == policy.base.id) return _selectOnly(floorId);
     if (selectedOverlayIds.contains(floorId)) {
       return MapFloorSelection._(
         policy,
         {...selectedOverlayIds}..remove(floorId),
       );
     }
-    return select(floorId);
-  }
-
-  /// Selects the floor for [position], keeping this selection if unresolved.
-  MapFloorSelection followPosition(GamePoint? position) {
-    final floor = policy.floorForPosition(position);
-    return floor == null ? this : _selectOnly(floor.id);
+    return MapFloorSelection._(
+      policy,
+      policy.exclusive ? {floorId} : {...selectedOverlayIds, floorId},
+    );
   }
 
   bool isLayerVisible(String layerId) {
@@ -244,4 +221,78 @@ class MapFloorSelection {
   }) => floorId == null
       ? unknownHeight == UnknownHeightVisibility.visible
       : isLayerVisible(floorId);
+}
+
+/// The floor choices and player-floor evidence for one map.
+final class MapFloorState {
+  /// Starts at the base floor, with Auto on when the policy supports it.
+  MapFloorState.initial(MapFloorPolicy policy)
+    : this._(policy.reset(), true, null);
+
+  const MapFloorState._(this.selection, this._autoEnabled, this.playerFloor);
+
+  /// The floors selected for drawing and hit testing.
+  final MapFloorSelection selection;
+  final bool _autoEnabled;
+
+  /// The floor resolved from the latest sample, even when Auto is off.
+  final MapFloor? playerFloor;
+
+  /// Whether this map follows the resolved player floor.
+  bool get autoFollowing =>
+      _autoEnabled && selection.policy.supportsAutomaticHeight;
+
+  /// Resets the selection and player evidence while retaining Auto intent.
+  MapFloorState resetFor(MapFloorPolicy policy) {
+    final base = identical(policy, selection.policy)
+        ? selection._selectOnly(policy.base.id)
+        : policy.reset();
+    return _with(base, _autoEnabled, null);
+  }
+
+  /// Resolves [position] and follows it only when Auto is on.
+  ///
+  /// An unresolved position clears the player floor without moving selection.
+  MapFloorState withPlayerPosition(GamePoint? position) {
+    final floor = selection.policy.floorForPosition(position);
+    // With Auto on, a resolved floor is already the selected destination.
+    if (identical(floor, playerFloor)) return this;
+    return MapFloorState._(
+      floor != null && autoFollowing
+          ? selection._selectOnly(floor.id)
+          : selection,
+      _autoEnabled,
+      floor,
+    );
+  }
+
+  /// Sets Auto and follows the latest resolved floor when enabling it.
+  MapFloorState withAuto(bool enabled) {
+    if (!selection.policy.supportsAutomaticHeight) return this;
+    final floor = playerFloor;
+    return _with(
+      enabled && floor != null ? selection._selectOnly(floor.id) : selection,
+      enabled,
+      floor,
+    );
+  }
+
+  /// Toggles [floorId] and stops Auto, even if visibility does not change.
+  MapFloorState toggle(String floorId) =>
+      _with(selection.toggle(floorId), false, playerFloor);
+
+  /// Chooses [floorId] as the only destination and stops Auto.
+  MapFloorState showOnly(String floorId) =>
+      _with(selection.selectOnly(floorId), false, playerFloor);
+
+  MapFloorState _with(
+    MapFloorSelection next,
+    bool autoEnabled,
+    MapFloor? floor,
+  ) =>
+      identical(selection, next) &&
+          _autoEnabled == autoEnabled &&
+          identical(playerFloor, floor)
+      ? this
+      : MapFloorState._(next, autoEnabled, floor);
 }

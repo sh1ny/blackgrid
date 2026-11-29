@@ -497,14 +497,14 @@ class _MapWorkspaceState extends State<MapWorkspace> {
     }
   }
 
-  MapFloorSelection? get _railSelection {
-    final selection = maps.floorSelection;
-    if (selection == null || maps.error != null || maps.unavailable) {
+  MapFloorState? get _railFloorState {
+    final state = maps.floorState;
+    if (state == null || maps.error != null || maps.unavailable) {
       return null;
     }
-    final policy = selection.policy;
+    final policy = state.selection.policy;
     return policy.floors.length > 1 || policy.supportsAutomaticHeight
-        ? selection
+        ? state
         : null;
   }
 
@@ -514,14 +514,14 @@ class _MapWorkspaceState extends State<MapWorkspace> {
       _floorToastTimer = null;
       _floorToast = null;
     }
-    if (_rail.currentState?.hasFocus == true && _railSelection == null) {
+    if (_rail.currentState?.hasFocus == true && _railFloorState == null) {
       _focus.requestFocus();
     }
   }
 
   KeyEventResult _floorKey(KeyEvent event) {
     // Flutter otherwise invokes the route's default page-scroll action.
-    if (_railSelection == null || _rail.currentState?.isVisible != true) {
+    if (_railFloorState == null || _rail.currentState?.isVisible != true) {
       return switch (event.logicalKey) {
         LogicalKeyboardKey.pageUp ||
         LogicalKeyboardKey.pageDown => KeyEventResult.handled,
@@ -562,7 +562,7 @@ class _MapWorkspaceState extends State<MapWorkspace> {
       maps.setAutomaticFloorFollowing(!maps.automaticFloorFollowing);
 
   void _stepFloor(int by) {
-    final selection = _railSelection;
+    final selection = _railFloorState?.selection;
     if (selection == null) return;
     final floors = selection.policy.floors;
     final next = selection.currentIndex + by;
@@ -803,18 +803,16 @@ class _MapWorkspaceState extends State<MapWorkspace> {
           WidgetsBinding.instance.addPostFrameCallback((_) {
             if (mounted) maps.updateViewport(size);
           });
-          final selection = _railSelection;
-          final rail = selection == null
+          final floorState = _railFloorState;
+          final rail = floorState == null
               ? null
               : LayoutId(
                   id: _MapOverlay.rail,
                   child: MapFloorRail(
                     key: _rail,
-                    selection: selection,
-                    playerFloor: maps.playerFloor,
-                    autoFollowing: maps.automaticFloorFollowing,
+                    floorState: floorState,
                     collapsed: _railCollapsed,
-                    onActivate: selection.policy.exclusive
+                    onActivate: floorState.selection.policy.exclusive
                         ? maps.showOnlyFloor
                         : maps.toggleFloor,
                     onStep: _stepFloor,
@@ -997,7 +995,7 @@ class _MapWorkspaceState extends State<MapWorkspace> {
                           ),
                         ),
                       if (_floorToast case (final mapId, final message)
-                          when selection?.policy.mapId == mapId)
+                          when floorState?.selection.policy.mapId == mapId)
                         LayoutId(
                           id: _MapOverlay.toast,
                           child: IgnorePointer(
