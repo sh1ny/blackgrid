@@ -680,6 +680,143 @@ void main() {
     },
   );
 
+  group('player position before map binding', () {
+    late Completer<void> allowPack;
+    late List<String> requestedArt;
+    late MapController controller;
+
+    setUp(() {
+      allowPack = Completer<void>();
+      requestedArt = [];
+      final loadBytes = preparedPackBytes(
+        preparedPackManifest(
+          maps: [
+            _map(
+              'icebreaker',
+              exclusive: true,
+              labels: [
+                _label('Roof', 24, 8, ['Upper']),
+              ],
+            ),
+            _map('reserve', exclusive: true),
+          ],
+        ),
+        other: (path) async {
+          requestedArt.add(path.split('/').last);
+          return _picture();
+        },
+      );
+      controller = _controllerFor((path) async {
+        if (path.endsWith('/manifest.json')) await allowPack.future;
+        return loadBytes(path);
+      });
+      addTearDown(controller.dispose);
+      controller.updateViewport(const Size(320, 320));
+    });
+
+    test(
+      'latest position during load determines the first artwork demand',
+      () async {
+        final opening = controller.initialize(selectedMapId: 'icebreaker');
+        controller.setPlayerSample(GamePoint(8, 24, height: 0));
+        controller.setPlayerSample(GamePoint(8, 24, height: 4));
+        allowPack.complete();
+        await opening;
+
+        expect(requestedArt, ['icebreaker-upper.vec']);
+        expect(controller.scene!.selection.visibleLayerIds, ['Upper']);
+      },
+    );
+
+    test('Auto preserves the scene and projections for another sample on the same floor', () async {
+      final opening = controller.initialize(selectedMapId: 'icebreaker');
+      controller.setPlayerSample(GamePoint(8, 24, height: 4));
+      allowPack.complete();
+      await opening;
+      controller.setSelectedMarker('upper');
+      final scene = controller.scene!;
+      final markers = controller.visibleMarkers();
+      final labels = controller.visiblePlaceLabels();
+      expect(labels.single.label.text, 'Roof');
+
+      controller.setPlayerSample(GamePoint(9, 24, height: 4));
+
+      expect(controller.playerPosition?.x, 9);
+      expect(controller.floorState!.autoFollowing, isTrue);
+      expect(controller.floorState!.playerFloor?.id, 'Upper');
+      expect(controller.scene, same(scene));
+      expect(controller.visibleMarkers(), same(markers));
+      expect(controller.visiblePlaceLabels(), same(labels));
+      expect(controller.selectedMarkerProjection?.marker.id, 'upper');
+    });
+
+    test('switching maps before bind clears the pending position', () async {
+      final opening = controller.initialize(selectedMapId: 'icebreaker');
+      controller.setPlayerSample(GamePoint(8, 24, height: 4));
+      // The same position would resolve to Upper on Reserve.
+      await controller.selectPersistedMap('reserve');
+      allowPack.complete();
+      await opening;
+
+      expect(requestedArt, ['reserve-base.vec']);
+      expect(controller.playerPosition, isNull);
+      expect(controller.floorState!.playerFloor, isNull);
+    });
+
+    test('clearing the pending position prevents an earlier replay', () async {
+      final opening = controller.initialize(selectedMapId: 'icebreaker');
+      controller.setPlayerSample(GamePoint(8, 24, height: 4));
+      controller.setPlayerSample(null);
+      allowPack.complete();
+      await opening;
+
+      expect(requestedArt, ['icebreaker-base.vec']);
+      expect(controller.floorState!.playerFloor, isNull);
+    });
+  });
+
+  test('reinitializing resets selection without enabling Auto', () async {
+    final controller = _controller();
+    addTearDown(controller.dispose);
+    await controller.initialize(selectedMapId: 'icebreaker');
+    controller.showOnlyFloor('Upper');
+
+    final reopening = controller.initialize(selectedMapId: 'icebreaker');
+    controller.setPlayerSample(GamePoint(8, 24, height: 4));
+    await reopening;
+
+    expect(controller.automaticFloorFollowing, isFalse);
+    expect(controller.floorState!.playerFloor?.id, 'Upper');
+    expect(controller.floorSelection!.visibleLayerIds, ['Base']);
+  });
+
+  test(
+    'floor status changes leave the scene and selected marker in place',
+    () async {
+      final controller = _controller(
+        labels: [
+          _label('Hall', 8, 24, ['Base']),
+        ],
+      );
+      addTearDown(controller.dispose);
+      controller.updateViewport(const Size(320, 320));
+      await controller.initialize(selectedMapId: 'icebreaker');
+      controller.setSelectedMarker('unknown');
+      final scene = controller.scene!;
+      final markers = controller.visibleMarkers();
+      final labels = controller.visiblePlaceLabels();
+
+      controller.setAutomaticFloorFollowing(false);
+      controller.setPlayerSample(GamePoint(8, 24, height: 4));
+
+      expect(controller.floorState!.playerFloor?.id, 'Upper');
+      expect(controller.scene, same(scene));
+      expect(controller.visibleMarkers(), same(markers));
+      expect(controller.visiblePlaceLabels(), same(labels));
+      expect(controller.selectedMarkerProjection?.marker.id, 'unknown');
+    },
+  );
+
   test(
     'manual floors disable follow until explicit reenable; unknown is not zero',
     () async {
@@ -711,7 +848,7 @@ void main() {
       addTearDown(controller.dispose);
       await controller.initialize(selectedMapId: 'icebreaker');
       controller.setPlayerSample(GamePoint(8, 24, height: 3));
-      expect(controller.playerFloor?.id, 'Upper');
+      expect(controller.floorState!.playerFloor?.id, 'Upper');
       final choices = <Set<String>>[];
       controller.addListener(
         () => choices.add(controller.floorSelection!.selectedOverlayIds),
@@ -720,7 +857,7 @@ void main() {
       controller.showOnlyFloor('Base');
       expect(choices, isNotEmpty);
       expect(choices, everyElement(isEmpty));
-      expect(controller.playerFloor?.id, 'Upper');
+      expect(controller.floorState!.playerFloor?.id, 'Upper');
       expect(controller.automaticFloorFollowing, isFalse);
       controller.setPlayerSample(GamePoint(9, 24, height: 4));
       expect(controller.floorSelection!.visibleLayerIds, ['Base']);

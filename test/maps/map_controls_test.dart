@@ -62,6 +62,7 @@ void main() {
 
     await controller.selectPersistedMap('reserve');
     expect(controller.automaticFloorFollowing, isFalse);
+    expect(controller.floorState!.playerFloor, isNull);
     controller.setPlayerSample(GamePoint(-100, 0, height: -9));
     expect(controller.floorSelection!.selectedOverlayIds, {'Second_Floor'});
     controller.setAutomaticFloorFollowing(true);
@@ -185,9 +186,9 @@ void main() {
           reason: control['basis'] as String,
         );
         if (floor != null) {
-          final selection = map.floorPolicy.reset().followPosition(
-            marker.position,
-          );
+          final selection = MapFloorState.initial(map.floorPolicy)
+              .withPlayerPosition(marker.position)
+              .selection;
           expect(selection.isLayerVisible(floor.id), isTrue);
           if (map.floorPolicy.exclusive) {
             expect(selection.visibleLayerIds, [floor.id]);
@@ -205,7 +206,7 @@ void main() {
         (floor) => floor.id == 'First_Floor',
       );
       expect(floor.label, '2nd Floor');
-      final selection = map.floorPolicy.reset().select('First_Floor');
+      final selection = map.floorPolicy.reset().selectOnly('First_Floor');
       expect(selection.isLayerVisible('Ground_Level'), isTrue);
       expect(selection.isLayerVisible('First_Floor'), isTrue);
       expect(selection.isLayerVisible('Second_Floor'), isFalse);
@@ -355,18 +356,20 @@ void main() {
       map.floorPolicy.floorForPosition(marker.position)?.id,
       'Gym_Canteen',
     );
-    final helipadSelection = map.floorPolicy.reset().select('Helipad');
-    final heightSelection = map.floorPolicy.reset().followPosition(
-      marker.position,
-    );
+    final helipadSelection = map.floorPolicy.reset().selectOnly('Helipad');
+    final heightSelection = MapFloorState.initial(map.floorPolicy)
+        .withPlayerPosition(marker.position)
+        .selection;
     expect(heightSelection.visibleLayerIds, ['Gym_Canteen']);
 
     // The shared predicate governs paint and hit eligibility. Supplying the
     // prepared ownership must reverse the height-only result on both floors.
     bool eligible(MapFloorSelection selection, {String? floorId}) =>
         selection.isVisible(
-          floorId:
-              floorId ?? map.floorPolicy.floorForPosition(marker.position)?.id,
+          floorId: map.floorPolicy.floorIdForMarker(
+            marker.position,
+            floorId: floorId,
+          ),
           unknownHeight: UnknownHeightVisibility.hidden,
         );
     expect(eligible(helipadSelection), isFalse);

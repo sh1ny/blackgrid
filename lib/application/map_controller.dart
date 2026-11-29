@@ -20,6 +20,9 @@ import 'quest_checklist.dart' show QuestMarkerFilter;
 /// succeeds. Gesture transforms remain in memory per map, including tab/map
 /// revisits. This controller neither tracks the game nor produces accepted
 /// scans. Each scene demand invalidates older publication before awaiting.
+///
+/// Map revisits retain floor selection and Auto, but not player-floor evidence.
+/// Reinitializing retains only the Auto choice.
 class MapController extends ChangeNotifier {
   MapController({
     required this.loader,
@@ -32,10 +35,9 @@ class MapController extends ChangeNotifier {
   PreparedMapPack? _pack;
   PreparedMap? _preparedMap;
   NativeMapScene? _scene;
-  MapFloorSelection? _floorSelection;
   // Only deliberate pan/zoom views are retained; absence means auto-fit.
   final Map<String, MapViewTransform> _views = {};
-  final Map<String, MapFloorSelection> _floors = {};
+  final Map<String, MapFloorState> _floors = {};
   final Map<String, List<_MarkerScenePosition>> _markerPositions = {};
   final Map<String, List<PreparedMarker>> _activeMarkerInventories = {};
   List<_MarkerProjection>? _projectedMarkers;
@@ -58,10 +60,8 @@ class MapController extends ChangeNotifier {
   String? _selectedMarkerId;
   Set<String> _raidHighlights = const {};
   GamePoint? _playerPosition;
-  MapFloor? _playerFloor;
   double? _forwardX;
   double? _forwardZ;
-  final Map<String, bool> _automaticFloors = {};
   bool _disposed = false;
   bool _loading = false;
   bool _inventoryLoading = false;
@@ -104,13 +104,15 @@ class MapController extends ChangeNotifier {
   String get questTrader => _questTrader;
   GamePoint? get playerPosition => _playerPosition;
 
-  /// The active map's resolved player floor, independent of Auto and selection.
-  MapFloor? get playerFloor => _playerFloor;
+  /// Floor choices and player-floor evidence for the currently bound map.
+  MapFloorState? get floorState {
+    final map = _preparedMap;
+    return map == null ? null : _floors[map.id];
+  }
 
   bool get automaticFloorSupported =>
-      _floorSelection?.policy.supportsAutomaticHeight ?? false;
-  bool get automaticFloorFollowing =>
-      automaticFloorSupported && (_automaticFloors[_selectedMapId] ?? true);
+      floorSelection?.policy.supportsAutomaticHeight ?? false;
+  bool get automaticFloorFollowing => floorState?.autoFollowing ?? false;
   Set<String> get applicableCategories => {
     ...?(_preparedMap == null
         ? null
@@ -122,7 +124,7 @@ class MapController extends ChangeNotifier {
   };
   PreparedMap? get preparedMap => _preparedMap;
   NativeMapScene? get scene => _scene;
-  MapFloorSelection? get floorSelection => _floorSelection;
+  MapFloorSelection? get floorSelection => floorState?.selection;
   MapViewTransform get transform => _transform;
   Size get viewportSize => _viewport;
   Map<String, bool> get categoryVisibility => _categoryVisibility;
@@ -141,7 +143,7 @@ class MapController extends ChangeNotifier {
     ++_contentGeneration;
     _markerPositions.clear();
     _activeMarkerInventories.clear();
-    _floors.clear();
+    _floors.updateAll((_, state) => state.resetFor(state.selection.policy));
     _views.clear();
     _clearEvidence();
     ++_generation;
@@ -151,7 +153,6 @@ class MapController extends ChangeNotifier {
     _invalidateLabels();
     _clearScene();
     _preparedMap = null;
-    _floorSelection = null;
     _loading = true;
     _inventoryLoading = true;
     _error = null;
@@ -196,7 +197,6 @@ class MapController extends ChangeNotifier {
     _invalidateLabels();
     _clearScene();
     _preparedMap = null;
-    _floorSelection = null;
     if (_pack == null) {
       notifyListeners();
       return;
@@ -206,19 +206,24 @@ class MapController extends ChangeNotifier {
     await _requestScene();
   }
 
+  /// Applies the current map's latest position before its first scene demand.
   void _bindSelectedMap() {
     _invalidateMarkers();
     _invalidateLabels();
     final map = _pack?.byId[_selectedMapId];
     _preparedMap = map;
     if (map == null) {
-      _floorSelection = null;
       _loading = false;
       return;
     }
-    _floorSelection = _floors[map.id] ?? map.floorPolicy.reset();
-    _playerFloor = map.floorPolicy.floorForPosition(_playerPosition);
-    _floors[map.id] = _floorSelection!;
+    final saved = _floors[map.id];
+    final policy = map.floorPolicy;
+    final state = saved == null
+        ? MapFloorState.initial(policy)
+        : identical(saved.selection.policy, policy)
+        ? saved
+        : saved.resetFor(policy);
+    _floors[map.id] = state.withPlayerPosition(_playerPosition);
     final savedView = _views[map.id];
     _transform =
         savedView ??
@@ -245,8 +250,10 @@ class MapController extends ChangeNotifier {
             marker,
             map.gameToScene(marker.position),
             List.unmodifiable(marker.outline.map(map.gameToScene)),
-            marker.floorId ??
-                map.floorPolicy.floorForPosition(marker.position)?.id,
+            map.floorPolicy.floorIdForMarker(
+              marker.position,
+              floorId: marker.floorId,
+            ),
           ),
         ),
       ),
@@ -349,7 +356,7 @@ class MapController extends ChangeNotifier {
   /// current viewport projection and may lie outside the viewport.
   List<ProjectedMapMarker> get raidMatchedMarkers {
     final map = _preparedMap;
-    final floors = _floorSelection;
+    final floors = floorSelection;
     if (_disposed || _raidHighlights.isEmpty || map == null || floors == null) {
       return const [];
     }
@@ -383,7 +390,7 @@ class MapController extends ChangeNotifier {
   }
 
   bool _isMarkerEligible(String id) {
-    final floors = _floorSelection;
+    final floors = floorSelection;
     if (floors == null) return false;
     for (final position
         in _markerPositions[_selectedMapId] ?? const <_MarkerScenePosition>[]) {
@@ -408,7 +415,10 @@ class MapController extends ChangeNotifier {
 
   void _clearEvidence() {
     _playerPosition = null;
-    _playerFloor = null;
+    final state = floorState;
+    if (state != null && state.playerFloor != null) {
+      _floors[state.selection.policy.mapId] = state.withPlayerPosition(null);
+    }
     _forwardX = null;
     _forwardZ = null;
     _raidHighlights = const {};
@@ -432,18 +442,22 @@ class MapController extends ChangeNotifier {
         throw ArgumentError('A heading must be nonzero.');
       }
     }
-    if (_playerPosition?.x == position?.x &&
-        _playerPosition?.z == position?.z &&
-        _playerPosition?.height == position?.height &&
-        _forwardX == forwardX &&
-        _forwardZ == forwardZ) {
+    final positionChanged =
+        _playerPosition?.x != position?.x ||
+        _playerPosition?.z != position?.z ||
+        _playerPosition?.height != position?.height;
+    if (!positionChanged && _forwardX == forwardX && _forwardZ == forwardZ) {
       return;
     }
     _playerPosition = position;
-    _playerFloor = _floorSelection?.policy.floorForPosition(position);
     _forwardX = forwardX;
     _forwardZ = forwardZ;
-    _followPlayerFloor();
+    if (positionChanged) {
+      final state = floorState;
+      if (state != null) {
+        _setFloorState(state, state.withPlayerPosition(position));
+      }
+    }
     notifyListeners();
   }
 
@@ -479,9 +493,13 @@ class MapController extends ChangeNotifier {
   }
 
   void setAutomaticFloorFollowing(bool value) {
-    if (_disposed || !automaticFloorSupported) return;
-    _automaticFloors[_selectedMapId!] = value;
-    if (value) _followPlayerFloor();
+    final state = floorState;
+    if (_disposed ||
+        state == null ||
+        !state.selection.policy.supportsAutomaticHeight) {
+      return;
+    }
+    _setFloorState(state, state.withAuto(value));
     notifyListeners();
   }
 
@@ -547,10 +565,9 @@ class MapController extends ChangeNotifier {
   }
 
   void toggleFloor(String floorId) {
-    if (_disposed || _floorSelection == null) return;
-    final next = _floorSelection!.toggle(floorId);
-    _automaticFloors[_selectedMapId!] = false;
-    _setFloors(next);
+    final state = floorState;
+    if (_disposed || state == null) return;
+    _setFloorState(state, state.toggle(floorId));
     notifyListeners();
   }
 
@@ -558,32 +575,25 @@ class MapController extends ChangeNotifier {
   ///
   /// Like a manual toggle, this stops Auto on the selected map only.
   void showOnlyFloor(String floorId) {
-    final selection = _floorSelection;
-    if (_disposed || selection == null) return;
-    final next = selection.selectOnly(floorId);
-    _automaticFloors[_selectedMapId!] = false;
-    _setFloors(next);
+    final state = floorState;
+    if (_disposed || state == null) return;
+    _setFloorState(state, state.showOnly(floorId));
     notifyListeners();
   }
 
-  void _followPlayerFloor() {
-    final floor = _playerFloor;
-    if (automaticFloorFollowing && floor != null) {
-      _setFloors(_floorSelection!.selectOnly(floor.id));
-    }
-  }
-
-  void _setFloors(MapFloorSelection value) {
-    final previous = _floorSelection!;
-    if (setEquals(previous.selectedOverlayIds, value.selectedOverlayIds)) {
-      return;
-    }
+  /// Publishes floor state under the same bound policy.
+  ///
+  /// Installs the selection before rechecking popup eligibility or invalidating
+  /// scene art, marker hits and labels. Evidence or Auto changes alone leave
+  /// those consumers in place.
+  void _setFloorState(MapFloorState previous, MapFloorState next) {
+    if (identical(previous, next)) return;
+    _floors[next.selection.policy.mapId] = next;
+    if (identical(previous.selection, next.selection)) return;
     ++_generation;
-    _floorSelection = value;
     _clearSelectionIfIneligible();
     _invalidateMarkers();
     _invalidateLabels();
-    _floors[value.policy.mapId] = value;
     // A hidden floor must disappear immediately from art and marker hits.
     _clearScene();
     unawaited(_requestScene());
@@ -595,7 +605,7 @@ class MapController extends ChangeNotifier {
   Future<void> _requestScene() async {
     if (_disposed) return;
     final map = _preparedMap;
-    final floors = _floorSelection;
+    final floors = floorSelection;
     if (map == null || floors == null || !_hasViewport) {
       ++_generation;
       _loading = _inventoryLoading;
@@ -652,7 +662,7 @@ class MapController extends ChangeNotifier {
     requireFinite(margin, 'margin');
     if (margin < 0) throw ArgumentError.value(margin, 'margin');
     final map = _preparedMap;
-    final floors = _floorSelection;
+    final floors = floorSelection;
     if (_disposed || map == null || floors == null || !_hasViewport) {
       return const [];
     }
@@ -680,7 +690,7 @@ class MapController extends ChangeNotifier {
   ProjectedMapMarker? get selectedMarkerProjection {
     final id = _selectedMarkerId;
     final map = _preparedMap;
-    final floors = _floorSelection;
+    final floors = floorSelection;
     if (_disposed ||
         id == null ||
         map == null ||
@@ -709,7 +719,7 @@ class MapController extends ChangeNotifier {
   /// updates return the identical list.
   List<ProjectedPlaceLabel> visiblePlaceLabels() {
     final map = _preparedMap;
-    final floors = _floorSelection;
+    final floors = floorSelection;
     if (_disposed || map == null || floors == null || !_hasViewport) {
       return const [];
     }
@@ -724,7 +734,7 @@ class MapController extends ChangeNotifier {
 
   /// The selected overlay floor ids, the third argument of `placeLabels`.
   Set<String> get selectedOverlayFloorIds =>
-      _floorSelection?.selectedOverlayIds ?? const {};
+      floorSelection?.selectedOverlayIds ?? const {};
 
   void _invalidateLabels() => _projectedLabels = null;
 
