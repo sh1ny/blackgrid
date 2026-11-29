@@ -23,6 +23,11 @@ import '../support/map_preparation_fixtures.dart'
     show preparedMapMetadataFixture;
 import '../support/prepared_pack_manifest.dart';
 
+Iterable<MapFloor> _overlays(PreparedMap map) {
+  final policy = map.floorPolicy;
+  return policy.floors.where((floor) => floor.id != policy.base.id);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -398,8 +403,8 @@ void main() {
           for (final component in map.components)
             if (component.floorId == map.floorPolicy.base.id) component.path,
         ]);
-        for (final overlay in map.floorPolicy.overlays) {
-          selected = selected.select(overlay.id);
+        for (final overlay in _overlays(map)) {
+          selected = selected.toggle(overlay.id);
           await assertScene();
         }
         expect(
@@ -408,7 +413,7 @@ void main() {
         );
         expect(owner.imageDecodedBytes, 0);
         expect(owner.reservedImageBytes, 0);
-        selected = selected.select(map.floorPolicy.base.id);
+        selected = selected.selectOnly(map.floorPolicy.base.id);
         await assertScene();
       },
     );
@@ -512,9 +517,9 @@ void main() {
         addTearDown(scenes.dispose);
         await scenes.baseAlpha(map.floorPolicy.reset());
         expect(scenes.loadedTiles, isEmpty);
-        for (final floor in map.floorPolicy.overlays) {
+        for (final floor in _overlays(map)) {
           scenes.loaded.clear();
-          await scenes.baseAlpha(map.floorPolicy.reset().select(floor.id));
+          await scenes.baseAlpha(map.floorPolicy.reset().selectOnly(floor.id));
           if (entry.value.contains(floor.id)) {
             expect(
               map.tiles.where((tile) => tile.floorId == floor.id),
@@ -537,14 +542,14 @@ void main() {
       assetRoot: 'fixture/',
     );
     expect(map.floorPolicy.exclusive, isFalse);
-    expect(map.floorPolicy.overlays, isNotEmpty);
+    expect(_overlays(map), isNotEmpty);
     final scenes = _FloorFadeScenes(map);
     try {
       expect(await scenes.baseAlpha(map.floorPolicy.reset()), 255);
       return {
-        for (final floor in map.floorPolicy.overlays)
+        for (final floor in _overlays(map))
           floor.id: await scenes.baseAlpha(
-            map.floorPolicy.reset().select(floor.id),
+            map.floorPolicy.reset().selectOnly(floor.id),
           ),
       };
     } finally {
@@ -606,13 +611,13 @@ void main() {
         final scenes = _FloorFadeScenes(map);
         addTearDown(scenes.dispose);
         final vectorFloors = [
-          for (final floor in map.floorPolicy.overlays)
+          for (final floor in _overlays(map))
             if (map.components.any((c) => c.floorId == floor.id)) floor.id,
         ];
         expect(vectorFloors, isNotEmpty);
         for (final floor in vectorFloors) {
           final pixels = await scenes.render(
-            map.floorPolicy.reset().select(floor),
+            map.floorPolicy.reset().selectOnly(floor),
           );
           for (final x in [
             _FloorFadeScenes.attachedX,
@@ -652,9 +657,9 @@ void main() {
       expect(map.components, isEmpty, reason: 'only tiles draw on Labs');
       final scenes = _FloorFadeScenes(map);
       addTearDown(scenes.dispose);
-      for (final floor in map.floorPolicy.overlays) {
+      for (final floor in _overlays(map)) {
         final pixels = await scenes.render(
-          map.floorPolicy.reset().select(floor.id),
+          map.floorPolicy.reset().selectOnly(floor.id),
         );
         expect(_rgba(pixels, 32, 0, 0), [0, 0, 255, 255], reason: floor.id);
         expect(_rgba(pixels, 32, _FloorFadeScenes.baseX, 16), [
@@ -679,7 +684,7 @@ void main() {
     expect(_rgba(base, 32, _FloorFadeScenes.baseX, 16)[3], 255);
     expect(_rgba(base, 32, _FloorFadeScenes.attachedX, 16)[3], 255);
     final faded = await scenes.render(
-      map.floorPolicy.reset().select('Second_Floor'),
+      map.floorPolicy.reset().selectOnly('Second_Floor'),
     );
     expect(
       _rgba(faded, 32, _FloorFadeScenes.attachedX, 16)[3],
@@ -699,9 +704,9 @@ void main() {
       final scenes = _FloorFadeScenes(map);
       addTearDown(scenes.dispose);
       expect(await scenes.baseAlpha(map.floorPolicy.reset()), 255);
-      final other = map.floorPolicy.overlays.first;
+      final other = _overlays(map).first;
       expect(
-        await scenes.baseAlpha(map.floorPolicy.reset().select(other.id)),
+        await scenes.baseAlpha(map.floorPolicy.reset().selectOnly(other.id)),
         0,
       );
     },
@@ -713,7 +718,6 @@ void main() {
     expect(map.components, isEmpty);
     expect(map.rasterDependencies, isEmpty);
     expect(map.floorPolicy.floors.map((floor) => floor.id), ['Main_Level']);
-    expect(map.floorPolicy.overlays, isEmpty);
     expect(map.floorPolicy.base.extents, isEmpty);
     expect(map.floorPolicy.supportsAutomaticHeight, isFalse);
     expect(map.displayFrame.originalArtwork.width, 4096);
@@ -768,7 +772,7 @@ void main() {
     addTearDown(owner.dispose);
     final scene = (await owner.loadScene(
       map,
-      map.floorPolicy.reset().select('Second'),
+      map.floorPolicy.reset().selectOnly('Second'),
       MapViewTransform(),
       const ui.Size(32, 32),
       isCurrent: () => true,
@@ -843,7 +847,7 @@ void main() {
       final map = PreparedMap.fromJson(raw, assetRoot: 'fixture/');
       final scene = (await owner.loadScene(
         map,
-        map.floorPolicy.reset().select('Upper').select('Technical'),
+        map.floorPolicy.reset().toggle('Upper').toggle('Technical'),
         MapViewTransform(),
         const ui.Size(32, 32),
         isCurrent: () => true,
@@ -902,7 +906,7 @@ void main() {
     second.dispose();
     final upper = (await owner.loadScene(
       map,
-      base.select('Upper'),
+      base.selectOnly('Upper'),
       MapViewTransform(),
       const ui.Size(200, 200),
       isCurrent: () => true,
@@ -1084,7 +1088,7 @@ void main() {
     );
     bool visibleOn(String floorId) => map.floorPolicy
         .reset()
-        .select(floorId)
+        .selectOnly(floorId)
         .isVisible(
           floorId: helicopter.floorId,
           unknownHeight: UnknownHeightVisibility.hidden,
@@ -1098,7 +1102,7 @@ void main() {
     expect(
       map.floorPolicy
           .reset()
-          .select('Officers_Deck')
+          .selectOnly('Officers_Deck')
           .isVisible(
             floorId: serverDoor.floorId,
             unknownHeight: UnknownHeightVisibility.hidden,

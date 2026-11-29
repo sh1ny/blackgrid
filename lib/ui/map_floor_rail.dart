@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widget_previews.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../domain/map_coordinates.dart';
 import '../domain/map_floors.dart';
 import 'ember/ember_toggle_switch.dart';
 import 'ember/ember_tokens.dart';
@@ -19,9 +20,7 @@ class MapFloorRail extends StatefulWidget {
   /// Binds the rail to the current floor state and workspace commands.
   const MapFloorRail({
     super.key,
-    required this.selection,
-    required this.playerFloor,
-    required this.autoFollowing,
+    required this.floorState,
     required this.collapsed,
     required this.onActivate,
     required this.onStep,
@@ -32,14 +31,8 @@ class MapFloorRail extends StatefulWidget {
     required this.onKeyEvent,
   });
 
-  /// Bottom-to-top floor policy and visible layers.
-  final MapFloorSelection selection;
-
-  /// The sampled floor, independently of whether Auto is following it.
-  final MapFloor? playerFloor;
-
-  /// Whether this map is following the player's sampled floor.
-  final bool autoFollowing;
+  /// The current map's floor selection, Auto status and player-floor evidence.
+  final MapFloorState floorState;
 
   /// Whether the rail takes its one-line form.
   final bool collapsed;
@@ -84,9 +77,10 @@ class MapFloorRailState extends State<MapFloorRail> {
   bool _isVisible = false;
   bool _expandFits = false;
 
-  MapFloorPolicy get _policy => widget.selection.policy;
+  MapFloorSelection get _selection => widget.floorState.selection;
+  MapFloorPolicy get _policy => _selection.policy;
   int get _count => _policy.floors.length;
-  int get _current => widget.selection.currentIndex;
+  int get _current => _selection.currentIndex;
   bool get _showDivider => !_policy.exclusive && _policy.baseIndex > 0;
   bool get _showAuto => _policy.supportsAutomaticHeight;
   double get _contentHeight =>
@@ -139,12 +133,12 @@ class MapFloorRailState extends State<MapFloorRail> {
   @override
   void didUpdateWidget(MapFloorRail oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (_policy != oldWidget.selection.policy ||
+    if (_policy != oldWidget.floorState.selection.policy ||
         (oldWidget.collapsed && !widget.collapsed)) {
       _focusedIndex = _listFocus.hasPrimaryFocus ? _current : null;
       _scheduleReveal();
     } else if (_focusedIndex == null &&
-        oldWidget.selection.currentIndex != _current) {
+        oldWidget.floorState.selection.currentIndex != _current) {
       _scheduleReveal();
     }
   }
@@ -363,7 +357,8 @@ class MapFloorRailState extends State<MapFloorRail> {
           ),
         ),
         _stepButton(-1),
-        if (widget.autoFollowing) const Flexible(child: _FloorTag('Auto')),
+        if (widget.floorState.autoFollowing)
+          const Flexible(child: _FloorTag('Auto')),
         _iconButton(
           Icons.unfold_more,
           'Expand floors',
@@ -402,16 +397,17 @@ class MapFloorRailState extends State<MapFloorRail> {
   );
 
   Widget _auto() {
-    final status = !widget.autoFollowing
+    final autoFollowing = widget.floorState.autoFollowing;
+    final status = !autoFollowing
         ? 'Off'
-        : widget.playerFloor == null
+        : widget.floorState.playerFloor == null
         ? 'Waiting for a position'
         : 'Following you';
     return Semantics(
       container: true,
       label: 'Auto',
       value: status,
-      toggled: widget.autoFollowing,
+      toggled: autoFollowing,
       child: _RailAction(
         onTap: widget.onToggleAuto,
         radius: EmberRadius.m,
@@ -433,7 +429,7 @@ class MapFloorRailState extends State<MapFloorRail> {
                   ),
                 ),
                 const SizedBox(width: 6),
-                EmberToggleSwitch(on: widget.autoFollowing),
+                EmberToggleSwitch(on: autoFollowing),
               ],
             ),
           ),
@@ -583,8 +579,8 @@ class MapFloorRailState extends State<MapFloorRail> {
     final floor = _policy.floors[index];
     final base = !_policy.exclusive && index == _policy.baseIndex;
     final current = index == _current;
-    final visible = widget.selection.isLayerVisible(floor.id);
-    final player = floor.id == widget.playerFloor?.id;
+    final visible = _selection.isLayerVisible(floor.id);
+    final player = floor.id == widget.floorState.playerFloor?.id;
     final focused =
         _listFocus.hasPrimaryFocus && index == (_focusedIndex ?? _current);
     final label =
@@ -844,30 +840,24 @@ Widget floorRailPreview() {
     floors: decks,
     exclusive: true,
   );
-  var selection = policy.reset();
-  var automatic = true;
+  var floorState = MapFloorState.initial(policy)
+      .withPlayerPosition(GamePoint(0, 0, height: 7));
   var collapsed = false;
   return Align(
     alignment: Alignment.topLeft,
     child: StatefulBuilder(
       builder: (context, setState) => MapFloorRail(
-        selection: selection,
-        playerFloor: policy.base,
-        autoFollowing: automatic,
+        floorState: floorState,
         collapsed: collapsed,
-        onActivate: (id) => setState(() {
-          automatic = false;
-          selection = selection.selectOnly(id);
-        }),
+        onActivate: (id) =>
+            setState(() => floorState = floorState.showOnly(id)),
         onStep: (by) => setState(() {
-          automatic = false;
-          selection = selection.selectOnly(
-            decks[selection.currentIndex + by].id,
+          floorState = floorState.showOnly(
+            decks[floorState.selection.currentIndex + by].id,
           );
         }),
         onToggleAuto: () => setState(() {
-          automatic = !automatic;
-          if (automatic) selection = selection.selectOnly(policy.base.id);
+          floorState = floorState.withAuto(!floorState.autoFollowing);
         }),
         onCollapseChanged: (value) => setState(() => collapsed = value),
         onFocusChanged: (_) {},

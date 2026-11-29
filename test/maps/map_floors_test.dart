@@ -80,7 +80,7 @@ void main() {
           baseId,
           if (attachedBaseMaps.contains(entry.key)) 'First_Floor',
         ];
-        expect(policy.selectableFloors.map((floor) => floor.id), entry.value);
+        expect(policy.floors.map((floor) => floor.id), entry.value);
         expect(policy.reset().visibleLayerIds, expectedBase);
         expect(policy.exclusive, isFalse);
         expect(policy.supportsAutomaticHeight, isFalse);
@@ -112,13 +112,17 @@ void main() {
         expect(selection.visibleLayerIds, expectedBase);
         final sample = GamePoint(0, 0, height: 1);
         expect(policy.floorForPosition(sample), isNull);
-        expect(selection.followPosition(sample), same(selection));
+        final state = MapFloorState.initial(policy);
+        expect(state.withPlayerPosition(sample), same(state));
         expect(
           selection.isVisible(unknownHeight: UnknownHeightVisibility.hidden),
           isFalse,
         );
         if (attachedBaseMaps.contains(entry.key)) {
-          expect(() => selection.select('First_Floor'), throwsArgumentError);
+          expect(
+            () => selection.selectOnly('First_Floor'),
+            throwsArgumentError,
+          );
           expect(selection.isLayerVisible('First_Floor'), isTrue);
         }
         expect(() => selection.toggle('Unowned_Floor'), throwsArgumentError);
@@ -199,16 +203,75 @@ void main() {
         ),
       ],
     );
-    final base = policy.reset();
-    final lower = base.followPosition(GamePoint(2, 0, height: -9));
-    expect(lower.visibleLayerIds, ['Lower']);
-    expect(lower.followPosition(GamePoint(2, 0)), same(lower));
-    expect(lower.followPosition(GamePoint(9, 0, height: -9)).visibleLayerIds, [
-      'Base',
-    ]);
-    expect(lower.followPosition(GamePoint(2, 0, height: -5)).visibleLayerIds, [
-      'Base',
-    ]);
+    final lower = MapFloorState.initial(policy)
+        .withPlayerPosition(GamePoint(2, 0, height: -9));
+    expect(lower.selection.visibleLayerIds, ['Lower']);
+    final unresolved = lower.withPlayerPosition(GamePoint(2, 0));
+    expect(unresolved.selection, same(lower.selection));
+    expect(unresolved.playerFloor, isNull);
+    expect(
+      lower
+          .withPlayerPosition(GamePoint(9, 0, height: -9))
+          .selection
+          .visibleLayerIds,
+      ['Base'],
+    );
+    expect(
+      lower
+          .withPlayerPosition(GamePoint(2, 0, height: -5))
+          .selection
+          .visibleLayerIds,
+      ['Base'],
+    );
+  });
+
+  test('a manual no-op disables Auto without losing player floor evidence', () {
+    final policy = MapFloorPolicy(
+      mapId: 'synthetic',
+      baseId: 'Base',
+      floors: [
+        MapFloor(id: 'Base', label: 'Base'),
+        MapFloor(
+          id: 'Upper',
+          label: 'Upper',
+          extents: [FloorExtent(HeightBand(3, 5))],
+        ),
+      ],
+    );
+    final following = MapFloorState.initial(policy)
+        .withPlayerPosition(GamePoint(0, 0, height: 4));
+    final manual = following.showOnly('Upper');
+    expect(manual.autoFollowing, isFalse);
+    expect(manual.selection, same(following.selection));
+    expect(manual.playerFloor?.id, 'Upper');
+
+    final sampledBase = manual.withPlayerPosition(GamePoint(0, 0, height: 0));
+    expect(sampledBase.playerFloor?.id, 'Base');
+    expect(sampledBase.selection.visibleLayerIds, ['Base', 'Upper']);
+    expect(sampledBase.withAuto(true).selection.visibleLayerIds, ['Base']);
+  });
+
+  test('marker ownership prefers an explicit attached layer to position', () {
+    final policy = MapFloorPolicy(
+      mapId: 'synthetic',
+      baseId: 'Base',
+      exclusive: true,
+      floors: [
+        MapFloor(id: 'Base', label: 'Base', attachedLayerIds: ['Attached']),
+        MapFloor(
+          id: 'Upper',
+          label: 'Upper',
+          extents: [FloorExtent(HeightBand(3, 5))],
+        ),
+      ],
+    );
+    final high = GamePoint(0, 0, height: 4);
+    final unknown = GamePoint(0, 0);
+    expect(policy.floorIdForMarker(high, floorId: 'Attached'), 'Attached');
+    expect(policy.floorIdForMarker(unknown, floorId: 'Attached'), 'Attached');
+    expect(policy.floorIdForMarker(high), 'Upper');
+    expect(policy.floorIdForMarker(GamePoint(0, 0, height: 0)), 'Base');
+    expect(policy.floorIdForMarker(unknown), isNull);
   });
 
   test('selecting the additive base resets overlays', () {
