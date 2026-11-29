@@ -21,7 +21,8 @@ Screenshot cleanup SHALL be off by default. It SHALL be a saved setting that sur
 - **THEN** the switch shows the setting in use, which is unchanged, and says it was not saved
 
 ### Requirement: Only a fresh raid ending starts a cleanup
-Cleanup SHALL require Blackgrid to observe a raid's original start live and a fresh ending after opt-in. Replay, reconnect-only reconstruction and matching aborts SHALL NOT qualify. For client restarts, use the publishing queue for freshness and the actual end for opt-in. Before its first move, cleanup SHALL durably claim the raid's start identity and SHALL NOT move files for a repeated claim.
+
+Cleanup SHALL require a live original start and a fresh end after opt-in. Replay, reconnect-only starts and matching aborts SHALL NOT qualify. Use alert freshness for the end, or only the publishing queue after a restart. Discard the held end if that queue is not fresh. The actual restart end sets the file window and SHALL fall between opt-in and the clock at receipt, inclusive. Cleanup SHALL durably claim the original start before its first move and SHALL NOT move files for a repeated claim.
 
 #### Scenario: A live raid ends
 - **WHEN** Blackgrid observes a raid start live and cleanup is on when that raid ends fresh
@@ -30,6 +31,18 @@ Cleanup SHALL require Blackgrid to observe a raid's original start live and a fr
 #### Scenario: A raid ended by a client restart
 - **WHEN** Blackgrid observed the raid start live, cleanup is on, the game restarted, the player reached the menus at 14:40:00 and entered the queue at 14:45:00, and the ending arrives at 14:45:01
 - **THEN** a cleanup of that raid's screenshots starts
+
+#### Scenario: Raid ending logged in the future
+- **WHEN** cleanup is on and a live raid's normal ending has a log time later than the clock reading
+- **THEN** no cleanup starts and no file is moved
+
+#### Scenario: Restart queue logged in the future
+- **WHEN** cleanup is on, a client restart ends a live raid, its publishing queue has a future log time, and another queue with a fresh log time later arrives
+- **THEN** neither queue starts cleanup for that raid and no file is moved
+
+#### Scenario: Actual restart ending logged in the future
+- **WHEN** cleanup is on and the actual end of a live raid interrupted by a client restart has a future log time, but its publishing queue has a fresh log time
+- **THEN** no cleanup starts and no file is moved
 
 #### Scenario: Replay at start-up
 - **WHEN** cleanup is on and Blackgrid starts and replays a session folder containing an ended raid, even if it ended less than 30 seconds ago
