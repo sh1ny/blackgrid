@@ -304,7 +304,7 @@ The artwork attribution at the bottom left of the Map SHALL read `Map creator: <
 - **THEN** the attribution stays on one line, ends in an ellipsis and does not overlap the controls
 
 ### Requirement: Auto follows the sampled player position
-Auto SHALL initially be on for a map with extents. A known position matches an extent in its lower-inclusive, upper-exclusive height range and inside or on an edge of one rectangle in game-space X/Z, if bounded. The narrowest matching height span SHALL win. Equal spans SHALL use ascending floor ID. A known unmatched position SHALL select base. Unknown height SHALL leave the selection unchanged.
+Auto SHALL initially be on for a map with extents. A known position matches an extent in its lower-inclusive, upper-exclusive height range and inside or on an edge of one rectangle in game-space X/Z, if bounded. The narrowest matching height span SHALL win. Equal spans SHALL use ascending floor ID. A known unmatched position SHALL select base. Unknown height SHALL leave the selection unchanged. When Auto is on, the latest position already received for the selected map SHALL determine the floor when that map binds.
 
 #### Scenario: Position changes at the same height
 - **WHEN** Auto is on and a Reserve position at height −9 moves from inside a command-bunker rectangle to outside every matching rectangle
@@ -325,6 +325,14 @@ Auto SHALL initially be on for a map with extents. A known position matches an e
 #### Scenario: Exclusive map
 - **WHEN** the known position selects a non-base floor of an exclusive map
 - **THEN** only the selected floor's layers are visible; on a later unmatched known position only the base floor's layers are visible
+
+#### Scenario: Position received while the map loads
+- **WHEN** positions arrive for the selected map while it loads, the latest position resolves to a non-base floor, and Auto is on
+- **THEN** that floor is selected when the map binds, without waiting for another position
+
+#### Scenario: Changing maps before the map binds
+- **WHEN** a position arrives while the selected map is loading and the player switches to another map before it binds
+- **THEN** the old map's position does not select a floor on the new map
 
 ### Requirement: Manual floor selection overrides Auto
 A manual floor selection SHALL disable Auto on that map, without affecting Auto on other maps. Re-enabling Auto SHALL apply the latest position if its floor resolves. Existing additive and exclusive visibility rules SHALL stay in force.
