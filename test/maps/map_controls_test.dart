@@ -62,6 +62,7 @@ void main() {
 
     await controller.selectPersistedMap('reserve');
     expect(controller.automaticFloorFollowing, isFalse);
+    expect(controller.floorState!.playerFloor, isNull);
     controller.setPlayerSample(GamePoint(-100, 0, height: -9));
     expect(controller.floorSelection!.selectedOverlayIds, {'Second_Floor'});
     controller.setAutomaticFloorFollowing(true);

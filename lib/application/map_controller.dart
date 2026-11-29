@@ -583,8 +583,9 @@ class MapController extends ChangeNotifier {
 
   /// Publishes floor state under the same bound policy.
   ///
-  /// Installs the selection before rechecking eligibility. An evidence or Auto
-  /// change alone leaves the scene, marker hits, popups and labels in place.
+  /// Installs the selection before rechecking popup eligibility or invalidating
+  /// scene art, marker hits and labels. Evidence or Auto changes alone leave
+  /// those consumers in place.
   void _setFloorState(MapFloorState previous, MapFloorState next) {
     if (identical(previous, next)) return;
     _floors[next.selection.policy.mapId] = next;
