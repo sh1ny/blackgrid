@@ -255,6 +255,7 @@ final class MapFloorState {
   /// An unresolved position clears the player floor without moving selection.
   MapFloorState withPlayerPosition(GamePoint? position) {
     final floor = selection.policy.floorForPosition(position);
+    // With Auto on, a resolved floor is already the selected destination.
     if (identical(floor, playerFloor)) return this;
     return MapFloorState._(
       floor != null && autoFollowing

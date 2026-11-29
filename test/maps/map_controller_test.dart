@@ -691,7 +691,13 @@ void main() {
       final loadBytes = preparedPackBytes(
         preparedPackManifest(
           maps: [
-            _map('icebreaker', exclusive: true),
+            _map(
+              'icebreaker',
+              exclusive: true,
+              labels: [
+                _label('Roof', 24, 8, ['Upper']),
+              ],
+            ),
             _map('reserve', exclusive: true),
           ],
         ),
@@ -721,6 +727,28 @@ void main() {
         expect(controller.scene!.selection.visibleLayerIds, ['Upper']);
       },
     );
+
+    test('Auto preserves the scene and projections for another sample on the same floor', () async {
+      final opening = controller.initialize(selectedMapId: 'icebreaker');
+      controller.setPlayerSample(GamePoint(8, 24, height: 4));
+      allowPack.complete();
+      await opening;
+      controller.setSelectedMarker('upper');
+      final scene = controller.scene!;
+      final markers = controller.visibleMarkers();
+      final labels = controller.visiblePlaceLabels();
+      expect(labels.single.label.text, 'Roof');
+
+      controller.setPlayerSample(GamePoint(9, 24, height: 4));
+
+      expect(controller.playerPosition?.x, 9);
+      expect(controller.floorState!.autoFollowing, isTrue);
+      expect(controller.floorState!.playerFloor?.id, 'Upper');
+      expect(controller.scene, same(scene));
+      expect(controller.visibleMarkers(), same(markers));
+      expect(controller.visiblePlaceLabels(), same(labels));
+      expect(controller.selectedMarkerProjection?.marker.id, 'upper');
+    });
 
     test('switching maps before bind clears the pending position', () async {
       final opening = controller.initialize(selectedMapId: 'icebreaker');
