@@ -5,19 +5,19 @@ import 'objective_progress.dart';
 import 'progress_facts.dart';
 import 'settings.dart' show supportedMaps;
 
-/// How old a log transition may be and still fire an alert.
+/// The maximum age of a fresh log transition.
 const alertFreshness = Duration(seconds: 30);
 
 /// The catalog `normalizedName` of the Air Filtering Unit station.
 const airFilteringUnitName = 'air-filtering-unit';
 
-/// Whether a transition logged at [logTime] is fresh at the clock reading
-/// [now].
+/// Whether [logTime] is fresh for alerts and screenshot cleanup at [now].
 ///
-/// A transition up to [alertFreshness] old is fresh, and so is one logged in
-/// the future.
-bool isFreshLogTime(DateTime logTime, DateTime now) =>
-    now.difference(logTime) <= alertFreshness;
+/// The interval is [now] minus [alertFreshness] through [now], inclusive.
+bool isFreshLogTime(DateTime logTime, DateTime now) {
+  final age = now.difference(logTime);
+  return !age.isNegative && age <= alertFreshness;
+}
 
 /// The data an alert rule needed and did not have.
 enum AlertDataGap {

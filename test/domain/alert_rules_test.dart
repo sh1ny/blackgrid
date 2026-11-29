@@ -75,19 +75,26 @@ QuestItemsCheck _checkWithData({
 
 void main() {
   group('freshness', () {
-    test('30 s before the clock is fresh, 31 s is stale', () {
+    test('both ends of the freshness interval are inclusive', () {
+      expect(isFreshLogTime(_now, _now), isTrue);
       expect(
         isFreshLogTime(_now.subtract(const Duration(seconds: 30)), _now),
         isTrue,
       );
-      expect(
-        isFreshLogTime(_now.subtract(const Duration(seconds: 31)), _now),
-        isFalse,
-      );
     });
 
-    test('a log time in the future counts as fresh', () {
-      expect(isFreshLogTime(_now.add(const Duration(hours: 2)), _now), isTrue);
+    test('one microsecond outside either end is not fresh', () {
+      expect(
+        isFreshLogTime(_now.add(const Duration(microseconds: 1)), _now),
+        isFalse,
+      );
+      expect(
+        isFreshLogTime(
+          _now.subtract(const Duration(seconds: 30, microseconds: 1)),
+          _now,
+        ),
+        isFalse,
+      );
     });
   });
 
