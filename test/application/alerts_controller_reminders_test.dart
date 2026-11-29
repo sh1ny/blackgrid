@@ -59,9 +59,8 @@ void _openWithData(AlertsRig rig, {ProgressFacts? facts, bool data = true}) {
 
 int _n = 0;
 
-/// Each lifecycle event is logged a second after the one before, because the
-/// reducer ignores an exit or profile not after its guard time.
-DateTime _t() => alertsAt(12).add(Duration(seconds: ++_n));
+/// Ordered log times within the freshness window before the test clock.
+DateTime _t() => alertsAt(12).add(Duration(seconds: ++_n - 20));
 
 void main() {
   final now = alertsAt(12);
