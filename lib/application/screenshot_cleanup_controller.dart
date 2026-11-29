@@ -114,24 +114,21 @@ class ScreenshotCleanupController extends ChangeNotifier {
     if (held != null &&
         transition is QueueEnteredTransition &&
         enabledSince != null &&
-        _fresh(transition.time, now)) {
+        isFreshLogTime(transition.time, now)) {
       _enqueue(held);
     }
     if (transition is! RaidEndedTransition ||
         enabledSince == null ||
-        transition.time.isBefore(enabledSince) ||
-        transition.time.isAfter(now)) {
+        transition.time.isBefore(enabledSince)) {
       return;
     }
     if (transition.cause == RaidEndCause.clientRestart) {
-      _restartEnding = transition.raid;
-    } else if (_fresh(transition.time, now)) {
+      // The actual end bounds file selection; the queue decides freshness.
+      if (!transition.time.isAfter(now)) _restartEnding = transition.raid;
+    } else if (isFreshLogTime(transition.time, now)) {
       _enqueue(transition.raid);
     }
   }
-
-  bool _fresh(DateTime time, DateTime now) =>
-      !time.isAfter(now) && isFreshLogTime(time, now);
 
   void _enqueue(Raid raid) {
     if (_unavailable) return;

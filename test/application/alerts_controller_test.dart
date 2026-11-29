@@ -189,18 +189,18 @@ void main() {
       });
     });
 
-    test('a transition with a future log time counts as fresh', () {
+    test('a transition with a future log time plays nothing', () {
       runAlerts(now, (rig) {
         rig.open();
         rig.lifecycle.emit(
           MatchFoundTransition(
             rig.lifecycle.nextId(),
-            now.add(const Duration(hours: 2)),
+            now.add(const Duration(milliseconds: 1)),
           ),
         );
         rig.settle();
 
-        expect(rig.played, ['Match found']);
+        expect(rig.played, isEmpty);
       });
     });
 
