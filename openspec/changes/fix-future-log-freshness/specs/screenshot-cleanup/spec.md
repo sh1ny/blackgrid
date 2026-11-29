@@ -2,7 +2,7 @@
 
 ### Requirement: Only a fresh raid ending starts a cleanup
 
-Cleanup SHALL require a live original raid start and a fresh ending after opt-in. Replay, reconnect-only reconstruction and matching aborts SHALL NOT qualify. Apply the audio alerts freshness rule to the ending, or only to the publishing queue after a client restart. The actual restart end sets the screenshot window and SHALL be between opt-in and the clock reading at receipt, inclusive. Cleanup SHALL durably claim the original start before its first move and SHALL NOT move files for a repeated claim.
+Cleanup SHALL require a live original start and a fresh end after opt-in. Replay, reconnect-only starts and matching aborts SHALL NOT qualify. Use alert freshness for the end, or only the publishing queue after a restart. Discard the held end if that queue is not fresh. The actual restart end sets the file window and SHALL fall between opt-in and the clock at receipt, inclusive. Cleanup SHALL durably claim the original start before its first move and SHALL NOT move files for a repeated claim.
 
 #### Scenario: A live raid ends
 - **WHEN** Blackgrid observes a raid start live and cleanup is on when that raid ends fresh

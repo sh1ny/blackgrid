@@ -2,10 +2,10 @@
 
 ## Metadata
 
-- **Round:** 2
-- **Prior round:** APPROVE_WITH_CHANGES; four required corrections.
+- **Round:** 3
+- **Prior round:** APPROVE_WITH_CHANGES; all four corrections accepted.
 - **Reviewer:** fresh-context subagent (omp)
-- **Reviewed:** Rechecked only the four required changes against the revised design and both spec deltas, the cited reducer source, and ADR-0048 D8. No tests or live checks ran.
+- **Reviewed:** Design, both spec deltas, the cited baseline source, and the clarification against ADR-0048 D8, ADR-0049, and the current cleanup admission path. No tests or app checks ran.
 
 ## Findings
 
@@ -15,7 +15,7 @@ None.
 
 ### Moderate
 
-None open. M1–M4 are resolved as recorded below.
+None. The cleanup requirement now explicitly carries C4: a publishing queue outside the shared inclusive freshness interval discards the held restart end. This covers both stale and future queues; a later fresh queue cannot revive the ending. The controller clears the held end before checking queue freshness (`lib/application/screenshot_cleanup_controller.dart:110-119`), so the clarification does not change behavior or either approved timestamp decision.
 
 ### Suggestions
 
@@ -23,17 +23,14 @@ None.
 
 ## Verdict
 
-VERDICT: APPROVE_WITH_CHANGES
+VERDICT: APPROVE
 
 ## Required Changes
 
-None outstanding.
+None.
 
-CHANGES_APPLIED: yes
+CHANGES_APPLIED: n/a
 
 ## Rebuttals
 
-- **M1 — Fixed; accepted by reviewer.** Design C2 and the cleanup requirement distinguish the actual restart end's opt-in and clock bounds from the publishing queue's freshness window. The cleanup delta rejects a future actual end even with a fresh queue, and the design's failure text applies the freshness window only to the timestamp used for freshness.
-- **M2 — Fixed; accepted by reviewer.** The audio delta defines the inclusive interval exhaustively. The design maps both exact endpoints and both one-microsecond exclusions to fixed-clock unit tests, the future match-found case to no playback, and all three future cleanup cases to controller tests. It checks that a later fresh queue does not revive a rejected ending and retains the positive stale-actual-end case and its file-window assertion.
-- **M3 — Fixed; accepted by reviewer.** Design Context cites `lib/domain/raid_lifecycle.dart:867-885,915-925,965-980,996` and distinguishes the previously observed profile selection from the publishing queue without assuming their timestamps are ordered.
-- **M4 — Fixed; accepted by reviewer.** C3 and C4 both cite ADR-0048 D8 as binding and each names one implementation-facing destination: the shared helper's doc comment for ownership and the cleanup spec for discarding the held ending. The cleanup delta asserts that neither the rejected future queue nor a later fresh queue starts cleanup for that raid. These destinations preserve both decisions without changing the accepted ADR.
+None.
