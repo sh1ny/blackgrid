@@ -117,7 +117,7 @@ void main() {
         for (final marker in map.markers) {
           if (marker.floorId != null) continue;
           final before = _v4Floor(map, marker, oldBands[map.id] as Map?);
-          final after = map.floorPolicy.floorForPosition(marker.position)?.id;
+          final after = map.floorPolicy.floorIdForMarker(marker.position);
           if (before != after) {
             (actual[(map.id, before, after)] ??= {}).add(marker.id);
           }
