@@ -174,6 +174,56 @@ void main() {
   );
 
   test(
+    'screenshot-cleanup: Raid ending logged in the future',
+    () => fakeAsync((async) {
+      final h = _Harness();
+      h.lifecycle.end(_raid(1, end: _now.add(const Duration(milliseconds: 1))));
+      async.flushMicrotasks();
+      expect(h.listed, isEmpty);
+      expect(h.recycle.calls, isEmpty);
+      h.close();
+    }),
+  );
+
+  test(
+    'screenshot-cleanup: Restart queue logged in the future',
+    () => fakeAsync((async) {
+      final h = _Harness();
+      h.lifecycle.end(_raid(1, end: _now, cause: RaidEndCause.clientRestart));
+      h.lifecycle.emit(
+        QueueEnteredTransition(
+          _id(2),
+          _now.add(const Duration(milliseconds: 1)),
+        ),
+      );
+      h.lifecycle.emit(QueueEnteredTransition(_id(3), _now));
+      async.flushMicrotasks();
+      expect(h.listed, isEmpty);
+      expect(h.recycle.calls, isEmpty);
+      h.close();
+    }),
+  );
+
+  test(
+    'screenshot-cleanup: Actual restart ending logged in the future',
+    () => fakeAsync((async) {
+      final h = _Harness();
+      h.lifecycle.end(
+        _raid(
+          1,
+          end: _now.add(const Duration(milliseconds: 1)),
+          cause: RaidEndCause.clientRestart,
+        ),
+      );
+      h.lifecycle.emit(QueueEnteredTransition(_id(2), _now));
+      async.flushMicrotasks();
+      expect(h.listed, isEmpty);
+      expect(h.recycle.calls, isEmpty);
+      h.close();
+    }),
+  );
+
+  test(
     'screenshot-cleanup: Replay at start-up',
     () => fakeAsync((async) {
       final h = _Harness();

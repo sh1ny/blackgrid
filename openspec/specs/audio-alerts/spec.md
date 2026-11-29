@@ -151,7 +151,8 @@ When a fresh task-failed transition names a task that the quest data marks resta
 - **THEN** the alert does not play until that raid has ended and the player is in the menus
 
 ### Requirement: Only fresh log events fire alerts
-An alert from a log transition SHALL fire only when the transition's log time is no more than 30 s before the clock reading at the moment the transition is read. Older transitions, such as those replayed when Blackgrid starts or a log folder is read again, SHALL fire nothing.
+
+A log transition SHALL count as fresh exactly when its log time is between 30 seconds before the clock reading and the clock reading itself, inclusive, when the transition is read. An alert from a log transition SHALL fire only if the transition is fresh.
 
 #### Scenario: Live event
 - **WHEN** a match-found transition logged 2 s ago is read
@@ -162,8 +163,8 @@ An alert from a log transition SHALL fire only when the transition's log time is
 - **THEN** no alert plays for it
 
 #### Scenario: Log time in the future
-- **WHEN** a transition's log time is later than the clock reading
-- **THEN** it counts as fresh and its alert plays
+- **WHEN** a match-found transition's log time is later than the clock reading
+- **THEN** no alert plays for it
 
 ### Requirement: Each alert has a switch
 Each alert SHALL have its own on/off switch. Match found, raid starting, run-through over and scav ready SHALL be on by default, and air filter on, air filter off, quest items and failed tasks SHALL be off by default. An alert that is off SHALL NOT play from its event.
