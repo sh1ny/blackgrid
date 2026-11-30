@@ -98,6 +98,7 @@ class QuestsScreenState extends State<QuestsScreen> {
     if (oldWidget.controller != _q) {
       _detach(oldWidget.controller);
       _attach(_q);
+      _discardGraph();
     }
   }
 
@@ -111,7 +112,19 @@ class QuestsScreenState extends State<QuestsScreen> {
     super.dispose();
   }
 
-  void _changed() => setState(() {});
+  void _changed() {
+    if (!identical(_view, _q.view)) _discardGraph();
+    setState(() {});
+  }
+
+  void _discardGraph() {
+    _view = null;
+    _chain = null;
+    _grid = null;
+    _edgePaths = null;
+    _navigation = null;
+    _gridKey = null;
+  }
 
   void _measureNode(BuildContext context) {
     final scaler = MediaQuery.textScalerOf(context);
@@ -162,7 +175,7 @@ class QuestsScreenState extends State<QuestsScreen> {
     _scrollScheduled = true;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _scrollScheduled = false;
-      if (!mounted || _q.view == null) return;
+      if (!mounted || _navigation == null) return;
       _clamp(_horizontal);
       _clamp(_vertical);
       final request = _q.scrollRequest;

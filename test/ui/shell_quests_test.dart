@@ -300,6 +300,60 @@ void main() {
     expect(h.services.questTree.selectedId, 'q');
   });
 
+  testWidgets(
+    'closing quest details after switching to an empty trader focuses the toggle',
+    (tester) async {
+      final h = await _mount(tester, size: _compact);
+      await _nav(tester, 'quests');
+      await rightClick(tester, node('q'));
+      await tester.tap(find.widgetWithText(MenuItemButton, 'Show details'));
+      await tester.pumpAndSettle();
+      expect(_key('inspector-scrim'), findsOneWidget);
+
+      await installQuestCatalog(tester, h, questSnapshot(traders: traders));
+      expect(find.text('No quest data for PvP yet'), findsOneWidget);
+      expect(node('q'), findsNothing);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(_key('inspector-scrim'), findsNothing);
+      expect(
+        tester
+            .widget<IconButton>(_key('inspector-toggle'))
+            .focusNode!
+            .hasPrimaryFocus,
+        isTrue,
+      );
+    },
+  );
+
+  testWidgets(
+    'closing quest details ignores geometry from the previous trader',
+    (tester) async {
+      final h = await _mount(tester, size: _compact);
+      await _nav(tester, 'quests');
+      await rightClick(tester, node('q'));
+      await tester.tap(find.widgetWithText(MenuItemButton, 'Show details'));
+      await tester.pumpAndSettle();
+      expect(_key('inspector-scrim'), findsOneWidget);
+
+      h.services.questTree.switchTrader('mechanic');
+      // Close before the graph can lay out the new trader.
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pumpAndSettle();
+
+      expect(_key('inspector-scrim'), findsNothing);
+      expect(node('gs1'), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(_key('inspector-toggle'))
+            .focusNode!
+            .hasPrimaryFocus,
+        isTrue,
+      );
+    },
+  );
+
   testWidgets('no quest data opens the Item and map data section', (
     tester,
   ) async {
