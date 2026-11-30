@@ -181,8 +181,8 @@ Design: D1, D4, C6, C12, and the workspace-shell and settings-page deltas.
 
 ## 6. Design system record and final checks
 
-- [ ] 6.1 Write DESIGN.md extension X15, "Quests area" (layout, node anatomy and states, edge styles, menu, area states, the fallback grid), and update X10, X11 and X12 for three areas ("Back to Map", "Back to Scanner" or "Back to Quests"). Keep the wording consistent with 4.1's reconciliation. Verify against the design's D7 and the mockup.
-- [ ] 6.2 Run `mise run analyze` and `mise run test`, and confirm that every test map row is `green`. Verify with the command output.
+- [x] 6.1 Write DESIGN.md extension X15, "Quests area" (layout, node anatomy and states, edge styles, menu, area states, the fallback grid), and update X10, X11 and X12 for three areas ("Back to Map", "Back to Scanner" or "Back to Quests"). Keep the wording consistent with 4.1's reconciliation. Verify against the design's D7 and the mockup.
+- [x] 6.2 Run `mise run analyze` and `mise run test`, and confirm that every test map row is `green`. Verify with the command output.
 
 ## Workflow follow-up
 

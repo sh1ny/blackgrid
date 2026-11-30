@@ -169,20 +169,23 @@ void _checkGeometry(WidgetTester tester, QuestViewInput view, String label) {
   for (var i = 0; i < nodes.length; i++) {
     final node = nodes[i];
     for (var j = i + 1; j < nodes.length; j++) {
-      if (node.overlaps(nodes[j]))
+      if (node.overlaps(nodes[j])) {
         fail('$label: node rectangles $node and ${nodes[j]} overlap');
+      }
     }
     for (final band in bands) {
-      if (node.overlaps(band))
+      if (node.overlaps(band)) {
         fail('$label: node $node intersects section heading $band');
+      }
     }
   }
   final gridFinder = find.byKey(const ValueKey('quest-band-grid'));
   if (gridFinder.evaluate().isNotEmpty) {
     final top = tester.getRect(gridFinder).bottom - origin.dy;
     for (final node in nodes.where((bounds) => bounds.top >= top)) {
-      if (node.left < 0 || node.right > viewport.width)
+      if (node.left < 0 || node.right > viewport.width) {
         fail('$label: grid node $node needs horizontal scrolling');
+      }
     }
   }
 
@@ -238,8 +241,9 @@ void _checkGeometry(WidgetTester tester, QuestViewInput view, String label) {
           expect(_inside(slot, strokeBounds), isTrue, reason: label);
           expect(nodes.any(slot.overlaps), isFalse, reason: label);
       }
-      if (nodes.any(strokeBounds.overlaps))
+      if (nodes.any(strokeBounds.overlaps)) {
         fail('$label: painted segment $strokeBounds crosses a real node');
+      }
     }
     final last = route.segments.last;
     final a = route.arrow;
@@ -257,8 +261,9 @@ void _checkGeometry(WidgetTester tester, QuestViewInput view, String label) {
       a.tip.dx,
       a.lower.dy,
     );
-    if (nodes.any(triangleBounds.overlaps))
+    if (nodes.any(triangleBounds.overlaps)) {
       fail('$label: arrowhead $triangleBounds crosses a real node');
+    }
   }
 }
 

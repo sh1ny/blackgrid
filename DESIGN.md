@@ -547,9 +547,9 @@ No verdict uses Ember: Ember stays on what the player is touching (the One Lamp 
 **In Ember's idiom.** The hex logo, wordmark and tagline form one brand asset. It is exempt from the no-uppercase rule and the Flat Chrome Scale Rule (Q5). The exemption covers only that lockup, in the top bar and on the startup screen. Every other label stays in sentence case.
 
 ### X10. The answer strip (Direction B shell)
-**Need.** The owner chose Direction B, "Answer strip" (2026-11-06). Players glance at Blackgrid for a few seconds at a time, in either area. Today the answer sits in a panel on the Scanner and in the rail on the Map, and it competes with configuration panels (`09-scanner-default.png`, `01-map-default.png`).
+**Need.** Players glance at Blackgrid for a few seconds at a time. The answer stays above the area they are using.
 
-**In Ember's idiom.** The reference shell keeps its top bar, main column and status bar, and drops the icon rail and sidebar. Map and Scanner are a two-option segmented control in the top bar. Under the top bar, on both areas, sits one full-width strip (`answer-strip`) holding:
+**In Ember's idiom.** The shell keeps its top bar, main column and status bar. The top bar switches between Map, Scanner and Quests. One full-width strip (`answer-strip`) sits below it in all three areas and holds:
 - the item frame (X5) at 48px;
 - the item name in Literata Title;
 - the verdict plate (X1), with its reason below;
@@ -557,21 +557,21 @@ No verdict uses Ember: Ember stays on what the player is touching (the One Lamp 
 
 The Found in raid control (Unknown, Yes, No) sits beside the verdict plate, because it belongs to this item and can change its verdict.
 
-With no item, the strip says "Find an item" with the Ctrl K hint. The main column below belongs to the current area: the map with its map picker and floor control (X13), or the Scanner's details (requirements as dense rows, the price breakdown, scan evidence). The docked inspector on the right holds the area's working lists: on the Scanner, recent items (X14); on the Map, this raid's extracts, the markers (X13) and pins. The player can close it from the top bar. Settings are a page of their own (X12), never permanent panels. In a narrow window the strip wraps to two lines but stays first (the Answer First Rule, X7), and the inspector floats over the main column. The strip is a Panel surface, divided from the main column by a hairline. It has no shadow and does not move.
+With no item, the strip says "Find an item" with the Ctrl K hint. The main column holds the map and its controls (X13), Scanner details (requirements, price breakdown and scan evidence), or the trader's quest graph (X15). The right inspector holds the area's working lists: recent items on Scanner (X14); extracts, markers, pins and the started-quest checklist on Map; the selected quest or reward matches on Quests. The top bar closes the inspector. In a narrow window the strip wraps but stays first (X7), and the inspector floats over the main column. The strip is a Panel with a hairline below it and no shadow.
 
 The approved state of this shell is the B view of `.impeccable/preview/ember-directions.html` (round 2, owner approval 2026-11-06). It is a static mock-up: names, prices and the map are illustrative.
 
 ### X11. Top bar and status bar
 **Need.** The raid timers (time in raid, run-through, scav cooldown) are read during and between raids, as often as the verdict. Today they sit in a strip under the header. Settings, Stats and Import must be easy to find; an unlabelled gear icon was missed in review (owner feedback 2026-11-06).
 
-**In Ember's idiom.** The top bar holds, from left to right: the brand lockup (X9), the Map/Scanner switch, the item search (Ctrl K), then, aligned at the right edge, the raid timers, the inspector button, and Stats, Import and Settings as quiet text buttons with an icon, a label and no outline. The Map/Scanner switch is one segmented control with an icon on each segment. While Settings is open it shows neither area as selected, so choosing either one, including the area Settings was opened from, closes Settings to it. The search is at most 480px wide; the space beyond it separates the search from the timers. Each timer is a Label-type name with its value in Ink and tabular figures, separated by hairlines. The run-through value takes `warn-ink` while it counts down. The Raid timers settings decide which timers show (X12). In a narrow window the three buttons drop their labels and keep their tooltips, and the lockup keeps only the hex logo.
+**In Ember's idiom.** The top bar holds, from left to right: the brand lockup (X9), the Map/Scanner/Quests switch, item search (Ctrl K), then the raid timers, inspector button, Stats, Import and Settings at the right edge. The area switch is one segmented control with an icon and label on each segment. While Settings is open none is selected. Picking any area closes Settings to it, including the one it opened from. Item search is at most 480px wide; the unused width goes between search and the timers. Each timer uses a Label-type name and tabular figures in Ink, with hairlines between timers. The run-through value uses `warn-ink` while it counts down. The raid timer settings decide which timers show (X12). Stats, Import and Settings are quiet text buttons with icons and no outline. In a narrow window they keep their tooltips and use icons only, and the lockup keeps only the hex logo.
 
 The status bar holds status that can be changed in one click: the game mode (click to switch), item data freshness and Tracker state (click to open their Settings section), and live scan (X4, click to turn on or off). Each item is a quiet text button that shows a Hover fill. Everything there is also in Settings.
 
 ### X12. Settings page
 **Need.** Moving configuration out of the Map and Scanner rails (X7) needs one place where every setting lives. With seven groups, a dialog would scroll inside a scroll.
 
-**In Ember's idiom.** Settings opens as a page in place of the strip and the main column; the top bar and status bar stay. A Panel sidebar on the left lists the sections and a "Back to Map/Scanner" quiet button. The page on the right is one scrolling column, at most 720px wide, with the page title in Literata Display and each section title in Literata Title. Each setting is a row: the name in Ink, a one-line explanation in Ink Tertiary, and the control on the right. Changes save as they are made, with no Save button except for the Tracker token. Stats and Import stay dialogs.
+**In Ember's idiom.** Settings opens in place of the answer strip, the work area and the inspector; the top bar and status bar stay. A Panel sidebar lists the sections. Its quiet Back button reads "Back to Map", "Back to Scanner" or "Back to Quests" according to where Settings opened. The page on the right is one scrolling column, at most 720px wide, with the page title in Literata Display and each section title in Literata Title. A setting has its name in Ink, a one-line explanation in Ink Tertiary and its control at the right. Changes save as they are made, with no Save button except for the Tracker token. Stats and Import stay dialogs.
 
 | Section | Settings |
 |---|---|
@@ -602,6 +602,20 @@ Two controls stay on the work screens because they belong to what is in front of
 **Need.** The player recognises a recent item by its picture before its name (owner feedback 2026-11-06).
 
 **In Ember's idiom.** A `history-row` is 38px: a 30px item frame (X5, `rounded.s`) with the item's picture, the name in Ink Secondary (ellipsis when long), a verdict dot, and how long ago in Ink Tertiary. A row has one line and no source subtitle. A row recorded in another game mode than the current one shows that mode ("PvE") as a Label-type tag between the name and the dot, and a row from an imported scan shows an "Imported scan" tag in the same place; rows of the current mode from a live scan or a manual pick show no tag. The dot repeats the plate's language at 8px: solid green for Keep, a green ring for Keep for later, warning ink for Check, Ink Tertiary for Flea and Trader, and a dashed ring for Price unavailable. Current and hover rows follow Ember's Row.
+
+### X15. Quests area
+
+**Need.** A player can trace what unlocks a quest or find the quest that rewards an item. Quests shows recorded progress. It does not judge whether a quest is available or can be finished now.
+
+**In Ember's idiom.**
+
+- **Toolbar.** Trader chips wrap above the graph. The current chip uses Lifted Card, an Ink Secondary border and semibold text. "Find quest or reward item" sits at the end at 280px wide. At 960px it moves below the chips. Ctrl F focuses this field only in Quests, with Settings closed. A reward pick puts a neutral box-and-× chip above the pane and shows a match count on each trader chip that has matches.
+- **Pane.** The Panel header names the trader in Literata Title and shows counts and a legend. Chains go left to right in unlock order, with the largest chain first. Quests without links in this view go in a wrapping Standalone grid. The graph scrolls in both directions; the grid wraps to the pane width.
+- **Nodes.** Each node is 188px wide, at least 44px tall, with an 8px radius and up to two lines of Geist 600 at 12.5px. Unknown uses a dashed ring, Started a half circle, Finished a filled check and receded ink, and Failed an error × and error border. A prerequisite from another trader uses a dashed border and puts the trader above the one-line quest name. A neutral box badge shows the total reward amount (`×?` when any amount is unknown).
+- **Selection and focus.** Only the selected node uses Ember Glow fill and a 3px inset Ember edge. Path nodes use a 1px Ember Thread border; the 2px focus outline at a 2px offset is separate. The selected path dims nodes outside it to 32% and edges to 45%. Without a selection, a reward filter dims nodes that do not match and edges that do not join two matches. Rewards stay badged when a path is selected.
+- **Links.** A normal link is 1.5px in Ink Secondary with a filled 6px arrowhead. Path links use 2px Ember. Curves stay in column gutters; horizontal segments cross only empty slots. A link is dashed when its known accepted states do not include Finished. Unknown states or links that accept Finished draw solid.
+- **Menu and inspector.** Right-click, the Menu key or Shift F10 opens an Ember Menu: Lifted Card, at least 220px wide, a 12px radius and a Float shadow. The menu offers Mark, Clear, Undo or Redo, an owning-trader jump when applicable, and Show details. The inspector has the state and its source, the unlock path, direct unlocks and rewards by phase, or reward matches when no quest is selected. Show details and double-click open it. Closing a panel opened this way returns focus to the quest.
+- **Missing data and progress.** The pane explains whether it needs a mode, is loading or has no task data. No data or invalid prerequisites offer a jump to Item and map data in Settings. An unreadable progress file leaves the graph visible, shows Unknown and disables state edits. Larger graphs with more than 2,000 gutter crossings draw one "All quests" grid without links; the inspector still shows the unlock path.
 
 ## Owner decisions (2026-11-06)
 
@@ -637,4 +651,4 @@ The owner answered the questions raised when this file was started. Q1, Q2, Q3 a
 
 - The Flutter token and theme files stay in `brand/flutter/` until the first M8.5 implementation change. They have never been compiled; the first implementation change moves them into `lib/` and runs `mise run analyze`.
 - Flutter needs Geist and Literata as `.ttf` font assets (from the google/fonts repository, OFL). The `.woff2` files in `brand/fonts/` are for the web only. Bundling them adds their OFL texts to `THIRD_PARTY_NOTICES.md`.
-- Token values come from `brand/tokens.json`. Regenerate with `node brand/tools/build.mjs` and keep this file's frontmatter in step. Blackgrid's own tokens and roles (X1–X14) are listed only here, so they never leak into the shared kit.
+- Token values come from `brand/tokens.json`. Regenerate with `node brand/tools/build.mjs` and keep this file's frontmatter in step. Blackgrid's extensions (X1–X15) stay here, outside the shared kit.
