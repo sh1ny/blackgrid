@@ -423,18 +423,20 @@ void main() {
         [],
         [TaskStatus.unknown],
       ]) {
-        final result = evaluateTestTask(
-          testTask(
-            'a',
-            alternatives: [TaskAlternative(taskId: 'b', statuses: statuses)],
-          ),
-          progress: PlayerProgress(
-            taskStates: {'b': TaskProgressState.started},
-          ),
-        );
-        expect(result.status, AvailabilityStatus.available);
-        expect(result.checked, isEmpty);
-        expect(result.unchecked, [const AlternativeStatusUnknown(taskId: 'b')]);
+        for (final state in TaskProgressState.values) {
+          final result = evaluateTestTask(
+            testTask(
+              'a',
+              alternatives: [TaskAlternative(taskId: 'b', statuses: statuses)],
+            ),
+            progress: PlayerProgress(taskStates: {'b': state}),
+          );
+          expect(result.status, AvailabilityStatus.available);
+          expect(result.checked, isEmpty);
+          expect(result.unchecked, [
+            const AlternativeStatusUnknown(taskId: 'b'),
+          ]);
+        }
       }
       final mixed = evaluateTestTask(
         testTask(

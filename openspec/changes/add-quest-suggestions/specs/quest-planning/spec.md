@@ -18,7 +18,7 @@ For one mode's planning catalog and progress, the rules SHALL return one suggest
 
 ### Requirement: Finish-now suggestions do not infer missing progress
 
-The finish-now reason SHALL describe gate readiness: whether a started quest can remain in play or an unstarted quest can be taken with all gates confirmed. It SHALL NOT certify objectives or turn-in. Finishable requires available status and no unchecked availability reasons. A checked blocker means blocked; if uncertainty alone prevents confirmation, the reason is unchecked. Goal flags are separate from readiness.
+The finish-now reason SHALL describe gate readiness: whether a started quest can remain in play or an unstarted quest can be taken with all gates confirmed. It SHALL NOT certify objectives, inventory or turn-in. Finishable requires available status and no unchecked availability reasons. A checked blocker means blocked; if uncertainty alone prevents confirmation, the reason is unchecked. Goal flags are separate from readiness.
 
 #### Scenario: Confirmed availability
 - **WHEN** a quest is recorded started or all of its applicable availability gates pass with none unchecked
