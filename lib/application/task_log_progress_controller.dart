@@ -120,9 +120,10 @@ Future<FolderTaskRead> _readInIsolate(String path) =>
 DateTime _date(DateTime value) => DateTime(value.year, value.month, value.day);
 
 class _OperationFailure implements Exception {
-  _OperationFailure(this.message, [this.failure]);
+  _OperationFailure(this.message, [this.failure, this.createdScope]);
   final String message;
   final ProgressStoreFailure? failure;
+  final ProgressScope? createdScope;
   @override
   String toString() => message;
 }
@@ -135,6 +136,7 @@ String _failureMessage(ProgressStoreFailure failure) => switch (failure) {
   ProgressUndoConflict(:final reason) => reason,
   ProgressBusy() => 'The local progress store is busy.',
   ProgressStaleCursor() => 'The local progress cursor is stale.',
+  ProgressScopeChanged() => 'The active progress scope has changed.',
 };
 
 T _value<T>(ProgressResult<T> result) => switch (result) {
@@ -342,11 +344,23 @@ class TaskLogProgressController extends ChangeNotifier
       } on _OperationFailure catch (error) {
         final failure = error.failure ?? ProgressStorageFailure(error.message);
         _markUnavailable(failure);
-        return ProgressFailure<T>(failure);
+        return ProgressFailure<T>(failure, createdScope: error.createdScope);
       } catch (error) {
         return ProgressFailure<T>(ProgressStorageFailure(error.toString()));
       }
     });
+  }
+
+  void _checkFence(GameMode mode, ProgressWriteFence? fence) {
+    if (fence != null &&
+        (fence.mode != mode ||
+            !fence.modeIsEffective() ||
+            _wipes[mode]?.cycleId != fence.cycleId)) {
+      throw _OperationFailure(
+        'The active progress scope has changed.',
+        const ProgressScopeChanged(),
+      );
+    }
   }
 
   void _checkAccess(GameMode mode) {
@@ -445,9 +459,14 @@ class TaskLogProgressController extends ChangeNotifier
   Future<ProgressResult<ProgressEvent>> appendManual(
     GameMode mode,
     ProgressTarget target,
-    ProgressValue value,
-  ) => _access(() async {
+    ProgressValue value, {
+    ProgressWriteFence? fence,
+  }) => _access(() async {
+    _checkFence(mode, fence);
     _checkAccess(mode);
+    final existing = _wipes[mode];
+    if (existing != null) return _appendManualEvent(existing, target, value);
+
     final today = _date(_clock());
     final folder = _lifecycle.state.currentFolder;
     final folderTime = folder == null ? null : parseSessionFolderTime(folder);
@@ -455,16 +474,24 @@ class TaskLogProgressController extends ChangeNotifier
     final start = folderDate != null && folderDate.isBefore(today)
         ? folderDate
         : today;
-    final wipe = await _ensureWipe(mode, start);
-    return _appendManualEvent(wipe, target, value);
+    final wipe = await _createWipe(mode, start);
+    try {
+      return await _appendManualEvent(wipe, target, value);
+    } on _OperationFailure catch (error) {
+      throw _OperationFailure(error.message, error.failure, wipe.scope);
+    } catch (error) {
+      throw _OperationFailure(error.toString(), null, wipe.scope);
+    }
   });
 
   @override
   Future<ProgressResult<ProgressEvent>> undo(
     GameMode mode,
     String cycleId,
-    String targetEventId,
-  ) => _access(() async {
+    String targetEventId, {
+    ProgressWriteFence? fence,
+  }) => _access(() async {
+    _checkFence(mode, fence);
     final wipe = _matchingWipe(mode, cycleId);
     final target = _value(
       await _store.readProgressEvent(wipe.scope, targetEventId),
@@ -489,8 +516,10 @@ class TaskLogProgressController extends ChangeNotifier
   Future<ProgressResult<ProgressEvent>> redo(
     GameMode mode,
     String cycleId,
-    String undoEventId,
-  ) => _access(() async {
+    String undoEventId, {
+    ProgressWriteFence? fence,
+  }) => _access(() async {
+    _checkFence(mode, fence);
     final wipe = _matchingWipe(mode, cycleId);
     final undo = _value(
       await _store.readProgressEvent(wipe.scope, undoEventId),

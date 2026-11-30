@@ -3,11 +3,15 @@ import 'dart:async';
 import 'package:blackgrid/application/local_progress_access.dart';
 import 'package:blackgrid/application/manual_progress_controller.dart';
 import 'package:blackgrid/application/raid_timers_controller.dart';
+import 'package:blackgrid/application/task_log_progress_controller.dart';
+import 'package:blackgrid/data/database.dart';
 import 'package:blackgrid/domain/catalog.dart';
 import 'package:blackgrid/domain/local_progress.dart';
 import 'package:blackgrid/domain/local_progress_store.dart';
 import 'package:blackgrid/domain/progress_wipe_store.dart';
+import 'package:blackgrid/domain/raid_lifecycle.dart';
 import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -220,8 +224,9 @@ class _Access extends ChangeNotifier implements LocalProgressAccess {
   Future<ProgressResult<ProgressEvent>> appendManual(
     GameMode mode,
     ProgressTarget target,
-    ProgressValue value,
-  ) async {
+    ProgressValue value, {
+    ProgressWriteFence? fence,
+  }) async {
     writes.add((mode, target, value));
     final gate = holdWrite;
     if (gate != null) await gate.future;
@@ -245,8 +250,9 @@ class _Access extends ChangeNotifier implements LocalProgressAccess {
   Future<ProgressResult<ProgressEvent>> undo(
     GameMode mode,
     String cycleId,
-    String targetEventId,
-  ) async {
+    String targetEventId, {
+    ProgressWriteFence? fence,
+  }) async {
     controls.add(('undo', mode, cycleId, targetEventId));
     final target = events[targetEventId]!;
     final previous = predecessors[targetEventId];
@@ -264,8 +270,9 @@ class _Access extends ChangeNotifier implements LocalProgressAccess {
   Future<ProgressResult<ProgressEvent>> redo(
     GameMode mode,
     String cycleId,
-    String undoEventId,
-  ) async {
+    String undoEventId, {
+    ProgressWriteFence? fence,
+  }) async {
     controls.add(('redo', mode, cycleId, undoEventId));
     final compensation = events[undoEventId]!;
     final original = events[compensation.undoOf]!;
@@ -320,6 +327,8 @@ class _Harness {
 }
 
 void main() {
+  _writeFenceTests();
+
   late _Harness h;
   setUp(() => h = _Harness());
   tearDown(() => h.dispose());
@@ -1059,4 +1068,590 @@ void main() {
       },
     );
   });
+}
+
+void _writeFenceTests() {
+  const started = ProgressTaskStatus.started;
+  const finished = ProgressTaskStatus.finished;
+  final task = _task('debut');
+
+  late _WriteRace h;
+  group('fenced quest writes', () {
+    setUp(() => h = _WriteRace());
+    tearDown(() => h.close());
+
+    test('manual-progress: Wipe changed before a fenced entry', () async {
+      await h.start();
+      final fence = h.manual.writeFence();
+      final read = h.store.holdRead();
+      final switchWipe = h.newWipe();
+      await read.entered.future;
+      final nextScope = h.log.wipes[_pvp]!.scope;
+      expect(nextScope.cycleId, isNot(fence.cycleId));
+      expect(h.manual.projectionCurrent, isFalse);
+      for (final retry in [false, true]) {
+        expect(
+          await h.manual.setTaskState(
+            'debut',
+            finished,
+            fence: fence,
+            retry: retry,
+          ),
+          isA<ProgressWriteDropped>(),
+        );
+      }
+      expect(h.manual.pending(task), isFalse);
+      expect(h.manual.failure(task), isNull);
+      read.release();
+      await switchWipe;
+      expect(await h.events(fence.scope), isEmpty);
+      expect(await h.events(h.manual.writeFence().scope), isEmpty);
+    });
+
+    test('manual-progress: Wipe changed while the entry was queued', () async {
+      await h.start();
+      final fence = h.manual.writeFence();
+      final (gate, earlier) = await h.blockQueue();
+      final switchWipe = h.newWipe();
+      final mark = h.manual.setTaskState('debut', finished, fence: fence);
+      expect(h.manual.pending(task), isTrue);
+      gate.release();
+      await earlier;
+      await switchWipe;
+      expect(await mark, isA<ProgressWriteDropped>());
+      expect(h.manual.failure(task), isNull);
+      expect(await h.events(fence.scope), hasLength(1));
+      expect(await h.events(h.manual.writeFence().scope), isEmpty);
+    });
+
+    test('manual-progress: Mode changed while the entry was queued', () async {
+      await h.start();
+      for (final roundTrip in [false, true]) {
+        final fence = h.manual.writeFence();
+        final (gate, earlier) = await h.blockQueue();
+        final mark = h.manual.setTaskState('debut', finished, fence: fence);
+        expect(h.manual.pending(task), isTrue);
+        h.changeMode(_pve);
+        if (roundTrip) h.changeMode(_pvp);
+        gate.release();
+        await earlier;
+        expect(await mark, isA<ProgressWriteDropped>());
+        h.changeMode(_pvp);
+        await h.projected(() => h.manual.projectionCurrent);
+        expect(h.manual.failure(task), isNull);
+        expect(h.manual.pending(task), isFalse);
+        expect(h.log.wipes[_pve], isNull);
+        expect(
+          (await h.events(fence.scope)).map((event) => event.target),
+          roundTrip ? [_level, _level] : [_level],
+        );
+      }
+    });
+
+    for (final undo in [true, false]) {
+      test(
+        'queued ${undo ? 'undo' : 'redo'} drops after a mode round trip',
+        () async {
+          await h.start();
+          await h.mark(started);
+          if (!undo) {
+            expect(await h.manual.undoOrRedo(task), isA<ProgressWritten>());
+            await h.projected(() => h.manual.actionLabel(task) == 'Redo');
+          }
+          final shown = h.shownChange(task);
+          expect(shown.undo, undo);
+          final (gate, earlier) = await h.blockQueue();
+          final outcome = h.manual.undoOrRedo(task, shown: shown);
+          expect(h.manual.pending(task), isTrue);
+          h.changeMode(_pve);
+          h.changeMode(_pvp);
+          gate.release();
+          await earlier;
+          expect(await outcome, isA<ProgressWriteDropped>());
+          expect(h.manual.failure(task), isNull);
+          expect(
+            (await h.events(shown.fence.scope))
+                .where((event) => event.target == task),
+            hasLength(undo ? 1 : 2),
+          );
+        },
+      );
+    }
+
+    test('manual-progress: Fenced undo of a replaced record', () async {
+      await h.start();
+      await h.mark(started);
+      final shown = h.shownChange(task);
+      final gate = h.store.holdAppend();
+      final replacement = h.log.appendManual(
+        _pvp,
+        task,
+        const ProgressTaskState(finished),
+      );
+      await gate.entered.future;
+      final undo = h.manual.undoOrRedo(task, shown: shown);
+      expect(h.manual.pending(task), isTrue);
+      gate.release();
+      final event = h.success(await replacement);
+      final failure = await undo as ProgressWriteFailed;
+      expect(failure.kind, FailureKind.conflict);
+      expect(failure.scope, shown.fence.scope);
+      await h.projected(() => h.manual.winners[task]?.eventId == event.eventId);
+      expect(h.manual.winners[task], event);
+      expect(await h.events(shown.fence.scope), hasLength(2));
+    });
+
+    test('a visible Undo does not act on a replacement Redo', () async {
+      await h.start();
+      await h.mark(started);
+      final shown = h.shownChange(task);
+      expect(await h.manual.undoOrRedo(task), isA<ProgressWritten>());
+      await h.projected(() => h.manual.actionLabel(task) == 'Redo');
+      expect(
+        await h.manual.undoOrRedo(task, shown: shown),
+        isA<ProgressWriteDropped>(),
+      );
+      expect(await h.events(shown.fence.scope), hasLength(2));
+    });
+
+    for (final reason in [
+      const ProgressBusy(),
+      const ProgressStorageFailure('disk fault'),
+    ]) {
+      test('undo preserves the ${reason.runtimeType} reason', () async {
+        await h.start();
+        await h.mark(started);
+        h.store.undoFailure = reason;
+        final shown = h.shownChange(task);
+        final failed = await h.manual.undoOrRedo(
+          task,
+          shown: shown,
+        ) as ProgressWriteFailed;
+        expect(failed.kind, FailureKind.storage);
+        expect(
+          failed.message,
+          reason is ProgressBusy ? 'Local progress is busy.' : 'disk fault',
+        );
+        expect(h.manual.actionLabel(task), 'Undo');
+        expect(await h.events(shown.fence.scope), hasLength(1));
+        expect(
+          await h.manual.undoOrRedo(task, shown: shown),
+          isA<ProgressWritten>(),
+        );
+      });
+    }
+
+    test('manual-progress: First fenced entry with no wipe', () async {
+      await h.start(mode: GameMode.seasonal, createWipe: false);
+      final fence = h.manual.writeFence();
+      expect(fence.cycleId, isNull);
+      final outcome = await h.manual.setTaskState(
+        'debut',
+        started,
+        fence: fence,
+      ) as ProgressWritten;
+      final wipe = h.log.wipes[GameMode.seasonal]!;
+      expect(outcome.scope, wipe.scope);
+      final event = (await h.events(h.manual.writeFence().scope)).single;
+      expect(event.scope, wipe.scope);
+      expect(event.value, const ProgressTaskState(started));
+    });
+
+    test('manual-progress: Wipe created but the entry failed', () async {
+      await h.start(mode: GameMode.seasonal, createWipe: false);
+      final fence = h.manual.writeFence();
+      final read = h.store.holdRead();
+      h.store.appendFailure = (_) => const ProgressStorageFailure('disk fault');
+      final failed = await h.manual.setTaskState(
+        'debut',
+        started,
+        fence: fence,
+      ) as ProgressWriteFailed;
+      await read.entered.future;
+      expect(h.manual.projectionCurrent, isFalse);
+      expect(failed.scope.cycleId, h.log.wipes[GameMode.seasonal]!.cycleId);
+      expect(failed.scope.modeEpoch, fence.modeEpoch);
+      expect(h.manual.failure(task), 'disk fault');
+      final retryFence = h.manual.writeFence(failed.scope);
+      final retry = h.manual.setTaskState(
+        'debut',
+        started,
+        fence: retryFence,
+        retry: true,
+      );
+      expect(h.manual.pending(task), isTrue);
+      read.release();
+      expect(await retry, isA<ProgressWritten>());
+      expect(
+        (await h.events(retryFence.scope)).single.value,
+        const ProgressTaskState(started),
+      );
+      await h.newWipe();
+      expect(
+        await h.manual.setTaskState(
+          'debut',
+          started,
+          fence: retryFence,
+          retry: true,
+        ),
+        isA<ProgressWriteDropped>(),
+      );
+      expect(await h.events(h.manual.writeFence().scope), isEmpty);
+    });
+
+    test(
+      'a failed first append can make the created wipe unavailable',
+      () async {
+        await h.start(createWipe: false);
+        h.store.appendFailure = (scope) =>
+            ProgressUnavailable(scope: scope, reason: 'damaged history');
+        final outcome = await h.manual.setTaskState(
+          'debut',
+          started,
+          fence: h.manual.writeFence(),
+        ) as ProgressWriteFailed;
+        expect(outcome.kind, FailureKind.storage);
+        expect(outcome.message, 'damaged history');
+        expect(h.manual.disabledReason, 'This wipe cannot be read.');
+        final retry = h.manual.writeFence(outcome.scope);
+        expect(
+          await h.manual.setTaskState(
+            'debut',
+            started,
+            fence: retry,
+            retry: true,
+          ),
+          isA<ProgressWriteDropped>(),
+        );
+        expect(await h.events(outcome.scope), isEmpty);
+      },
+    );
+
+    test(
+      'manual-progress: Fenced first entry whose wipe creation fails',
+      () async {
+        await h.start(mode: GameMode.seasonal, createWipe: false);
+        final fence = h.manual.writeFence();
+        h.store.createFailure = const ProgressStorageFailure(
+          'cannot create a wipe',
+        );
+        final outcome = await h.manual.setTaskState(
+          'debut',
+          started,
+          fence: fence,
+        ) as ProgressWriteFailed;
+        expect(outcome.scope, fence.scope);
+        expect(h.log.wipes[GameMode.seasonal], isNull);
+        expect(await h.cycles(GameMode.seasonal), isEmpty);
+        final retry = h.manual.writeFence(outcome.scope);
+        expect(
+          await h.manual.setTaskState(
+            'debut',
+            started,
+            fence: retry,
+            retry: true,
+          ),
+          isA<ProgressWritten>(),
+        );
+        expect(await h.cycles(GameMode.seasonal), hasLength(1));
+        expect(await h.events(h.manual.writeFence().scope), hasLength(1));
+      },
+    );
+
+    test('manual-progress: Entry finished after a mode round trip', () async {
+      await h.start();
+      for (final shouldFail in [true, false]) {
+        final fence = h.manual.writeFence();
+        final gate = h.store.holdAppend();
+        final mark = h.manual.setTaskState('debut', started, fence: fence);
+        await gate.entered.future;
+        h.changeMode(_pve);
+        h.changeMode(_pvp);
+        if (shouldFail) {
+          h.store.appendFailure = (_) =>
+              const ProgressStorageFailure('late failure');
+        }
+        gate.release();
+        final outcome = await mark;
+        expect(h.manual.pending(task), isFalse);
+        expect(h.manual.failure(task), isNull);
+        if (shouldFail) {
+          final failed = outcome as ProgressWriteFailed;
+          expect(failed.scope, fence.scope);
+          expect(
+            await h.manual.setTaskState(
+              'debut',
+              started,
+              fence: h.manual.writeFence(failed.scope),
+              retry: true,
+            ),
+            isA<ProgressWriteDropped>(),
+          );
+          expect(await h.events(fence.scope), isEmpty);
+        } else {
+          expect(outcome, isA<ProgressWritten>());
+          expect(await h.events(fence.scope), hasLength(1));
+        }
+        await h.projected(() => h.manual.projectionCurrent);
+      }
+    });
+
+    test(
+      'a late failure after switching mode is not shown on returning',
+      () async {
+        await h.start();
+        final fence = h.manual.writeFence();
+        final gate = h.store.holdAppend();
+        final mark = h.manual.setTaskState('debut', started, fence: fence);
+        await gate.entered.future;
+        h.changeMode(_pve);
+        h.store.appendFailure = (_) =>
+            const ProgressStorageFailure('old failure');
+        gate.release();
+        expect(await mark, isA<ProgressWriteFailed>());
+        h.changeMode(_pvp);
+        expect(h.manual.failure(task), isNull);
+        expect(await h.events(fence.scope), isEmpty);
+      },
+    );
+
+    test('manual-progress: Entry without a fence', () async {
+      await h.start();
+      final fence = h.manual.writeFence();
+      expect(
+        await h.manual.setTaskState('debut', finished),
+        isA<ProgressWritten>(),
+      );
+      await h.projected(
+        () => h.manual.value(task) == const ProgressTaskState(finished),
+      );
+      expect(
+        (await h.events(fence.scope)).single.value,
+        const ProgressTaskState(finished),
+      );
+      expect(await h.manual.undoOrRedo(task), isA<ProgressWritten>());
+      await h.projected(() => h.manual.actionLabel(task) == 'Redo');
+      expect(h.manual.value(task), const ProgressUnset());
+      expect(await h.events(fence.scope), hasLength(2));
+    });
+  });
+}
+
+class _Gate {
+  final entered = Completer<void>();
+  final _release = Completer<void>();
+
+  Future<void> wait() {
+    entered.complete();
+    return _release.future;
+  }
+
+  void release() {
+    if (!_release.isCompleted) _release.complete();
+  }
+}
+
+class _WriteRaceStore extends BlackgridDatabase {
+  _WriteRaceStore(DateTime Function() clock)
+    : super(NativeDatabase.memory(), progressClock: clock);
+
+  final _gates = <_Gate>[];
+  _Gate? _appendGate;
+  _Gate? _readGate;
+  ProgressStoreFailure? createFailure;
+  ProgressStoreFailure Function(ProgressScope)? appendFailure;
+  ProgressStoreFailure? undoFailure;
+
+  _Gate holdAppend() => _appendGate = _newGate();
+  _Gate holdRead() => _readGate = _newGate();
+
+  _Gate _newGate() {
+    final gate = _Gate();
+    _gates.add(gate);
+    return gate;
+  }
+
+  void releaseGates() {
+    for (final gate in _gates) {
+      gate.release();
+    }
+  }
+
+  @override
+  Future<ProgressResult<ProgressCycle>> createProgressCycle(
+    GameMode mode,
+  ) async {
+    final failure = createFailure;
+    createFailure = null;
+    return failure == null
+        ? super.createProgressCycle(mode)
+        : ProgressFailure(failure);
+  }
+
+  @override
+  Future<ProgressResult<ProgressAppendResult>> appendProgressEvents(
+    ProgressScope scope,
+    Iterable<ProgressEvent> events,
+  ) async {
+    final gate = _appendGate;
+    _appendGate = null;
+    if (gate != null) await gate.wait();
+    final failure = appendFailure;
+    appendFailure = null;
+    return failure == null
+        ? super.appendProgressEvents(scope, events)
+        : ProgressFailure(failure(scope));
+  }
+
+  @override
+  Future<ProgressResult<ProgressCurrentPage>> readProgressCurrent(
+    ProgressScope scope, {
+    int limit = progressPageLimit,
+    ProgressCurrentCursor? cursor,
+  }) async {
+    final gate = _readGate;
+    _readGate = null;
+    if (gate != null) await gate.wait();
+    return super.readProgressCurrent(scope, limit: limit, cursor: cursor);
+  }
+
+  @override
+  Future<ProgressResult<ProgressEvent>> undoProgress(
+    ProgressScope scope, {
+    required String targetEventId,
+    required String requestEventId,
+  }) async {
+    final failure = undoFailure;
+    undoFailure = null;
+    return failure == null
+        ? super.undoProgress(
+            scope,
+            targetEventId: targetEventId,
+            requestEventId: requestEventId,
+          )
+        : ProgressFailure(failure);
+  }
+}
+
+class _WipeLifecycle extends ChangeNotifier
+    implements RaidTimerLifecycleSource {
+  @override
+  final state = RaidLifecycleState(
+    phase: RaidPhase.inMenus,
+    currentFolder: 'log_2026.11.13_10-00-00_1.3.0.0.48484',
+  );
+
+  @override
+  Stream<RaidTransition> get transitions => const Stream.empty();
+}
+
+class _WriteRace {
+  final catalog = _Catalog();
+  final mode = _Mode();
+  final lifecycle = _WipeLifecycle();
+  var _now = DateTime.utc(2026, 11, 13, 12).millisecondsSinceEpoch;
+  var _id = 0;
+
+  DateTime clock() => DateTime.fromMillisecondsSinceEpoch(++_now, isUtc: true);
+
+  late final store = _WriteRaceStore(clock);
+  late final log = TaskLogProgressController(
+    store: store,
+    wipeStore: store,
+    lifecycle: lifecycle,
+    logRoot: () => 'unused fixture root',
+    folderLister: (_) async => const [],
+    clock: clock,
+    newId: () => 'write-${++_id}',
+  );
+  late final manual = ManualProgressController(
+    access: log,
+    catalog: catalog,
+    modeChanges: mode,
+    effectiveMode: () => mode.value,
+  );
+
+  Future<void> start({GameMode mode = _pvp, bool createWipe = true}) async {
+    changeMode(mode);
+    await log.settled;
+    if (createWipe) await newWipe();
+    manual.attach();
+    await projected(() => manual.projectionCurrent);
+  }
+
+  Future<void> newWipe() =>
+      log.startNewWipe(mode.value, DateTime(2026, 11, 13));
+
+  void changeMode(GameMode next) {
+    catalog.mode = next;
+    catalog.snapshot = _snapshot(next, _catalog());
+    mode.change(next);
+    catalog.changed();
+  }
+
+  Future<void> projected(bool Function() condition) async {
+    await _until(
+      manual,
+      () => condition() || manual.progressUnavailableReason != null,
+    );
+    expect(condition(), isTrue, reason: manual.progressUnavailableReason);
+  }
+
+  T success<T>(ProgressResult<T> result) {
+    expect(result, isA<ProgressSuccess<T>>());
+    return (result as ProgressSuccess<T>).value;
+  }
+
+  Future<void> mark(ProgressTaskStatus status) async {
+    final outcome = await manual.setTaskState(
+      'debut',
+      status,
+      fence: manual.writeFence(),
+    );
+    expect(outcome, isA<ProgressWritten>());
+    await projected(
+      () => manual.value(_task('debut')) == ProgressTaskState(status),
+    );
+  }
+
+  ShownChange shownChange(ProgressTarget target) {
+    final event = manual.winners[target]!;
+    return ShownChange(
+      fence: manual.writeFence(),
+      eventId: event.eventId,
+      undo: event.undoOf == null,
+    );
+  }
+
+  Future<(_Gate, Future<ProgressResult<ProgressEvent>>)> blockQueue() async {
+    final gate = store.holdAppend();
+    final earlier = log.appendManual(_pvp, _level, const ProgressInteger(20));
+    await gate.entered.future;
+    return (gate, earlier);
+  }
+
+  Future<List<ProgressEvent>> events(WriteScope scope) async {
+    return success(
+      await log.enqueueProgress(
+        () => store.readProgressHistory(
+          ProgressScope(mode: scope.mode, cycleId: scope.cycleId!),
+        ),
+      ),
+    ).events;
+  }
+
+  Future<List<ProgressCycle>> cycles(GameMode mode) async =>
+      success(await log.enqueueProgress(() => store.listProgressCycles(mode)))
+          .cycles;
+
+  Future<void> close() async {
+    store.releaseGates();
+    manual.dispose();
+    await log.close();
+    log.dispose();
+    lifecycle.dispose();
+    catalog.dispose();
+    mode.dispose();
+    await store.close();
+  }
 }
