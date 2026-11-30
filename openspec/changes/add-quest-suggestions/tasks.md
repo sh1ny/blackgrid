@@ -34,8 +34,8 @@ Paths in this table are relative to `packages/targrid_progress/test/`.
 
 ## 1. Record the availability decision
 
-- [ ] 1.1 Verify A2: `git show 7ce952bb:openspec/roadmap.md` confirms the two M11 exit criteria and the M14 list placement.
-- [ ] 1.2 Write ADR 0055 and update the architectural summary and ADR index for 0043, 0053 and 0055 (C1, C4, C5). Verify that the new ADR preserves recorded-state precedence and distinguishes the two kinds of choice lock.
+- [x] 1.1 Verify A2: `git show 7ce952bb:openspec/roadmap.md` confirms the two M11 exit criteria and the M14 list placement.
+- [x] 1.2 Write ADR 0055 and update the architectural summary and ADR index for 0043, 0053 and 0055 (C1, C4, C5). Verify that the new ADR preserves recorded-state precedence and distinguishes the two kinds of choice lock.
 
 ## 2. Honor Season 1 quest gates
 
