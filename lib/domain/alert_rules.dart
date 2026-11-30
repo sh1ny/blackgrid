@@ -3,6 +3,7 @@ import 'package:targrid_progress/targrid_progress.dart';
 import 'local_progress.dart' show ProgressTaskStatus;
 import 'objective_progress.dart';
 import 'progress_facts.dart';
+import 'quest_objective_ref.dart';
 import 'settings.dart' show supportedMaps;
 
 /// The maximum age of a fresh log transition.
@@ -63,18 +64,6 @@ const _itemObjectiveTypes = {
   ObjectiveType.mark,
   ObjectiveType.giveQuestItem,
 };
-
-/// A quest objective that a marker of the queued map carries.
-final class QuestObjectiveRef {
-  /// Creates a reference to objective [objectiveId] of task [taskId].
-  const QuestObjectiveRef(this.taskId, this.objectiveId);
-
-  /// The task ID.
-  final String taskId;
-
-  /// The objective ID.
-  final String objectiveId;
-}
 
 /// Decides whether the quest items reminder fires for the queued [mapId].
 ///

@@ -396,16 +396,18 @@ class _PlainRig {
       progress: FakeAlertProgress(),
       audio: audio,
       clock: DateTime.now,
-      questObjectives: (_) => null,
+      questMap: maps,
     );
   }
 
   final lifecycle = FakeAlertLifecycle();
   final settings = FakeAlertSettings();
+  final maps = FakeQuestMapSource();
   late final AlertsController controller;
 
   void dispose() {
     controller.dispose();
     lifecycle.dispose();
+    maps.dispose();
   }
 }

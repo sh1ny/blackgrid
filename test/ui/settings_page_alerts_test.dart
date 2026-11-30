@@ -53,6 +53,7 @@ Future<_Rig> _pumpAlerts(
     ..voiceList = _voices;
   shape?.call(audio);
   final lifecycle = FakeAlertLifecycle();
+  final maps = FakeQuestMapSource();
   final controller = AlertsController(
     lifecycle: lifecycle,
     settings: h.services.settings,
@@ -60,11 +61,12 @@ Future<_Rig> _pumpAlerts(
     progress: FakeAlertProgress(),
     audio: audio,
     clock: () => alertsAt(12, 0, 2),
-    questObjectives: (_) => null,
+    questMap: maps,
   );
   addTearDown(() {
     controller.dispose();
     lifecycle.dispose();
+    maps.dispose();
   });
   await tester.runAsync(() async {
     await tester.pumpWidget(

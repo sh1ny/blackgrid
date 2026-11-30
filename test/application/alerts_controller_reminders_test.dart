@@ -1,14 +1,20 @@
+import 'dart:async';
+
 import 'package:targrid/application/audio_port.dart';
-import 'package:targrid/domain/alert_rules.dart';
+import 'package:targrid/application/map_controller.dart';
 import 'package:targrid/domain/alerts.dart';
 import 'package:targrid/domain/catalog.dart';
 import 'package:targrid/domain/local_progress.dart';
 import 'package:targrid/domain/progress_facts.dart';
+import 'package:targrid/domain/quest_objective_ref.dart';
 import 'package:targrid/domain/raid_lifecycle.dart';
+import 'package:targrid/maps/native_map_scene.dart';
+import 'package:targrid/maps/prepared_map_loader.dart';
 import 'package:targrid_progress/targrid_progress.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/alerts_support.dart';
+import '../support/prepared_pack_manifest.dart';
 
 const _questRefs = [QuestObjectiveRef('task-1', 'obj-1')];
 
@@ -53,7 +59,7 @@ void _openWithData(AlertsRig rig, {ProgressFacts? facts, bool data = true}) {
     alertsSnapshot(GameMode.pvp, progressCatalog: data ? _catalog() : null),
   );
   rig.progress.set(GameMode.pvp, data ? (facts ?? _facts()) : null);
-  rig.objectives = (mapId) => mapId == 'customs' ? _questRefs : const [];
+  rig.maps.objectives = (mapId) => mapId == 'customs' ? _questRefs : const [];
   rig.open();
 }
 
@@ -254,13 +260,77 @@ void main() {
       });
     });
 
+    test('late map data clears the quest note without playing the alert', () {
+      runAlerts(now, (rig) {
+        final customs = minimalPreparedMap('customs')
+          ..['markers'] = [
+            {
+              'id': 'plant',
+              'category': 'questObjectives',
+              'filterKey': 'QuestObjectives',
+              'name': 'Plant item',
+              'position': {'x': 1, 'z': 1},
+              'details': {
+                'id': 'obj-1',
+                'quest': {'id': 'task-1'},
+              },
+              'outline': const <Object>[],
+              'source': {'url': 'fixture'},
+            },
+          ];
+        final loader = PreparedMapPackLoader(
+          loadBytes: preparedPackBytes(preparedPackManifest(maps: [customs])),
+        );
+        final maps = MapController(
+          loader: loader,
+          resources: NativeMapResourceOwner(loader),
+        );
+        addTearDown(maps.dispose);
+        rig.settings.setOn(AlertKind.questItems, on: true);
+        rig.catalog.set(
+          GameMode.pvp,
+          alertsSnapshot(GameMode.pvp, progressCatalog: _catalog()),
+        );
+        rig.progress.set(GameMode.pvp, _facts());
+        rig.audio.autoComplete = const AudioOk();
+        rig.open(questMap: maps);
+
+        final queuedAt = now.subtract(const Duration(seconds: 1));
+        rig.lifecycle
+          ..profile(queuedAt)
+          ..queue(queuedAt)
+          ..scene(queuedAt, 'customs');
+        expect(
+          rig.controller.questItemsNote,
+          contains('map, quest or progress'),
+        );
+        final notes = <String?>[];
+        rig.controller.addListener(
+          () => notes.add(rig.controller.questItemsNote),
+        );
+
+        // Only Map changes. It may be viewing a different map.
+        unawaited(maps.initialize(selectedMapId: 'woods'));
+        rig.settle();
+        expect(maps.pack, isNotNull);
+        expect(rig.controller.questItemsNote, isNull);
+        expect(notes, contains(null));
+        expect(rig.played, isEmpty);
+
+        rig.lifecycle
+          ..queue(now)
+          ..scene(now, 'customs');
+        expect(rig.played, ['Check your quest items']);
+      });
+    });
+
     test('quest items waits for map, quest or progress data', () {
       runAlerts(now, (rig) {
         _openWithData(rig);
         rig.settings.setOn(AlertKind.airFilterOn, on: false);
 
         // No map pack: the lookup answers null.
-        rig.objectives = (_) => null;
+        rig.maps.objectives = (_) => null;
         rig.lifecycle
           ..profile(_t())
           ..queue(_t())
@@ -272,11 +342,7 @@ void main() {
         );
 
         // The pack arrives: the note clears, and the next queue plays.
-        rig.objectives = (_) => _questRefs;
-        rig.catalog.set(
-          GameMode.pvp,
-          alertsSnapshot(GameMode.pvp, progressCatalog: _catalog()),
-        );
+        rig.maps.objectives = (_) => _questRefs;
         expect(rig.controller.questItemsNote, isNull);
         rig.lifecycle
           ..queue(_t())
@@ -307,7 +373,7 @@ void main() {
     test('the note is hidden while the alert is off', () {
       runAlerts(now, (rig) {
         _openWithData(rig);
-        rig.objectives = (_) => null;
+        rig.maps.objectives = (_) => null;
         rig.lifecycle
           ..profile(_t())
           ..queue(_t())

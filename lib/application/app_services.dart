@@ -24,7 +24,6 @@ import '../domain/catalog.dart';
 import '../maps/map_marker_icons.dart';
 import '../maps/native_map_scene.dart';
 import '../maps/prepared_map_loader.dart';
-import '../maps/quest_objective_refs.dart';
 import 'alerts_controller.dart';
 import 'audio_port.dart';
 import 'catalog_controller.dart';
@@ -147,10 +146,7 @@ class AppServices {
       progress: progress,
       audio: audioPort ?? ChannelAudioPort(),
       clock: clock ?? DateTime.now,
-      questObjectives: (mapId) {
-        final markers = maps.markersFor(mapId);
-        return markers == null ? null : questObjectiveRefs(markers);
-      },
+      questMap: maps,
     );
     // Also before the first bind: the transitions stream does not buffer.
     localStats = LocalStatsController(

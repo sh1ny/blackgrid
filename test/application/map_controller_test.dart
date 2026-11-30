@@ -7,6 +7,7 @@ import 'package:targrid/application/quest_checklist.dart'
     show QuestMarkerFilter;
 import 'package:targrid/domain/map_coordinates.dart';
 import 'package:targrid/maps/native_map_scene.dart';
+import 'package:targrid/maps/prepared_map.dart' show PreparedMarker;
 import 'package:targrid/maps/prepared_map_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vector_graphics_compiler/vector_graphics_compiler.dart'
@@ -30,41 +31,65 @@ void main() {
     for (final marker in controller.raidMatchedMarkers) marker.marker.id,
   ];
 
-  group('markersFor', () {
-    test('returns the bundled markers of a map in the pack', () {
-      expect(controller.markersFor('interchange')!.map((m) => m.id), [
-        'west',
-        'east',
-        'gate',
-        'upper',
-        'q-open',
-        'q-done',
-        'q-other-open',
-        'q-notask',
-        'q-noobj',
-      ]);
-      // A map that was never opened reads from the pack too.
-      expect(controller.markersFor('icebreaker'), hasLength(9));
-    });
+  group('questObjectivesFor', () {
+    Iterable<(String, String)>? objectivesFor(String mapId) => controller
+        .questObjectivesFor(mapId)
+        ?.map((ref) => (ref.taskId, ref.objectiveId));
 
-    test('returns the live markers once published', () {
-      final live = [controller.activeMarkers.first];
-      controller.publishMarkers({'interchange': live}, changed: true);
+    test(
+      'reads complete objective IDs from bundled maps without view filters',
+      () {
+        const bundled = [
+          ('task-1', 'obj-open'),
+          ('task-1', 'obj-done'),
+          ('task-2', 'obj-other'),
+        ];
+        controller.setCategoryVisibility({'questObjectives': false});
+        expect(objectivesFor('interchange'), bundled);
+        // The map that was never opened uses the same inventory rules.
+        expect(objectivesFor('icebreaker'), bundled);
+      },
+    );
 
-      expect(controller.markersFor('interchange'), live);
-      // A pack map the live data omits has no markers.
-      expect(controller.markersFor('icebreaker'), isEmpty);
+    test('prefers live objectives and skips non-objective quest markers', () {
+      final live = PreparedMarker.fromJson(
+        _quest('live-quest', 2, 2, task: 'live-task', objective: 'live-obj'),
+      );
+      final questItem = PreparedMarker.fromJson(
+        _marker(
+          'quest-item',
+          'QuestItems',
+          4,
+          4,
+          category: 'questItems',
+          details: {
+            'id': 'item',
+            'quest': {'id': 'task'},
+          },
+        ),
+      );
+      controller.publishMarkers({
+        'icebreaker': [live, questItem],
+      }, changed: true);
+
+      expect(objectivesFor('icebreaker'), [('live-task', 'live-obj')]);
+      // Omitting a map from a live publication leaves an empty inventory.
+      expect(objectivesFor('interchange'), isEmpty);
 
       controller.publishMarkers(null, changed: true);
-      expect(controller.markersFor('interchange'), hasLength(9));
+      expect(objectivesFor('icebreaker'), [
+        ('task-1', 'obj-open'),
+        ('task-1', 'obj-done'),
+        ('task-2', 'obj-other'),
+      ]);
     });
 
-    test('is null for a map outside the pack and with no pack loaded', () {
-      expect(controller.markersFor('nowhere'), isNull);
+    test('returns null for an unavailable map or pack', () {
+      expect(objectivesFor('nowhere'), isNull);
 
       final empty = _controller();
       addTearDown(empty.dispose);
-      expect(empty.markersFor('interchange'), isNull);
+      expect(empty.questObjectivesFor('interchange'), isNull);
     });
   });
 
