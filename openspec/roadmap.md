@@ -10,12 +10,26 @@ A change that names a GitHub issue resolves it through its PR: the PR descriptio
 
 ## Now: M11 - quest planning
 
-Promoted to Now at the M10 close on 2026-11-30. Its change split and exit criteria are not agreed yet: the owner chose at the M9 close to split M11 when it becomes Now, and the first change below was added before that split.
+Promoted to Now at the M10 close on 2026-11-30 and planned with the owner the same day. The owner chose at the M9 close to split M11 when it became Now; the first change below was added before that split.
 
 The player sees how to reach the quests they want. A quest tree draws each trader's quests as a prerequisite graph: selecting a quest traces the path that unlocks it, a search finds which quest rewards an item, and right-click sets a quest's state by hand. A next-quest suggestion gives its reasons: what the quest unlocks, whether it counts toward Kappa or Lightkeeper, and whether it can be finished now. The milestone also shows Kappa, Lightkeeper and trader loyalty progress. Builds on M9's rules.
 
+**Exit criteria**:
+- Fixture tests on frozen tarkov.dev data prove that every prerequisite edge is in the graph and the graph has no cycles, that the unlock path lists the full chain, and that the reward search finds every quest that rewards an item. (agent)
+- A right-click state change goes through the event store and survives a restart, and the newest change wins. (agent)
+- Suggestion fixtures prove each reason, and a quest with unknown inputs is never called finishable now. (agent)
+- Kappa and Lightkeeper counts match the catalog flags on fixtures. (agent)
+- Layout tests with the real fonts show that tree nodes and edges don't overlap at 960 px wide and at full width. (agent)
+- CI is green on main: analyze, the offline suite and qualification. (agent)
+- The tree matches the owner's in-game quest state, tracing a path and the reward search give the right quests, suggestions make sense in play, and the Kappa, Lightkeeper and loyalty numbers match the game. (user)
+
 **Changes** (in order):
 1. `refactor-map-floor-state` - one pure module in `lib/domain` holds the selected floors, the Auto flag and the resolved player floor. `MapController` keeps one state per map; the workspace and floor rail read it. Behaviour stays the same except that, with Auto on, a player position received before the map loads applies as soon as the map binds. Expose one public function for marker ownership: an explicit floor owner wins; otherwise classify by position. Use or remove `MapFloorPolicy.overlays`, `MapFloorPolicy.selectableFloors`, `MapFloorSelection.followPosition()` and `MapFloorSelection.select()`. Floor keys and focus stay where they are. Added by the owner on 2026-11-28 from the weekly architecture review. Merged in [PR #151](https://github.com/sh1ny/blackgrid/pull/151) and archived on 2026-11-29.
+2. `add-quest-graph` - rules only, in `packages/blackgrid_progress`, with no UI: each trader's prerequisite graph, the chain of quests that unlocks a given quest, what each quest unlocks, and a reward index from item to quests. The catalog parses `taskRequirements` and the Kappa and Lightkeeper flags but not quest rewards, so this change adds rewards to the catalog and to the frozen fixture. M9 built its rules package before any UI too, and that worked.
+3. `add-quest-tree` - the view: each trader's graph. Selecting a quest highlights the path that unlocks it, a search finds which quests reward an item, and right-click sets a quest's state through the existing manual-progress event store.
+4. `add-quest-suggestions` - next-quest suggestions, each with its reasons: what the quest unlocks, whether it counts toward Kappa or Lightkeeper, and whether it can be finished now, from M9's availability rules. Unknown inputs show as unchecked, never as finishable.
+5. `add-progress-goals` - Kappa, Lightkeeper and trader loyalty progress. Loyalty shows the current level and what the next level needs. Standing and money spent show as unchecked: the logs give neither, and the player does not enter them by hand (owner decision, 2026-11-30).
+6. `fix-quest-reminder-late-map-data` - corrective entry from [#123](https://github.com/sh1ny/blackgrid/issues/123). When map data loads after a queue starts, the quests reminder stays on "waits for map, quest or progress data", because it learns a map's quest objectives through a callback that can't notify. `MapController` answers which quest objectives a map shows from `MapMarkerMetadata`, `AlertsController` listens to it, and the separate marker parser goes. Advances no M11 exit criterion.
 
 ## Next: M12 - hideout
 
