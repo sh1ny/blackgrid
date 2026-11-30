@@ -184,6 +184,8 @@ ProgressCatalog parseProgressCatalog(
           ?.map(traderRequirement),
       failConditions: failConditions,
       alternatives: alternatives,
+      startItemRewards: _itemRewards(wire['startRewards']),
+      finishItemRewards: _itemRewards(wire['finishRewards']),
       objectives: objectives,
     );
   }
@@ -253,6 +255,24 @@ List<int>? _traderLevels(Object? value) {
     if (level == null || level < 1 || !seen.add(level)) return null;
   }
   return seen.toList()..sort();
+}
+
+Iterable<CatalogItemReward>? _itemRewards(Object? value) {
+  if (value case {'items': final List<Object?> rows}) {
+    for (final row in rows) {
+      if (row is! Map<String, dynamic> || _text(row['item']) == null) {
+        return null;
+      }
+    }
+    return rows.cast<Map<String, dynamic>>().map((row) {
+      final count = _integer(row['count']);
+      return CatalogItemReward(
+        itemId: row['item'] as String,
+        quantity: count != null && count > 0 ? count : null,
+      );
+    });
+  }
+  return null;
 }
 
 List<OtherRequirement>? _otherRequirements(Object? value) {

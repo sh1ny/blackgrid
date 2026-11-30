@@ -24,6 +24,8 @@ final class CatalogTask {
     Iterable<TraderRequirement>? traderRequirements,
     Iterable<FailCondition>? failConditions,
     Iterable<TaskAlternative>? alternatives,
+    Iterable<CatalogItemReward>? startItemRewards,
+    Iterable<CatalogItemReward>? finishItemRewards,
     Iterable<TaskObjective> objectives = const [],
   }) : gameModes = _freeze(gameModes),
        otherRequirements = _freeze(otherRequirements),
@@ -31,6 +33,8 @@ final class CatalogTask {
        traderRequirements = _freeze(traderRequirements),
        failConditions = _freeze(failConditions),
        alternatives = _freeze(alternatives),
+       startItemRewards = _freeze(startItemRewards),
+       finishItemRewards = _freeze(finishItemRewards),
        objectives = List<TaskObjective>.unmodifiable(objectives);
 
   CatalogTask._withObjectives(CatalogTask task, this.objectives)
@@ -51,6 +55,8 @@ final class CatalogTask {
       traderRequirements = task.traderRequirements,
       failConditions = task.failConditions,
       alternatives = task.alternatives,
+      startItemRewards = task.startItemRewards,
+      finishItemRewards = task.finishItemRewards,
       otherRequirements = task.otherRequirements,
       availableDelaySecondsMin = task.availableDelaySecondsMin,
       availableDelaySecondsMax = task.availableDelaySecondsMax;
@@ -91,6 +97,14 @@ final class CatalogTask {
     alternatives: _optionalList(
       json['alternatives'],
       (v) => TaskAlternative.fromJson(_object(v)),
+    ),
+    startItemRewards: _optionalList(
+      json['startItemRewards'],
+      (v) => CatalogItemReward.fromJson(_object(v)),
+    ),
+    finishItemRewards: _optionalList(
+      json['finishItemRewards'],
+      (v) => CatalogItemReward.fromJson(_object(v)),
     ),
     objectives: _requiredList(
       json['objectives'],
@@ -158,6 +172,12 @@ final class CatalogTask {
   /// The alternative tasks, or null if unknown.
   final List<TaskAlternative>? alternatives;
 
+  /// The ordered item grants at quest start, or null if unknown.
+  final List<CatalogItemReward>? startItemRewards;
+
+  /// The ordered item grants at quest completion, or null if unknown.
+  final List<CatalogItemReward>? finishItemRewards;
+
   /// The objectives in source order.
   final List<TaskObjective> objectives;
 
@@ -198,8 +218,34 @@ final class CatalogTask {
     'traderRequirements': traderRequirements?.map((v) => v.toJson()).toList(),
     'failConditions': failConditions?.map((v) => v.toJson()).toList(),
     'alternatives': alternatives?.map((v) => v.toJson()).toList(),
+    if (startItemRewards case final rewards?)
+      'startItemRewards': rewards.map((reward) => reward.toJson()).toList(),
+    if (finishItemRewards case final rewards?)
+      'finishItemRewards': rewards.map((reward) => reward.toJson()).toList(),
     'objectives': objectives.map((v) => v.toJson()).toList(),
   };
+}
+
+/// An item grant in a task's start or finish rewards.
+final class CatalogItemReward {
+  /// Creates a grant with a known item ID and an optional quantity.
+  const CatalogItemReward({required this.itemId, this.quantity});
+
+  /// Restores a grant from stored JSON.
+  factory CatalogItemReward.fromJson(Map<String, Object?> json) =>
+      CatalogItemReward(
+        itemId: _required(json['itemId']),
+        quantity: _optional(json['quantity']),
+      );
+
+  /// The item ID as provided by the task dataset.
+  final String itemId;
+
+  /// The positive item count, or null if unknown.
+  final int? quantity;
+
+  /// Encodes the grant without any derived data.
+  Map<String, Object?> toJson() => {'itemId': itemId, 'quantity': quantity};
 }
 
 /// A prerequisite task and its accepted statuses.
