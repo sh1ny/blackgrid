@@ -44,7 +44,7 @@ It does this without touching the game. It reads only the game's log files, the 
 
 ## Capabilities and Constraints
 
-- **Platform note:** Targrid is a native Windows desktop app built with Flutter (Dart), not a website. `web` above is the nearest value impeccable's platform field accepts. No web, macOS or Linux build exists in this phase. Web and mobile apps come late (roadmap M18–M19) and never get live map position or the scanner. Every design must be buildable in Flutter.
+- **Platform note:** Targrid is a native Windows desktop app built with Flutter (Dart), not a website. `web` above is the nearest value impeccable's platform field accepts. No web, macOS or Linux build exists in this phase. Web and mobile apps come late (roadmap M24–M25) and never get live map position or the scanner. Every design must be buildable in Flutter.
 - Map and Scanner are the only primary areas. Configuration lives in supporting controls such as Settings. There is no database browser yet. A local quest and hideout progress tracker arrives in M9.
 - **No overlay:** nothing is drawn over the game, so no transparent, borderless or click-through windows, and no global in-game hotkeys that only drive one. No squad features, and no phone or tablet map with live position.
 - No backend, account or telemetry. Everything works on one machine and offline once data is downloaded. Settings, pins and history stay in `%LOCALAPPDATA%\Targrid\`.
