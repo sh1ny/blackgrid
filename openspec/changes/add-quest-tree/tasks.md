@@ -19,13 +19,13 @@ Test names follow the repository's `<capability>: <scenario>` convention. Rows m
 | manual-progress → A fenced entry writes only to the wipe it was shown for | Fenced first entry whose wipe creation fails | `test/application/manual_progress_controller_test.dart` | manual-progress: Fenced first entry whose wipe creation fails | green |
 | manual-progress → A fenced entry writes only to the wipe it was shown for | Entry finished after a mode round trip | `test/application/manual_progress_controller_test.dart` | manual-progress: Entry finished after a mode round trip | green |
 | manual-progress → A fenced entry writes only to the wipe it was shown for | Entry without a fence | `test/application/manual_progress_controller_test.dart` | manual-progress: Entry without a fence | green |
-| quest-tree → Quests area shows one trader's quests | Default trader on first show | `test/application/quest_tree_controller_test.dart` | quest-tree: Default trader on first show | red |
+| quest-tree → Quests area shows one trader's quests | Default trader on first show | `test/application/quest_tree_controller_test.dart` | quest-tree: Default trader on first show | green |
 | quest-tree → Quests area shows one trader's quests | Switching trader keeps the area | `test/ui/quests/quests_screen_test.dart` | quest-tree: Switching trader keeps the area | red |
-| quest-tree → Every quest is under one trader chip | Quest with no trader | `test/application/quest_tree_controller_test.dart` | quest-tree: Quest with no trader | red |
+| quest-tree → Every quest is under one trader chip | Quest with no trader | `test/application/quest_tree_controller_test.dart` | quest-tree: Quest with no trader | green |
 | quest-tree → Every quest is under one trader chip | Link between two groups under Other | `test/ui/quests/quest_tree_layout_test.dart` | quest-tree: Link between two groups under Other | green |
-| quest-tree → Every quest is under one trader chip | Search reaches an Other quest | `test/application/quest_tree_controller_test.dart` | quest-tree: Search reaches an Other quest | red |
-| quest-tree → Quests view state is kept per mode | Current trader missing after a mode change | `test/application/quest_tree_controller_test.dart` | quest-tree: Current trader missing after a mode change | red |
-| quest-tree → Quests view state is kept per mode | Mode round trip | `test/application/quest_tree_controller_test.dart` | quest-tree: Mode round trip | red |
+| quest-tree → Every quest is under one trader chip | Search reaches an Other quest | `test/application/quest_tree_controller_test.dart` | quest-tree: Search reaches an Other quest | green |
+| quest-tree → Quests view state is kept per mode | Current trader missing after a mode change | `test/application/quest_tree_controller_test.dart` | quest-tree: Current trader missing after a mode change | green |
+| quest-tree → Quests view state is kept per mode | Mode round trip | `test/application/quest_tree_controller_test.dart` | quest-tree: Mode round trip | green |
 | quest-tree → Trader graph separates chains from standalone quests | Prerequisite order in a chain | `test/ui/quests/quest_tree_layout_test.dart` | quest-tree: Prerequisite order in a chain | green |
 | quest-tree → Trader graph separates chains from standalone quests | Standalone quests | `test/ui/quests/quest_tree_layout_test.dart` | quest-tree: Standalone quests | green |
 | quest-tree → Trader graph separates chains from standalone quests | Trader with no chains | `test/ui/quests/quest_tree_layout_test.dart` | quest-tree: Trader with no chains | green |
@@ -39,23 +39,23 @@ Test names follow the repository's `<capability>: <scenario>` convention. Rows m
 | quest-tree → Prerequisites from other traders appear in place | Opening the owning trader | `test/ui/quests/quests_screen_test.dart` | quest-tree: Opening the owning trader | red |
 | quest-tree → Prerequisites from other traders appear in place | Owning trader not in the catalog | `test/ui/quests/quests_screen_test.dart` | quest-tree: Owning trader not in the catalog | red |
 | quest-tree → Selecting a quest traces its unlock path | Path highlight | `test/ui/quests/quests_screen_test.dart` | quest-tree: Path highlight | red |
-| quest-tree → Selecting a quest traces its unlock path | Path through another trader | `test/application/quest_tree_controller_test.dart` | quest-tree: Path through another trader | red |
+| quest-tree → Selecting a quest traces its unlock path | Path through another trader | `test/application/quest_tree_controller_test.dart` | quest-tree: Path through another trader | green |
 | quest-tree → Selecting a quest traces its unlock path | Unknown prerequisites on the path | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Unknown prerequisites on the path | red |
 | quest-tree → Selecting a quest traces its unlock path | Clearing the selection | `test/ui/quests/quests_screen_test.dart` | quest-tree: Clearing the selection | red |
-| quest-tree → Selecting a quest traces its unlock path | Selected quest leaves the data | `test/application/quest_tree_controller_test.dart` | quest-tree: Selected quest leaves the data | red |
+| quest-tree → Selecting a quest traces its unlock path | Selected quest leaves the data | `test/application/quest_tree_controller_test.dart` | quest-tree: Selected quest leaves the data | green |
 | quest-tree → Nodes show the recorded quest state | States from the store | `test/ui/quests/quests_screen_test.dart` | quest-tree: States from the store | red |
 | quest-tree → Nodes show the recorded quest state | Cleared state | `test/ui/quests/quests_screen_test.dart` | quest-tree: Cleared state | red |
-| quest-tree → Search finds quests and reward items | Quest result in another trader | `test/application/quest_tree_controller_test.dart` | quest-tree: Quest result in another trader | red |
-| quest-tree → Search finds quests and reward items | Item result | `test/application/quest_tree_controller_test.dart` | quest-tree: Item result | red |
-| quest-tree → Search finds quests and reward items | No match | `test/application/quest_tree_controller_test.dart` | quest-tree: No match | red |
-| quest-tree → Search finds quests and reward items | Item that no quest rewards | `test/application/quest_tree_controller_test.dart` | quest-tree: Item that no quest rewards | red |
+| quest-tree → Search finds quests and reward items | Quest result in another trader | `test/application/quest_tree_controller_test.dart` | quest-tree: Quest result in another trader | green |
+| quest-tree → Search finds quests and reward items | Item result | `test/application/quest_tree_controller_test.dart` | quest-tree: Item result | green |
+| quest-tree → Search finds quests and reward items | No match | `test/application/quest_tree_controller_test.dart` | quest-tree: No match | green |
+| quest-tree → Search finds quests and reward items | Item that no quest rewards | `test/application/quest_tree_controller_test.dart` | quest-tree: Item that no quest rewards | green |
 | quest-tree → Search results work by keyboard | Picking by keyboard at 960 pixels | `test/ui/shell_quests_test.dart` | quest-tree: Picking by keyboard at 960 pixels | red |
-| quest-tree → Reward filter marks the quests that reward an item | Filter across traders | `test/application/quest_tree_controller_test.dart` | quest-tree: Filter across traders | red |
-| quest-tree → Reward filter marks the quests that reward an item | Quantity unknown | `test/application/quest_tree_controller_test.dart` | quest-tree: Quantity unknown | red |
+| quest-tree → Reward filter marks the quests that reward an item | Filter across traders | `test/application/quest_tree_controller_test.dart` | quest-tree: Filter across traders | green |
+| quest-tree → Reward filter marks the quests that reward an item | Quantity unknown | `test/application/quest_tree_controller_test.dart` | quest-tree: Quantity unknown | green |
 | quest-tree → Reward filter marks the quests that reward an item | Selection and filter together | `test/ui/quests/quests_screen_test.dart` | quest-tree: Selection and filter together | red |
 | quest-tree → Reward filter marks the quests that reward an item | Trader with no match | `test/ui/quests/quests_screen_test.dart` | quest-tree: Trader with no match | red |
-| quest-tree → Reward filter marks the quests that reward an item | Unknown reward phase | `test/application/quest_tree_controller_test.dart` | quest-tree: Unknown reward phase | red |
-| quest-tree → Reward filter marks the quests that reward an item | Clearing the filter | `test/application/quest_tree_controller_test.dart` | quest-tree: Clearing the filter | red |
+| quest-tree → Reward filter marks the quests that reward an item | Unknown reward phase | `test/application/quest_tree_controller_test.dart` | quest-tree: Unknown reward phase | green |
+| quest-tree → Reward filter marks the quests that reward an item | Clearing the filter | `test/application/quest_tree_controller_test.dart` | quest-tree: Clearing the filter | green |
 | quest-tree → The quest menu sets a quest's state by hand | Marking a quest finished | `test/ui/quests/quest_menu_test.dart` | quest-tree: Marking a quest finished | red |
 | quest-tree → The quest menu sets a quest's state by hand | Clear and undo | `test/ui/quests/quest_menu_test.dart` | quest-tree: Clear and undo | red |
 | quest-tree → The quest menu sets a quest's state by hand | Mark or Clear fails | `test/ui/quests/quest_menu_test.dart` | quest-tree: Mark or Clear fails | red |
@@ -68,18 +68,18 @@ Test names follow the repository's `<capability>: <scenario>` convention. Rows m
 | quest-tree → The quest menu sets a quest's state by hand | Stale pick after a wipe change | `test/ui/quests/quest_menu_test.dart` | quest-tree: Stale pick after a wipe change | red |
 | quest-tree → The quest menu sets a quest's state by hand | Entries disabled | `test/ui/quests/quest_menu_test.dart` | quest-tree: Entries disabled | red |
 | quest-tree → The quest menu sets a quest's state by hand | Escape returns focus | `test/ui/quests/quest_menu_test.dart` | quest-tree: Escape returns focus | red |
-| quest-tree → Manual states persist and the newest change wins | Survives a restart | `test/application/quest_state_persistence_test.dart` | quest-tree: Survives a restart | red |
-| quest-tree → Manual states persist and the newest change wins | Newer log record wins | `test/application/quest_state_persistence_test.dart` | quest-tree: Newer log record wins | red |
-| quest-tree → Manual states persist and the newest change wins | Older log record loses | `test/application/quest_state_persistence_test.dart` | quest-tree: Older log record loses | red |
+| quest-tree → Manual states persist and the newest change wins | Survives a restart | `test/application/quest_state_persistence_test.dart` | quest-tree: Survives a restart | green |
+| quest-tree → Manual states persist and the newest change wins | Newer log record wins | `test/application/quest_state_persistence_test.dart` | quest-tree: Newer log record wins | green |
+| quest-tree → Manual states persist and the newest change wins | Older log record loses | `test/application/quest_state_persistence_test.dart` | quest-tree: Older log record loses | green |
 | quest-tree → Inspector shows the selected quest | Full details | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Full details | red |
 | quest-tree → Inspector shows the selected quest | Unknown flags and rewards | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Unknown flags and rewards | red |
 | quest-tree → Inspector shows the selected quest | Reward item missing from item data | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Reward item missing from item data | red |
 | quest-tree → Inspector shows the selected quest | Prerequisite needing a status other than finished | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Prerequisite needing a status other than finished | red |
 | quest-tree → Unlock path rows show the status each quest needs | Path needs different statuses | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Path needs different statuses | red |
-| quest-tree → Area states explain missing data | No quest data | `test/application/quest_tree_controller_test.dart` | quest-tree: No quest data | red |
-| quest-tree → Area states explain missing data | Unknown mode | `test/application/quest_tree_controller_test.dart` | quest-tree: Unknown mode | red |
-| quest-tree → Area states explain missing data | Loading | `test/application/quest_tree_controller_test.dart` | quest-tree: Loading | red |
-| quest-tree → Area states explain missing data | Catalog with no quests | `test/application/quest_tree_controller_test.dart` | quest-tree: Catalog with no quests | red |
+| quest-tree → Area states explain missing data | No quest data | `test/application/quest_tree_controller_test.dart` | quest-tree: No quest data | green |
+| quest-tree → Area states explain missing data | Unknown mode | `test/application/quest_tree_controller_test.dart` | quest-tree: Unknown mode | green |
+| quest-tree → Area states explain missing data | Loading | `test/application/quest_tree_controller_test.dart` | quest-tree: Loading | green |
+| quest-tree → Area states explain missing data | Catalog with no quests | `test/application/quest_tree_controller_test.dart` | quest-tree: Catalog with no quests | green |
 | quest-tree → Area states explain missing data | Refresh in the same mode | `test/ui/quests/quests_screen_test.dart` | quest-tree: Refresh in the same mode | red |
 | quest-tree → An invalid graph is an error only in Quests | Cycle in the data | `test/ui/quests/quests_screen_test.dart` | quest-tree: Cycle in the data | red |
 | quest-tree → An invalid graph is an error only in Quests | Data fixed by a refresh | `test/ui/quests/quests_screen_test.dart` | quest-tree: Data fixed by a refresh | red |
@@ -153,10 +153,10 @@ Design: **Layout (normative)**, Node and edge styles, Resource Bounds.
 
 Design: **Area states**, View-state transitions table (Flow & State Gaps), State & Ownership, search and reward filter.
 
-- [ ] 3.1 Write failing tests in `test/application/quest_tree_controller_test.dart` for every controller row of the test map. Cover the chip order and the Other chip, per-mode view state with every row of the transitions table (including the PvP → PvE → PvP round trip, a wipe change, and a catalog that disappears and returns), search grouping with the 8-and-8 caps and the hint, the reward filter sums, "×?", per-trader counts and pruning on refresh, the path through another trader, the selected quest leaving the data, and the area-state order (noMode, loading, noData including an empty task list, invalid, ready). Verify they fail.
-- [ ] 3.2 Implement `QuestTreeController` in `lib/application/quest_tree_controller.dart` over `CatalogController`, `ManualProgressController` and the existing `QuestGraph` and `QuestRewardIndex`. It owns the "Not saved" marks, keyed by fence and quest ID and written only from its own `ProgressWriteOutcome`s. Write C3 and C8 in its `///` class doc comment. Verify that the 3.1 tests pass and flip their rows green.
-- [ ] 3.3 Write `test/application/quest_state_persistence_test.dart` over a file-backed `BlackgridDatabase` in a temp directory, closed and reopened as in `test/data/local_progress_store_test.dart:104-124`. Cover Survives a restart, Newer log record wins and Older log record loses. Verify that it fails before 3.2's write path exists and passes after it, then flip the three rows green. This proves the M11 exit criterion "a right-click state change goes through the event store, survives restart, and the newest wins".
-- [ ] 3.4 C1, C4 and C7: confirm that the requirements "Nodes show the recorded quest state", "An invalid graph is an error only in Quests" and "Inspector shows the selected quest" in `specs/quest-tree/spec.md` state them. Verify by reading the requirement text.
+- [x] 3.1 Write failing tests in `test/application/quest_tree_controller_test.dart` for every controller row of the test map. Cover the chip order and the Other chip, per-mode view state with every row of the transitions table (including the PvP → PvE → PvP round trip, a wipe change, and a catalog that disappears and returns), search grouping with the 8-and-8 caps and the hint, the reward filter sums, "×?", per-trader counts and pruning on refresh, the path through another trader, the selected quest leaving the data, and the area-state order (noMode, loading, noData including an empty task list, invalid, ready). Verify they fail.
+- [x] 3.2 Implement `QuestTreeController` in `lib/application/quest_tree_controller.dart` over `CatalogController`, `ManualProgressController` and the existing `QuestGraph` and `QuestRewardIndex`. It owns the "Not saved" marks, keyed by fence and quest ID and written only from its own `ProgressWriteOutcome`s. Write C3 and C8 in its `///` class doc comment. Verify that the 3.1 tests pass and flip their rows green.
+- [x] 3.3 Write `test/application/quest_state_persistence_test.dart` over a file-backed `BlackgridDatabase` in a temp directory, closed and reopened as in `test/data/local_progress_store_test.dart:104-124`. Cover Survives a restart, Newer log record wins and Older log record loses. Verify that it fails before 3.2's write path exists and passes after it, then flip the three rows green. This proves the M11 exit criterion "a right-click state change goes through the event store, survives restart, and the newest wins".
+- [x] 3.4 C1, C4 and C7: confirm that the requirements "Nodes show the recorded quest state", "An invalid graph is an error only in Quests" and "Inspector shows the selected quest" in `specs/quest-tree/spec.md` state them. Verify by reading the requirement text.
 
 ## 4. Quests area UI
 
