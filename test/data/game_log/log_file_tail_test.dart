@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/data/game_log/log_file_tail.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
+import 'package:targrid/data/game_log/log_file_tail.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:test/test.dart';
 
 void main() {

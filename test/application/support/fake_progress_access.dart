@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/local_progress_access.dart';
-import 'package:blackgrid/application/progress_authority.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/local_progress.dart';
-import 'package:blackgrid/domain/local_progress_store.dart';
-import 'package:blackgrid/domain/progress_wipe_store.dart';
+import 'package:targrid/application/local_progress_access.dart';
+import 'package:targrid/application/progress_authority.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/local_progress.dart';
+import 'package:targrid/domain/local_progress_store.dart';
+import 'package:targrid/domain/progress_wipe_store.dart';
 import 'package:flutter/foundation.dart';
 
 /// A [LocalProgressAccess] that serves fixed winners and never writes.

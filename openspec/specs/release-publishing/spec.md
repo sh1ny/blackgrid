@@ -6,22 +6,22 @@ Publishes each release version as a GitHub Release built on a hosted runner from
 ## Requirements
 
 ### Requirement: A pushed release tag starts a publish run
-The repository SHALL start its release workflow when a tag whose name starts with `v` is pushed, and SHALL build and gate the tagged commit on a GitHub-hosted Windows runner. The workflow SHALL also accept a manual run from `main` that names an existing tag, and SHALL treat it like a push of that tag. No other event SHALL publish a release.
+The repository SHALL start its release workflow when a tag whose name starts with `v` is pushed, and SHALL build and gate the tagged commit on a GitHub-hosted Windows runner only if the tag is valid. The workflow SHALL also accept a manual run from `main` that names an existing tag, and SHALL apply the same admission rules as for a pushed tag. No other event SHALL publish a release.
 
 #### Scenario: Tag pushed
-- **WHEN** `release:tag` pushes annotated tag `v0.6.0` to `origin`
-- **THEN** a release workflow run starts for `v0.6.0`
+- **WHEN** `release:tag` pushes an annotated version tag to `origin`
+- **THEN** a release workflow run starts for that tag
 
 #### Scenario: Manual run for an existing tag
-- **WHEN** the user starts the release workflow by hand with tag `v0.6.0`, which exists on `origin` and has no release
-- **THEN** the run validates, builds and publishes `v0.6.0` exactly as a push of that tag would
+- **WHEN** the user starts the release workflow by hand with a valid Targrid tag that exists on `origin` and has no release
+- **THEN** the run validates, builds and publishes that tag exactly as a push of the tag would
 
 #### Scenario: Manual run for a missing tag
 - **WHEN** the user starts the release workflow by hand with tag `v9.9.9`, which does not exist on `origin`
 - **THEN** the run fails before building, naming the tag, and no release is created
 
 #### Scenario: Manual run from another branch
-- **WHEN** the user starts the release workflow by hand from branch `feat/x` with tag `v0.6.0`
+- **WHEN** the user starts the release workflow by hand from branch `feat/x` with a version tag
 - **THEN** the run fails before building, saying a manual run must start from `main`, and no release is created
 
 #### Scenario: Branch push or pull request
@@ -29,10 +29,10 @@ The repository SHALL start its release workflow when a tag whose name starts wit
 - **THEN** no release workflow run starts
 
 ### Requirement: Only a valid release tag is built
-Before building, the run SHALL refuse the tag unless all of these hold: the tag is annotated; its name is `v` followed by strict SemVer with no build metadata; its commit is on `main`'s first-parent line on `origin`; that commit's `pubspec.yaml` version equals the tag's version; its `CHANGELOG.md` has a section headed by the tag name; and its tree has the release tooling the run calls (`package:release` and the tag check). A refusal SHALL name the failed check.
+Before building, the run SHALL refuse the tag unless all of these hold: the tag is annotated; its name is `v` followed by strict SemVer with no build metadata; its commit is on `main`'s first-parent line on `origin`; that commit's root `pubspec.yaml` names `targrid` and its version equals the tag's version; its `CHANGELOG.md` has a section headed by the tag name; and its tree has the release tooling the run calls (`package:release`, the tag check and the map pack check). A refusal SHALL name the tag or the failed check.
 
 #### Scenario: Valid final tag
-- **WHEN** annotated tag `v0.6.0` points at a first-parent `main` commit whose pubspec says `0.6.0` and whose `CHANGELOG.md` has a `## v0.6.0` section
+- **WHEN** an annotated tag points at a first-parent `main` commit whose pubspec names `targrid` and matches the tag version and whose changelog contains that version
 - **THEN** validation passes and the build starts
 
 #### Scenario: Lightweight tag
@@ -48,38 +48,46 @@ Before building, the run SHALL refuse the tag unless all of these hold: the tag 
 - **THEN** the run fails before building, saying the commit is not on `main`'s first-parent line, and no release is created
 
 #### Scenario: Pubspec disagrees with the tag
-- **WHEN** `v0.6.0` points at a commit whose pubspec says `0.5.0`
+- **WHEN** `v0.6.0` points at a Targrid commit whose pubspec says `0.5.0`
 - **THEN** the run fails before building, naming both versions, and no release is created
 
 #### Scenario: No changelog section
-- **WHEN** the tagged commit's `CHANGELOG.md` has no `## v0.6.0` section
+- **WHEN** the tagged Targrid commit's `CHANGELOG.md` has no `## v0.6.0` section
 - **THEN** the run fails before building, naming the missing section, and no release is created
 
 #### Scenario: Tag predates packaging
-- **WHEN** the user starts a manual run for `v0.5.0`, whose tree has no `package:release` task and no tag check
+- **WHEN** the tagged Targrid checkout lacks a `package:release` task or the tag check
 - **THEN** the run fails before building, saying the tag predates release publishing, and no release is created
 
+#### Scenario: Tag predates Targrid
+- **WHEN** a manual run from `main` names a pre-rename tag, even if its checkout has all the packaging tasks
+- **THEN** release admission fails before any tool from the tag's `mise.toml` is installed, naming the tag and saying it predates Targrid; no release or draft is created, and prior publications are unchanged
+
 ### Requirement: The published bundle passed every offline gate
-The run SHALL check out the tagged commit with full history and run, in order and stopping at the first failure, the same gates CI runs: static analysis, the fast tests, the Release build with its bundle check, the qualification tier against that build and packaging of that build. Nothing SHALL be published unless every gate passed.
+The run SHALL check out the tagged commit with full history and run, in order and stopping at the first failure, the same gates CI runs: static analysis, the fast tests, the map pack check, the Release build with its bundle check, qualification against that build, packaging of that build, and the packaged installer probe. Nothing SHALL be published unless every gate passed.
 
 #### Scenario: All gates pass
-- **WHEN** every gate passes for `v0.6.0`
+- **WHEN** every gate passes for a Targrid tag
 - **THEN** the run proceeds to publishing with the zip, the setup and `SHA256SUMS.txt` that packaging wrote
 
 #### Scenario: A gate fails
-- **WHEN** the qualification tier fails for `v0.6.0`
-- **THEN** the run fails at that step, packaging does not run, and no release or draft exists for `v0.6.0`
+- **WHEN** the qualification tier fails for a Targrid tag
+- **THEN** the run fails at that step, packaging does not run, and no release or draft exists for the tag
 
 #### Scenario: Gates match CI
 - **WHEN** the CI workflow's gate steps and the release workflow's gate steps are compared
 - **THEN** both come from the same shared definition, so their steps, order and environment are the same
 
+#### Scenario: Installer verification fails
+- **WHEN** the installer probe fails on a packaged Targrid build
+- **THEN** the run fails before upload and no release or draft is created
+
 ### Requirement: A release holds exactly the packaged assets
-The published release SHALL have exactly three assets: `Blackgrid-<version>-windows-x64.zip`, `Blackgrid-<version>-windows-x64-setup.exe` and `SHA256SUMS.txt`, the files packaging wrote for the tagged commit. Before the release is created, the publishing step SHALL verify `SHA256SUMS.txt` against the digest the build job reported and every file against `SHA256SUMS.txt`, and SHALL refuse a missing, extra or mismatching file.
+The published release SHALL have exactly three assets: `Targrid-<version>-windows-x64.zip`, `Targrid-<version>-windows-x64-setup.exe` and `SHA256SUMS.txt`, the files packaging wrote for the tagged commit. Before the release is created, the publishing step SHALL verify `SHA256SUMS.txt` against the digest the build job reported and every file against `SHA256SUMS.txt`, and SHALL refuse a missing, extra or mismatching file.
 
 #### Scenario: Assets published
-- **WHEN** `v0.6.0` is published
-- **THEN** its release lists `Blackgrid-0.6.0-windows-x64.zip`, `Blackgrid-0.6.0-windows-x64-setup.exe` and `SHA256SUMS.txt`, and each file's SHA-256 matches its line in `SHA256SUMS.txt`
+- **WHEN** a Targrid tag for `<version>` is published
+- **THEN** its release lists `Targrid-<version>-windows-x64.zip`, `Targrid-<version>-windows-x64-setup.exe` and `SHA256SUMS.txt`, and each file's SHA-256 matches its line in `SHA256SUMS.txt`
 
 #### Scenario: Asset altered between jobs
 - **WHEN** the setup the publishing step receives does not match its line in `SHA256SUMS.txt`

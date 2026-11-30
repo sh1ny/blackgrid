@@ -1,16 +1,16 @@
 import 'dart:async';
 import 'dart:ffi';
 
-import 'package:blackgrid/application/scan_coordinator.dart';
-import 'package:blackgrid/data/capture/capture_failure.dart';
-import 'package:blackgrid/data/capture/capture_frame.dart';
-import 'package:blackgrid/data/capture/capture_snapshot.dart';
-import 'package:blackgrid/data/capture/input_trigger_source.dart';
-import 'package:blackgrid/data/vision/inspection_recognition.dart';
-import 'package:blackgrid/data/vision/vision_job.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/domain/title_matching.dart';
+import 'package:targrid/application/scan_coordinator.dart';
+import 'package:targrid/data/capture/capture_failure.dart';
+import 'package:targrid/data/capture/capture_frame.dart';
+import 'package:targrid/data/capture/capture_snapshot.dart';
+import 'package:targrid/data/capture/input_trigger_source.dart';
+import 'package:targrid/data/vision/inspection_recognition.dart';
+import 'package:targrid/data/vision/vision_job.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/domain/title_matching.dart';
 import 'package:ffi/ffi.dart';
 
 /// An ordered record of what the fakes were asked to do.

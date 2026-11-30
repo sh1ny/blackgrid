@@ -2,17 +2,17 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/application/map_session_controller.dart';
-import 'package:blackgrid/application/settings_controller.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/data/game_paths.dart';
-import 'package:blackgrid/data/screenshot_directory_watcher.dart';
-import 'package:blackgrid/data/session_log_reader.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/domain/map_session.dart';
-import 'package:blackgrid/domain/raid_panel_text_parser.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
+import 'package:targrid/application/map_session_controller.dart';
+import 'package:targrid/application/settings_controller.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/data/game_paths.dart';
+import 'package:targrid/data/screenshot_directory_watcher.dart';
+import 'package:targrid/data/session_log_reader.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/domain/map_session.dart';
+import 'package:targrid/domain/raid_panel_text_parser.dart';
+import 'package:targrid/maps/prepared_map.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 

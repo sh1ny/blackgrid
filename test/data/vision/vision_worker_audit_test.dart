@@ -90,16 +90,16 @@ void main() {
     test('the matcher catches service and recognition job imports and '
         'references only', () {
       const flagged = <String>[
-        "import 'package:blackgrid/data/vision/vision_service.dart';",
+        "import 'package:targrid/data/vision/vision_service.dart';",
         "import '../data/vision/vision_service.dart' show X;",
         'import "vision_worker.dart";',
-        "export 'package:blackgrid/data/vision/vision_worker.dart';",
+        "export 'package:targrid/data/vision/vision_worker.dart';",
         'final s = VisionService(factory);',
         'late VisionService service;',
-        "import 'package:blackgrid/data/vision/inspection_recognition.dart';",
+        "import 'package:targrid/data/vision/inspection_recognition.dart';",
         "import '../data/vision/inspection_recognition.dart' show X;",
         'import "inspection_recognition.dart";',
-        "export 'package:blackgrid/data/vision/inspection_recognition.dart';",
+        "export 'package:targrid/data/vision/inspection_recognition.dart';",
         'final job = InspectionRecognitionJob();',
         'final factory = () => InspectionRecognitionJob(cropByteLimit: 1);',
       ];
@@ -112,7 +112,7 @@ void main() {
         "const d = 'data/vision/self_check';",
         "import '../data/vision/inspection_geometry.dart';",
         "import '../data/vision/marker_template.dart';",
-        "import 'package:blackgrid/domain/title_matching.dart';",
+        "import 'package:targrid/domain/title_matching.dart';",
         '// inspection recognition is not started at launch',
       ];
       for (final source in allowed) {

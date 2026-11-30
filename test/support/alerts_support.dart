@@ -1,15 +1,15 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/alerts_controller.dart';
-import 'package:blackgrid/application/audio_port.dart';
-import 'package:blackgrid/application/raid_timers_controller.dart';
-import 'package:blackgrid/domain/alert_rules.dart';
-import 'package:blackgrid/domain/alerts.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/progress_facts.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/application/alerts_controller.dart';
+import 'package:targrid/application/audio_port.dart';
+import 'package:targrid/application/raid_timers_controller.dart';
+import 'package:targrid/domain/alert_rules.dart';
+import 'package:targrid/domain/alerts.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/progress_facts.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 

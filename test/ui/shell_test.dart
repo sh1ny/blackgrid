@@ -1,41 +1,41 @@
-import 'package:blackgrid/application/progress_authority.dart';
-import 'package:blackgrid/application/scan_correction.dart';
-import 'package:blackgrid/application/scan_epoch.dart';
-import 'package:blackgrid/data/capture/capture_failure.dart';
-import 'package:blackgrid/data/catalog_normalizer.dart' show catalogDatasets;
-import 'package:blackgrid/domain/title_matching.dart' show TitleCandidate;
-import 'package:blackgrid/application/scan_coordinator.dart';
-import 'package:blackgrid/application/catalog_controller.dart';
-import 'package:blackgrid/ui/app.dart';
-import 'package:blackgrid/ui/app_logo.dart';
+import 'package:targrid/application/progress_authority.dart';
+import 'package:targrid/application/scan_correction.dart';
+import 'package:targrid/application/scan_epoch.dart';
+import 'package:targrid/data/capture/capture_failure.dart';
+import 'package:targrid/data/catalog_normalizer.dart' show catalogDatasets;
+import 'package:targrid/domain/title_matching.dart' show TitleCandidate;
+import 'package:targrid/application/scan_coordinator.dart';
+import 'package:targrid/application/catalog_controller.dart';
+import 'package:targrid/ui/app.dart';
+import 'package:targrid/ui/app_logo.dart';
 
 import '../support/m1_harness.dart';
 import '../fixtures/m1/catalog/fixture.dart' show fixtureNow;
 
-import 'package:blackgrid/data/vision/marker_template.dart';
-import 'package:blackgrid/data/vision/vision_failure.dart';
-import 'package:blackgrid/ui/scanner_screen.dart';
-import 'package:blackgrid/ui/scanner_sections.dart';
-import 'package:blackgrid/ui/ember/ember_tokens.dart';
-import 'package:blackgrid/ui/panels.dart';
-import 'package:blackgrid/data/scan_frame_recorder.dart';
-import 'package:blackgrid/domain/inspection_context.dart';
-import 'package:blackgrid/domain/verdict_reason.dart';
-import 'package:blackgrid/ui/labels.dart';
-import 'package:blackgrid/ui/age_tick.dart';
-import 'package:blackgrid/ui/answer_strip.dart';
-import 'package:blackgrid/ui/item_icon.dart';
-import 'package:blackgrid/ui/map_workspace.dart';
-import 'package:blackgrid/ui/quests/quests_screen.dart';
-import 'package:blackgrid/ui/settings/settings_page.dart';
-import 'package:blackgrid/ui/shell.dart';
-import 'package:blackgrid/ui/evidence_panels.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
-import 'package:blackgrid/domain/decision.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/data/vision/inspection_evidence.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/data/vision/marker_template.dart';
+import 'package:targrid/data/vision/vision_failure.dart';
+import 'package:targrid/ui/scanner_screen.dart';
+import 'package:targrid/ui/scanner_sections.dart';
+import 'package:targrid/ui/ember/ember_tokens.dart';
+import 'package:targrid/ui/panels.dart';
+import 'package:targrid/data/scan_frame_recorder.dart';
+import 'package:targrid/domain/inspection_context.dart';
+import 'package:targrid/domain/verdict_reason.dart';
+import 'package:targrid/ui/labels.dart';
+import 'package:targrid/ui/age_tick.dart';
+import 'package:targrid/ui/answer_strip.dart';
+import 'package:targrid/ui/item_icon.dart';
+import 'package:targrid/ui/map_workspace.dart';
+import 'package:targrid/ui/quests/quests_screen.dart';
+import 'package:targrid/ui/settings/settings_page.dart';
+import 'package:targrid/ui/shell.dart';
+import 'package:targrid/ui/evidence_panels.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
+import 'package:targrid/domain/decision.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/data/vision/inspection_evidence.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:drift/native.dart';
 
 import 'dart:async';
@@ -2273,7 +2273,7 @@ void main() {
     expect(tester.getSize(logo), const Size(32, 32));
     expect(
       tester.getRect(logo).right,
-      lessThan(tester.getRect(find.text('BLACKGRID')).left),
+      lessThan(tester.getRect(find.text('TARGRID')).left),
     );
     expect(find.byIcon(Icons.hub_outlined), findsNothing);
   });

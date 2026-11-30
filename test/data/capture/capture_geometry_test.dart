@@ -1,6 +1,6 @@
-import 'package:blackgrid/data/capture/capture_failure.dart';
-import 'package:blackgrid/data/capture/capture_geometry.dart';
-import 'package:blackgrid/data/capture/capture_snapshot.dart';
+import 'package:targrid/data/capture/capture_failure.dart';
+import 'package:targrid/data/capture/capture_geometry.dart';
+import 'package:targrid/data/capture/capture_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 WindowSnapshot snapshot({

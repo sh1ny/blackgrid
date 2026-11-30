@@ -4,8 +4,8 @@ library;
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/vision/vision_primitives.dart';
-import 'package:blackgrid/data/vision/vision_runtime.dart';
+import 'package:targrid/data/vision/vision_primitives.dart';
+import 'package:targrid/data/vision/vision_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Deterministic noise so the template correlates only with its own copies.

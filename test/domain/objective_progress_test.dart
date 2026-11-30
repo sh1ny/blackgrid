@@ -1,5 +1,5 @@
-import 'package:blackgrid/domain/objective_progress.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/domain/objective_progress.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 TaskObjective _objective(num? count) => TaskObjective(id: 'o', count: count);

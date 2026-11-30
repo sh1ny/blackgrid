@@ -36,21 +36,18 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Restore vision inputs
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: .dart_tool/blackgrid_vision_inputs
-          key: vision-inputs-${{ hashFiles('windows/vision/third_party.lock.json') }}
-
-      - name: Install tools from mise.toml
-        uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5
-
-      - name: Refuse a tag from before release publishing
+      - name: Refuse tags from before Targrid or missing release tools
         if: inputs.release_tag != ''
         shell: pwsh
         env:
           RELEASE_TAG: ${{ inputs.release_tag }}
         run: |
+          if (-not (Test-Path -LiteralPath pubspec.yaml -PathType Leaf) -or
+              (Get-Content -Raw -LiteralPath pubspec.yaml) -cnotmatch '(?m)^name:[ \t]+targrid[ \t]*\r?$') {
+            Write-Error "$env:RELEASE_TAG predates Targrid; only Targrid tags can be published."
+            exit 1
+          }
+
           $toml = Get-Content -Raw -Path mise.toml
           foreach ($task in 'release:verify-tag', 'package:release') {
             if (-not $toml.Contains("[tasks.`"$task`"]")) {
@@ -62,6 +59,15 @@ jobs:
             Write-Error "$env:RELEASE_TAG predates the map pack check"
             exit 1
           }
+
+      - name: Restore vision inputs
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .dart_tool/blackgrid_vision_inputs
+          key: vision-inputs-${{ hashFiles('windows/vision/third_party.lock.json') }}
+
+      - name: Install tools from mise.toml
+        uses: jdx/mise-action@6be3c7ed4c21d4f76b208d351d95aac273ebb76d # v5
 
       - name: Verify the release tag
         if: inputs.release_tag != ''
@@ -101,6 +107,11 @@ jobs:
 
       - name: Package
         run: mise run package:release
+
+      - name: Verify installer
+        shell: pwsh
+        timeout-minutes: 10
+        run: ./tool/ci/verify_installer.ps1
 
       - name: Digest the checksum file
         id: sums

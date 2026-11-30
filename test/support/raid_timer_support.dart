@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/ui/app.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
-import 'package:blackgrid/ui/settings/commit_field.dart';
-import 'package:blackgrid/ui/settings/settings_page.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/ui/app.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
+import 'package:targrid/ui/settings/commit_field.dart';
+import 'package:targrid/ui/settings/settings_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

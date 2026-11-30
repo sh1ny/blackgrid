@@ -1,8 +1,8 @@
 name: Release
 
-# Publishes a GitHub release for a version tag. A pushed `v*` tag starts it;
-# a manual run from main publishes a tag that has no release yet (retry or
-# backfill). Only `preflight` and `publish` can write, and neither checks out
+# Publishes a GitHub release for a Targrid version tag. A pushed `v*` tag
+# starts it; a manual run from main can retry an unpublished Targrid tag.
+# Only `preflight` and `publish` can write, and neither checks out
 # or runs repository code: they use `gh`, `sha256sum` and `jq` only. Values
 # reach the scripts through `env:`, never through an expression in `run:`.
 on:
@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing annotated tag to publish, for example v0.6.0
+        description: Existing annotated Targrid tag to publish
         type: string
         required: true
 
@@ -119,8 +119,8 @@ jobs:
             echo "::error::release-meta/release.json is not for $TAG"
             exit 1
           fi
-          zip="Blackgrid-$version-windows-x64.zip"
-          setup="Blackgrid-$version-windows-x64-setup.exe"
+          zip="Targrid-$version-windows-x64.zip"
+          setup="Targrid-$version-windows-x64-setup.exe"
           expected=$(printf '%s\n' "release/$zip" "release/$setup" \
             release/SHA256SUMS.txt release-meta/notes.md release-meta/release.json | sort)
           actual=$(find . -type f | sed 's|^\./||' | sort)
@@ -163,7 +163,7 @@ jobs:
           version=$(jq -r '.version' release-meta/release.json)
           prerelease=$(jq '.prerelease' release-meta/release.json)
           make_latest=$(jq -r 'if .latest then "true" else "false" end' release-meta/release.json)
-          files=("Blackgrid-$version-windows-x64.zip" "Blackgrid-$version-windows-x64-setup.exe" SHA256SUMS.txt)
+          files=("Targrid-$version-windows-x64.zip" "Targrid-$version-windows-x64-setup.exe" SHA256SUMS.txt)
 
           existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" |
             jq -s -r --arg tag "$TAG" '

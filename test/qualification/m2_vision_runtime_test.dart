@@ -6,9 +6,9 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/application/vision_self_check.dart'
+import 'package:targrid/application/vision_self_check.dart'
     show windowsLoadedModulePaths;
-import 'package:blackgrid/data/vision/vision_runtime.dart';
+import 'package:targrid/data/vision/vision_runtime.dart';
 import 'package:crypto/crypto.dart';
 import 'package:ffi/ffi.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -231,7 +231,7 @@ void main() {
 
   // The test process has no UTF-8 activeCodePage, so Tesseract's narrow
   // datapath cannot carry Cyrillic here unless the system code page is
-  // UTF-8. blackgrid.exe has the manifest; task 5.5 covers that path.
+  // UTF-8. targrid.exe has the manifest; the executable self-check covers it.
   final acp = Platform.isWindows
       ? DynamicLibrary.open('kernel32.dll')
             .lookupFunction<Uint32 Function(), int Function()>('GetACP')()
@@ -251,7 +251,7 @@ void main() {
     skip: skip != false
         ? skip
         : acp != 65001
-        ? 'ANSI code page $acp is not UTF-8; covered by the blackgrid.exe '
+        ? 'ANSI code page $acp is not UTF-8; covered by the targrid.exe '
               'self-check under a Cyrillic path (m2_vision_self_check_test).'
         : false,
   );

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:blackgrid/domain/map_zone_style.dart';
+import 'package:targrid/domain/map_zone_style.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// The smallest OKLab distance two shipped role or label colours may have

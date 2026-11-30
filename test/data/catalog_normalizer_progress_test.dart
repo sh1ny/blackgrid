@@ -1,13 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/data/catalog_client.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/decision.dart';
-import 'package:blackgrid/domain/decision_engine.dart';
-import 'package:blackgrid/domain/inspection_context.dart';
-import 'package:blackgrid/domain/raid_timers.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/data/catalog_client.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/decision.dart';
+import 'package:targrid/domain/decision_engine.dart';
+import 'package:targrid/domain/inspection_context.dart';
+import 'package:targrid/domain/raid_timers.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

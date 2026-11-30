@@ -1,7 +1,7 @@
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/domain/map_geometry.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/domain/map_geometry.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/maps/prepared_map.dart';
 import 'package:test/test.dart';
 
 import '../../tool/maps/calibration.dart' show supportedMapSources;

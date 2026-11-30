@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:blackgrid/application/catalog_controller.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/data/legacy_import.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/inspection_context.dart';
+import 'package:targrid/application/catalog_controller.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/data/legacy_import.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/inspection_context.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 

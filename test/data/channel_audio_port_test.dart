@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/alerts_controller.dart';
-import 'package:blackgrid/application/audio_port.dart';
-import 'package:blackgrid/data/channel_audio_port.dart';
-import 'package:blackgrid/data/local_paths.dart';
-import 'package:blackgrid/domain/alerts.dart';
+import 'package:targrid/application/alerts_controller.dart';
+import 'package:targrid/application/audio_port.dart';
+import 'package:targrid/data/channel_audio_port.dart';
+import 'package:targrid/data/local_paths.dart';
+import 'package:targrid/domain/alerts.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

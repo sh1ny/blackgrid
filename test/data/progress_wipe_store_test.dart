@@ -1,10 +1,10 @@
 import 'dart:io';
 
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/local_progress.dart';
-import 'package:blackgrid/domain/local_progress_store.dart';
-import 'package:blackgrid/domain/progress_wipe_store.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/local_progress.dart';
+import 'package:targrid/domain/local_progress_store.dart';
+import 'package:targrid/domain/progress_wipe_store.dart';
 import 'package:drift/native.dart';
 import 'package:test/test.dart';
 

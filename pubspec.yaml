@@ -1,4 +1,4 @@
-name: blackgrid
+name: targrid
 description: "Independent Windows desktop manual item decisions."
 publish_to: 'none'
 version: 0.10.0
@@ -7,11 +7,11 @@ environment:
   sdk: ^3.13.5
 
 workspace:
-  - packages/blackgrid_progress
+  - packages/targrid_progress
 
 dependencies:
-  blackgrid_progress:
-    path: packages/blackgrid_progress
+  targrid_progress:
+    path: packages/targrid_progress
   flutter:
     sdk: flutter
   drift: 2.35.4

@@ -1,5 +1,5 @@
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/progress_wipe_store.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/progress_wipe_store.dart';
 import 'package:drift/native.dart';
 
 /// An in-memory database whose wipe history cannot be read, so local progress

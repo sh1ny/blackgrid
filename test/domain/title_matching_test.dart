@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/title_matching.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/title_matching.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Rounds [x] to the nearest single-precision value, as the matcher does.

@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/vision/vision_image.dart';
+import 'package:targrid/data/vision/vision_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 VisionImage image(

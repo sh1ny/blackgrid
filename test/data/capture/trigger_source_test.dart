@@ -1,13 +1,13 @@
 import 'dart:ffi';
 
 import 'package:ffi/ffi.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/domain/settings.dart';
 
-import 'package:blackgrid/data/capture/capture_failure.dart';
-import 'package:blackgrid/data/capture/capture_native.dart';
-import 'package:blackgrid/data/capture/capture_snapshot.dart';
-import 'package:blackgrid/data/capture/capture_target.dart';
-import 'package:blackgrid/data/capture/input_trigger_source.dart';
+import 'package:targrid/data/capture/capture_failure.dart';
+import 'package:targrid/data/capture/capture_native.dart';
+import 'package:targrid/data/capture/capture_snapshot.dart';
+import 'package:targrid/data/capture/capture_target.dart';
+import 'package:targrid/data/capture/input_trigger_source.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_hook_platform.dart';

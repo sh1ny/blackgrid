@@ -1,11 +1,11 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blackgrid/data/catalog_normalizer.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/decision.dart';
-import 'package:blackgrid/domain/decision_engine.dart';
-import 'package:blackgrid/domain/inspection_context.dart';
+import 'package:targrid/data/catalog_normalizer.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/decision.dart';
+import 'package:targrid/domain/decision_engine.dart';
+import 'package:targrid/domain/inspection_context.dart';
 
 import '../fixtures/m1/catalog/fixture.dart';
 

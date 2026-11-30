@@ -1,5 +1,4 @@
-import 'package:blackgrid_progress/blackgrid_progress.dart'
-    show ProgressCatalog;
+import 'package:targrid_progress/targrid_progress.dart' show ProgressCatalog;
 
 import 'catalog.dart';
 import 'decision.dart';

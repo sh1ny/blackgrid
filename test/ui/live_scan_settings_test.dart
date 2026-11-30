@@ -1,13 +1,13 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/scan_coordinator.dart';
-import 'package:blackgrid/data/scan_frame_recorder.dart';
-import 'package:blackgrid/data/vision/vision_failure.dart';
-import 'package:blackgrid/data/vision/marker_template.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/ui/ember/ember_toggle_switch.dart';
-import 'package:blackgrid/ui/settings/live_scan_settings.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
+import 'package:targrid/application/scan_coordinator.dart';
+import 'package:targrid/data/scan_frame_recorder.dart';
+import 'package:targrid/data/vision/vision_failure.dart';
+import 'package:targrid/data/vision/marker_template.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/ui/ember/ember_toggle_switch.dart';
+import 'package:targrid/ui/settings/live_scan_settings.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

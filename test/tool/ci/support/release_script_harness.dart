@@ -387,10 +387,10 @@ class PackageFixture {
   late final Directory dist;
 
   /// The zip asset name.
-  String get zipName => 'Blackgrid-$version-windows-x64.zip';
+  String get zipName => 'Targrid-$version-windows-x64.zip';
 
   /// The installer asset name.
-  String get setupName => 'Blackgrid-$version-windows-x64-setup.exe';
+  String get setupName => 'Targrid-$version-windows-x64-setup.exe';
 
   /// A file below `dist/`.
   File file(String relative) => File('${dist.path}/$relative');

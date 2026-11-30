@@ -11,7 +11,7 @@ import 'package:xml/xml.dart';
 
 import '../../tool/maps/pack.dart';
 
-import 'package:blackgrid/maps/live_map_normalizer.dart'
+import 'package:targrid/maps/live_map_normalizer.dart'
     show canonicalJson, prepareMarkers;
 
 import '../../tool/maps/calibration.dart';

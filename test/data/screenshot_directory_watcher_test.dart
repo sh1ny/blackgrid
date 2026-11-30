@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/screenshot_directory_watcher.dart';
-import 'package:blackgrid/domain/map_session.dart';
+import 'package:targrid/data/screenshot_directory_watcher.dart';
+import 'package:targrid/domain/map_session.dart';
 import 'package:test/test.dart';
 
 void main() {

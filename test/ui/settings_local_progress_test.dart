@@ -1,8 +1,8 @@
-import 'package:blackgrid/application/task_log_progress_controller.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/progress_wipe_store.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
-import 'package:blackgrid/ui/settings/local_progress_settings.dart';
+import 'package:targrid/application/task_log_progress_controller.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/progress_wipe_store.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
+import 'package:targrid/ui/settings/local_progress_settings.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -225,7 +225,7 @@ void main() {
     expect(find.textContaining('log_current_folder'), findsOneWidget);
   });
 
-  testWidgets('failed replay shows retry date and closing note', (
+  testWidgets('interrupted replay keeps the retry date and names Targrid', (
     tester,
   ) async {
     final source = _ProgressSource()
@@ -239,7 +239,7 @@ void main() {
       );
     await _pump(tester, source);
     var text = _textWithin(find.byType(LocalProgressSettings), tester);
-    expect(text, contains('Closing Blackgrid stops replay'));
+    expect(text, contains('Closing Targrid stops replay'));
     expect(text, contains('replay again from the same date'));
     expect(text, contains('Replay again from 2026-10-20'));
 

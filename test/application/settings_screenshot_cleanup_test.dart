@@ -1,8 +1,8 @@
 import 'dart:convert';
 
-import 'package:blackgrid/application/settings_controller.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/application/settings_controller.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../data/support/reopenable_database.dart';

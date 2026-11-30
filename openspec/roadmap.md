@@ -1,4 +1,4 @@
-# Blackgrid Roadmap
+# Targrid Roadmap
 
 Strategy: [STRATEGY.md](../STRATEGY.md) · Architecture: [architecture.md](architecture.md) · Historical source: [implementation strategy §11–§12](../docs/IMPLEMENTATION_STRATEGY.md#11-migration-plan)
 
@@ -23,11 +23,11 @@ The player sees how to reach the quests they want. A quest tree draws each trade
 - Layout tests with the real fonts show that tree nodes and edges don't overlap at 960 px wide and at full width. (agent)
 - CI is green on main: analyze, the offline suite and qualification. (agent)
 - The tree matches the owner's in-game quest state, tracing a path and the reward search give the right quests, suggestions make sense in play, and the Kappa, Lightkeeper and loyalty numbers match the game. (user)
-  - [ ] The owner opens Blackgrid with their own progress, switches to Quests, and checks against Escape from Tarkov's in-game quest list that the tree's chains, recorded states and unlock paths match their quest state for at least two traders. Agents never launch or touch the game for this, and the result stays unverified until the owner reports it.
+  - [ ] The owner opens Targrid with their own progress, switches to Quests, and checks against Escape from Tarkov's in-game quest list that the tree's chains, recorded states and unlock paths match their quest state for at least two traders. Agents never launch or touch the game for this, and the result stays unverified until the owner reports it.
 
 **Changes** (in order):
 1. `refactor-map-floor-state` - one pure module in `lib/domain` holds the selected floors, the Auto flag and the resolved player floor. `MapController` keeps one state per map; the workspace and floor rail read it. Behaviour stays the same except that, with Auto on, a player position received before the map loads applies as soon as the map binds. Expose one public function for marker ownership: an explicit floor owner wins; otherwise classify by position. Use or remove `MapFloorPolicy.overlays`, `MapFloorPolicy.selectableFloors`, `MapFloorSelection.followPosition()` and `MapFloorSelection.select()`. Floor keys and focus stay where they are. Added by the owner on 2026-11-28 from the weekly architecture review. Merged in [PR #151](https://github.com/sh1ny/blackgrid/pull/151) and archived on 2026-11-29.
-2. `add-quest-graph` - rules only, in `packages/blackgrid_progress`, with no UI: each trader's prerequisite graph, the chain of quests that unlocks a given quest, what each quest unlocks, and a reward index from item to quests. The catalog parses `taskRequirements` and the Kappa and Lightkeeper flags but not quest rewards, so this change adds rewards to the catalog and to the frozen fixture. M9 built its rules package before any UI too, and that worked.
+2. `add-quest-graph` - rules only, in `packages/targrid_progress`, with no UI: each trader's prerequisite graph, the chain of quests that unlocks a given quest, what each quest unlocks, and a reward index from item to quests. The catalog parses `taskRequirements` and the Kappa and Lightkeeper flags but not quest rewards, so this change adds rewards to the catalog and to the frozen fixture. M9 built its rules package before any UI too, and that worked.
 3. `add-quest-tree` - the view: each trader's graph. Selecting a quest highlights the path that unlocks it, a search finds which quests reward an item, and right-click sets a quest's state through the existing manual-progress event store.
 4. `add-quest-suggestions` - next-quest suggestions, each with its reasons: what the quest unlocks, whether it counts toward Kappa or Lightkeeper, and whether it can be finished now, from M9's availability rules. Unknown inputs show as unchecked, never as finishable.
 5. `add-progress-goals` - Kappa, Lightkeeper and trader loyalty progress. Loyalty shows the current level and what the next level needs. Standing and money spent show as unchecked: the logs give neither, and the player does not enter them by hand (owner decision, 2026-11-30).
@@ -45,14 +45,14 @@ Builds on M9's hideout levels.
 
 The milestones below run in this order after M12, starting with M13. M11–M19 were added on 2026-11-01 from the user's future-ideas list.
 
-**Rules for M9 and everything below** (user decisions 2026-11-01): nothing is drawn over the game. "Stay on top" for Blackgrid's own opaque window is allowed; a transparent, borderless or click-through map is not. No global in-game hotkeys whose only job is to drive such a map. There are no squad features (shared positions, item needs or raid planning) and no live position on a phone. The desktop app needs no server and no account. Features use only the game's log files, the screenshot folder, the player's own input and public tarkov.dev data.
+**Rules for M9 and everything below** (user decisions 2026-11-01): nothing is drawn over the game. "Stay on top" for Targrid's own opaque window is allowed; a transparent, borderless or click-through map is not. No global in-game hotkeys whose only job is to drive such a map. There are no squad features (shared positions, item needs or raid planning) and no live position on a phone. The desktop app needs no server and no account. Features use only the game's log files, the screenshot folder, the player's own input and public tarkov.dev data.
 
 ### M13 - map comfort
 
 - `refactor-settings-write-path` - before the map comfort work, give Settings one write path and put each section behind its own interface. Queue a second edit while a save is running instead of refusing it; update the refusal test in `test/application/app_services_test.dart`. The owner first chose this for `add-screenshot-cleanup` on 2026-11-21, but it did not land there. Added by the owner on 2026-11-28 from the weekly architecture review.
 - Each map keeps its own marker filters and sizes, restored when it opens, with a reset button. The player and quest markers get their own sizes.
 - A few one-click temporary markers that clear at raid end.
-- Rebindable "jump to player" and "fit map" keys that work only when Blackgrid's window has focus.
+- Rebindable "jump to player" and "fit map" keys that work only when Targrid's window has focus.
 - A setup and troubleshooting guide in the app and the README, extending M8's help button. It covers the screenshot key (Steam players should avoid F12), the logs folder, OneDrive moving screenshots, the launcher's "Clear Cache" deleting old logs, and the Windows "unknown publisher" warning.
 
 Small and independent, so it can move earlier if wanted.
@@ -74,7 +74,7 @@ Small and independent, so it can move earlier if wanted.
 
 Progress moves between machines without a server. First comes export and import of a progress file, then sync through a folder the player already has (OneDrive, Dropbox). Conflicts are settled by M9's newest-change-wins rule.
 
-### M17 - Blackgrid Service
+### M17 - Targrid Service
 
 An optional hosted service that holds only the progress event history, for players who want the web and mobile apps. The desktop app keeps working fully without it. It needs before launch:
 
@@ -89,11 +89,11 @@ It never holds game logs, screenshots, scan images or anything else from the pla
 
 Starts only once the desktop features are solid and the cost plan exists.
 
-### M18 - Blackgrid Web
+### M18 - Targrid Web
 
 A Flutter web app built on M9's rules package. It covers quests, objectives and counters, hideout levels, needed items and keep/sell lists, Kappa and Lightkeeper progress, the quest tree, owned keys and timers started by hand. It has no live position, no scanner and no log reading. Whether it gets a planning map without position is still open. Needs M17.
 
-### M19 - Blackgrid Mobile
+### M19 - Targrid Mobile
 
 A Flutter phone app with the web app's scope and small-screen layouts, built after the web app proves the sync. Needs M17.
 

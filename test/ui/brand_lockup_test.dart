@@ -1,5 +1,6 @@
-import 'package:blackgrid/ui/app_logo.dart';
-import 'package:blackgrid/ui/brand_lockup.dart';
+import 'package:targrid/ui/app_logo.dart';
+import 'package:targrid/ui/brand_lockup.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,6 +12,11 @@ Future<void> _pump(WidgetTester tester, Widget lockup) => tester.pumpWidget(
   ),
 );
 
+final class _MissingLogoBundle extends CachingAssetBundle {
+  @override
+  Future<ByteData> load(String key) async => throw StateError('No asset: $key');
+}
+
 void main() {
   testWidgets(
     'top bar variant sets a 32x32 logo beside the wordmark and tagline',
@@ -20,7 +26,7 @@ void main() {
       final logo = find.byType(AppLogo);
       expect(tester.widget<AppLogo>(logo).size, 32);
       expect(tester.getSize(logo), const Size(32, 32));
-      final word = find.text('BLACKGRID');
+      final word = find.text('TARGRID');
       final tagline = find.text('TRACK. PLAN. SURVIVE.');
       expect(word, findsOneWidget);
       expect(tagline, findsOneWidget);
@@ -43,7 +49,7 @@ void main() {
     await _pump(tester, const BrandLockup.topBar(compact: true));
 
     expect(tester.getSize(find.byType(AppLogo)), const Size(32, 32));
-    expect(find.text('BLACKGRID'), findsNothing);
+    expect(find.text('TARGRID'), findsNothing);
     expect(find.text('TRACK. PLAN. SURVIVE.'), findsNothing);
   });
 
@@ -54,7 +60,7 @@ void main() {
 
     final logo = find.byType(AppLogo);
     expect(tester.getSize(logo), const Size(54, 54));
-    final word = find.text('BLACKGRID');
+    final word = find.text('TARGRID');
     final tagline = find.text('TRACK. PLAN. SURVIVE.');
     expect(tester.getRect(logo).bottom, lessThan(tester.getRect(word).top));
     expect(tester.getRect(word).bottom, lessThan(tester.getRect(tagline).top));
@@ -73,7 +79,26 @@ void main() {
       ),
       findsNothing,
     );
-    expect(find.bySemanticsLabel('BLACKGRID'), findsOneWidget);
+    expect(find.bySemanticsLabel('TARGRID'), findsOneWidget);
     handle.dispose();
+  });
+
+  testWidgets('header keeps the Targrid name when the logo asset fails', (
+    tester,
+  ) async {
+    await _pump(
+      tester,
+      DefaultAssetBundle(
+        bundle: _MissingLogoBundle(),
+        child: const BrandLockup.topBar(),
+      ),
+    );
+    final wordmark = find.text('TARGRID');
+    final position = tester.getTopLeft(wordmark);
+    await tester.pumpAndSettle();
+
+    expect(tester.getSize(find.byType(AppLogo)), const Size(32, 32));
+    expect(tester.getTopLeft(wordmark), position);
+    expect(tester.takeException(), isNull);
   });
 }

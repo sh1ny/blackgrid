@@ -1,6 +1,6 @@
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/ui/ember/ember_toggle_switch.dart';
-import 'package:blackgrid/ui/pin_editor.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/ui/ember/ember_toggle_switch.dart';
+import 'package:targrid/ui/pin_editor.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

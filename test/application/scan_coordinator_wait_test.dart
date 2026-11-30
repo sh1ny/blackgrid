@@ -3,17 +3,17 @@ library;
 
 import 'dart:async';
 
-import 'package:blackgrid/application/catalog_controller.dart';
-import 'package:blackgrid/application/scan_coordinator.dart';
-import 'package:blackgrid/application/settings_controller.dart';
-import 'package:blackgrid/data/capture/capture_failure.dart';
-import 'package:blackgrid/data/capture/capture_snapshot.dart';
-import 'package:blackgrid/data/catalog_client.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/data/vision/inspection_evidence.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/catalog_store.dart';
-import 'package:blackgrid/domain/title_matching.dart';
+import 'package:targrid/application/catalog_controller.dart';
+import 'package:targrid/application/scan_coordinator.dart';
+import 'package:targrid/application/settings_controller.dart';
+import 'package:targrid/data/capture/capture_failure.dart';
+import 'package:targrid/data/capture/capture_snapshot.dart';
+import 'package:targrid/data/catalog_client.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/data/vision/inspection_evidence.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/catalog_store.dart';
+import 'package:targrid/domain/title_matching.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

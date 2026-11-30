@@ -1,9 +1,9 @@
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
-import 'package:blackgrid/ui/ember/ember_tokens.dart';
-import 'package:blackgrid/ui/answer_strip.dart';
-import 'package:blackgrid/ui/scanner_sections.dart';
-import 'package:blackgrid/ui/labels.dart' show localTimeLabel;
+import 'package:targrid/data/database.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
+import 'package:targrid/ui/ember/ember_tokens.dart';
+import 'package:targrid/ui/answer_strip.dart';
+import 'package:targrid/ui/scanner_sections.dart';
+import 'package:targrid/ui/labels.dart' show localTimeLabel;
 import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';

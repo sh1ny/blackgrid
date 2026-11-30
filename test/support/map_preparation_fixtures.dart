@@ -10,7 +10,7 @@ import '../../tool/maps/calibration.dart';
 import '../../tool/maps/pack.dart';
 import '../../tool/maps/place_labels.dart';
 
-import 'package:blackgrid/maps/live_map_normalizer.dart'
+import 'package:targrid/maps/live_map_normalizer.dart'
     show canonicalJson, prepareMarkers;
 
 /// The timeout for a `qualification` test that runs a full artwork staging or

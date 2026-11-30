@@ -1,9 +1,9 @@
 import 'dart:math' as math;
 
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/ui/quests/quest_canvas.dart';
-import 'package:blackgrid/ui/quests/quest_tree_layout.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/ui/quests/quest_canvas.dart';
+import 'package:targrid/ui/quests/quest_tree_layout.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

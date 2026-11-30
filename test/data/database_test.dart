@@ -1,10 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/import_preview.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/import_preview.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:test/test.dart';

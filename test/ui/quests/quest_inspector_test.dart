@@ -1,5 +1,5 @@
-import 'package:blackgrid/domain/local_progress.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/domain/local_progress.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 

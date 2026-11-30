@@ -9,7 +9,7 @@ run = "flutter analyze"
 description = "Run fast development tests"
 run = [
   "flutter test --exclude-tags qualification",
-  "cd packages/blackgrid_progress && dart test",
+  "cd packages/targrid_progress && dart test",
 ]
 
 [tasks."test:qualification"]
@@ -24,7 +24,7 @@ run = "dart run tool/ci/qualification.dart"
 description = "Run the complete test suite"
 run = [
   "flutter test",
-  "cd packages/blackgrid_progress && dart test",
+  "cd packages/targrid_progress && dart test",
 ]
 
 [tasks.format]

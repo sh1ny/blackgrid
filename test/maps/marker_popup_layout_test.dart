@@ -1,10 +1,10 @@
 import 'dart:ui' as ui;
 
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/maps/map_palette.dart';
-import 'package:blackgrid/maps/marker_presentation.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
-import 'package:blackgrid/ui/marker_popup.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/maps/map_palette.dart';
+import 'package:targrid/maps/marker_presentation.dart';
+import 'package:targrid/maps/prepared_map.dart';
+import 'package:targrid/ui/marker_popup.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

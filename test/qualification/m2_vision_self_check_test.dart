@@ -6,7 +6,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Starts the real `blackgrid.exe --vision-self-check <report>` and waits for
+/// Starts the real `targrid.exe --vision-self-check <report>` and waits for
 /// it. Self-check mode shows no window and opens no database. Per AGENTS.md
 /// the app is never launched unless Escape from Tarkov is confirmed not
 /// running; an unconfirmed state skips, which is recorded as unverified.
@@ -27,7 +27,7 @@ void main() {
     String bundleDir,
     String reportPath,
   ) async {
-    final process = await Process.start('$bundleDir\\blackgrid.exe', [
+    final process = await Process.start('$bundleDir\\targrid.exe', [
       '--vision-self-check',
       reportPath,
     ], workingDirectory: bundleDir);
@@ -68,7 +68,7 @@ void main() {
   }
 
   test(
-    'blackgrid.exe self-check on Release bundle exits 0 with pass report',
+    'targrid.exe self-check on Release bundle exits 0 with pass report',
     () async {
       final temporary = await Directory.systemTemp.createTemp('m2-self-');
       try {

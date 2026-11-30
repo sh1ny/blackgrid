@@ -18,7 +18,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/application/output_path_guard.dart';
+import 'package:targrid/application/output_path_guard.dart';
 import 'package:crypto/crypto.dart';
 import 'package:image/image.dart' as img;
 

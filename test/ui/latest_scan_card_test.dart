@@ -1,9 +1,9 @@
-import 'package:blackgrid/application/app_services.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/data/vision/inspection_evidence.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/ui/evidence_panels.dart';
-import 'package:blackgrid/ui/panels.dart';
+import 'package:targrid/application/app_services.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/data/vision/inspection_evidence.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/ui/evidence_panels.dart';
+import 'package:targrid/ui/panels.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

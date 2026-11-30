@@ -9,7 +9,7 @@ const String audioChannelName = 'blackgrid/audio';
 
 /// The [AudioPort] backed by the runner's `blackgrid/audio` method channel.
 ///
-/// Blackgrid plays its own sound only: this class sends no window handle and
+/// Targrid plays its own sound only: this class sends no window handle and
 /// uses no other channel. [speak] and [playFile] complete when playback ends.
 class ChannelAudioPort implements AudioPort {
   /// Creates the port over [channel], or the `blackgrid/audio` channel.

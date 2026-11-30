@@ -1,7 +1,7 @@
 import 'dart:ffi' show Finalizable;
 
-import 'package:blackgrid/data/capture/capture_frame.dart';
-import 'package:blackgrid/data/capture/capture_service.dart'
+import 'package:targrid/data/capture/capture_frame.dart';
+import 'package:targrid/data/capture/capture_service.dart'
     show FrameRegistryFactory;
 
 import '../../capture/support/fake_capture_platform.dart';

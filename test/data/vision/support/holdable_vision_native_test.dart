@@ -1,7 +1,7 @@
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/vision/vision_runtime.dart';
+import 'package:targrid/data/vision/vision_runtime.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'holdable_vision_native.dart';

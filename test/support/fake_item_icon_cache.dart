@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import 'package:blackgrid/application/item_icon_cache.dart';
+import 'package:targrid/application/item_icon_cache.dart';
 import 'package:flutter/foundation.dart';
 
 /// A 1x1 lossless WebP.

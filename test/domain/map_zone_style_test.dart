@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:blackgrid/domain/map_zone_style.dart';
-import 'package:blackgrid/domain/marker_categories.dart';
+import 'package:targrid/domain/map_zone_style.dart';
+import 'package:targrid/domain/marker_categories.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _exitKeys = {

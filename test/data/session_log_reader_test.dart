@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/data/session_log_reader.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/map_session.dart';
+import 'package:targrid/data/session_log_reader.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/map_session.dart';
 import 'package:test/test.dart';
 
 void main() {

@@ -1,52 +1,54 @@
-# Blackgrid
+# Targrid
 
 [![version](https://img.shields.io/github/v/release/sh1ny/blackgrid?label=version&color=blue)](https://github.com/sh1ny/blackgrid/releases/latest) ![Flutter](https://img.shields.io/badge/Flutter-3.50.1-02569B) ![platform](https://img.shields.io/badge/platform-Windows%20x64-555)
 
-Blackgrid is a helper app for Escape from Tarkov that runs next to the game on Windows. It shows where you are on the map, which extracts you have this raid, and whether the item you are looking at is worth keeping or selling.
+Targrid is a helper app for Escape from Tarkov that runs next to the game on Windows. It shows where you are on the map, which extracts you have this raid, and whether the item you are looking at is worth keeping or selling.
 
 | Map | Scanner |
 |---|---|
 | ![Map area: Reserve with place labels, extracts, transits and spawns, floor buttons, and the marker filters](docs/screenshots/map.png) | ![Scanner area: advice for a Graphics card, with prices, the quests that need it, and recent items](docs/screenshots/scanner.png) |
 
-## What Blackgrid does
+*These screenshots show the previous Blackgrid name.*
 
-Blackgrid has two areas, Map and Scanner. You switch between them at the top of the window.
+## What Targrid does
 
-**Map.** Blackgrid has maps of all 13 locations: Factory, Customs, Woods, Shoreline, Interchange, The Lab, Reserve, Lighthouse, Streets, Ground Zero, Terminal, Icebreaker and Labyrinth. You choose which markers to show. There are markers for PMC, Scav and shared extracts, transits, quest items and objectives, bosses, cultists, spawns, hazards, loot containers, locks, switches, BTR stops and stationary weapons. Right-click the map to drop your own pin. Blackgrid saves pins per map.
+Targrid has two areas, Map and Scanner. You switch between them at the top of the window.
 
-**Scanner.** Press Ctrl K to search for an item. Blackgrid gives one of four answers, with the price:
+**Map.** Targrid has maps of all 13 locations: Factory, Customs, Woods, Shoreline, Interchange, The Lab, Reserve, Lighthouse, Streets, Ground Zero, Terminal, Icebreaker and Labyrinth. You choose which markers to show. There are markers for PMC, Scav and shared extracts, transits, quest items and objectives, bosses, cultists, spawns, hazards, loot containers, locks, switches, BTR stops and stationary weapons. Right-click the map to drop your own pin. Targrid saves pins per map.
+
+**Scanner.** Press Ctrl K to search for an item. Targrid gives one of four answers, with the price:
 
 - **Keep**: a quest or hideout upgrade needs the item now.
 - **Keep for later**: you will need it further down the line.
 - **Flea**: sell it on the Flea Market.
 - **Trader**: sell it to the trader who pays the most.
 
-Sometimes Blackgrid lacks what it needs to decide. The prices may be old, you may not have said whether the item is found in raid, or it may not know your quest progress. In those cases it answers **Check / May Need** instead of guessing. A wrong "sell" costs you an item, and a "check" costs you a second look.
+Sometimes Targrid lacks what it needs to decide. The prices may be old, you may not have said whether the item is found in raid, or it may not know your quest progress. In those cases it answers **Check / May Need** instead of guessing. A wrong "sell" costs you an item, and a "check" costs you a second look.
 
 ### How it knows where you are
 
-Blackgrid never asks the game where you are. It reads two kinds of files that the game already writes to your disk.
+Targrid never asks the game where you are. It reads two kinds of files that the game already writes to your disk.
 
-1. **Log files.** When you load into a raid, the game writes the map name and the game mode (PvP or PvE) to its log. Blackgrid reads the log and opens the right map. If you prefer to pick the map yourself, turn off **Follow logs**.
-2. **Screenshots.** When you take a screenshot in game (Print Screen by default), the game puts your position and facing direction in the file name. Blackgrid watches your screenshot folder and places a marker where you stood, pointing the way you faced.
+1. **Log files.** When you load into a raid, the game writes the map name and the game mode (PvP or PvE) to its log. Targrid reads the log and opens the right map. If you prefer to pick the map yourself, turn off **Follow logs**.
+2. **Screenshots.** When you take a screenshot in game (Print Screen by default), the game puts your position and facing direction in the file name. Targrid watches your screenshot folder and places a marker where you stood, pointing the way you faced.
 
-Your position changes on the map only when you take a screenshot. Blackgrid does not track you live.
+Your position changes on the map only when you take a screenshot. Targrid does not track you live.
 
 The floor rail under the map picker lists floors from top to bottom. Icebreaker shows one deck at a time; on other maps, you can show several floors over the always-visible base. Scroll the rail for more floors or collapse it to a one-line stepper. With the map or rail focused, **Page Up / Page Down** step one floor, **F** focuses the rail, and **A** toggles Auto where available.
 
-On maps with **Auto**, it starts on and follows the height and, where available, the horizontal bounds of your screenshot position. The rail marks that floor **You** even when Auto is off. Missing height leaves the current floor unchanged. Selecting a floor yourself turns Auto off for that map until you turn it back on or restart Blackgrid.
+On maps with **Auto**, it starts on and follows the height and, where available, the horizontal bounds of your screenshot position. The rail marks that floor **You** even when Auto is off. Missing height leaves the current floor unchanged. Selecting a floor yourself turns Auto off for that map until you turn it back on or restart Targrid.
 
-To see which extracts you have, press O in raid to open the list of your extracts and transits, then take a screenshot. Blackgrid reads the names from the screenshot with the text recognition built into Windows, and highlights those extracts on the map.
+To see which extracts you have, press O in raid to open the list of your extracts and transits, then take a screenshot. Targrid reads the names from the screenshot with the text recognition built into Windows, and highlights those extracts on the map.
 
 ### Screenshot cleanup is optional
 
-In **Settings → Game files**, **Delete a raid's screenshots after it ends** is off by default. If you turn it on, Blackgrid moves matching game screenshots from the configured screenshot folder to the Windows Recycle Bin after a fresh raid ending. It selects only files directly in that folder with game screenshot names and modification times within the raid; it does not search subfolders or follow individual file links. Files that cannot be recycled stay in place, never permanently deleted. The result under the switch reports moved, not-moved and unconfirmed files separately.
+In **Settings → Game files**, **Delete a raid's screenshots after it ends** is off by default. If you turn it on, Targrid moves matching game screenshots from the configured screenshot folder to the Windows Recycle Bin after a fresh raid ending. It selects only files directly in that folder with game screenshot names and modification times within the raid; it does not search subfolders or follow individual file links. Files that cannot be recycled stay in place, never permanently deleted. The result under the switch reports moved, not-moved and unconfirmed files separately.
 
-Cleanup requires Blackgrid to have observed the raid's original start live. Opening Blackgrid mid-raid, replaying old logs or reconstructing a raid only from a reconnect does not qualify. A reconnect during the same Blackgrid run keeps an already observed start eligible. Switching cleanup off stops waiting cleanups; one already moving files can finish. Restore moved screenshots from the Recycle Bin if you need them.
+Cleanup requires Targrid to have observed the raid's original start live. Opening Targrid mid-raid, replaying old logs or reconstructing a raid only from a reconnect does not qualify. A reconnect during the same Targrid run keeps an already observed start eligible. Switching cleanup off stops waiting cleanups; one already moving files can finish. Restore moved screenshots from the Recycle Bin if you need them.
 
 ### Audio alerts
 
-**Settings → Alerts** has a switch and a **Test** button for each alert. **Match found**, **Raid starting**, **Run-through over** and **Scav ready** start on. Reminders to turn the air filter on or off, check quest items for the queued map and restart failed tasks start off. These are reminders only: Blackgrid does not operate the filter, inspect your inventory or restart tasks.
+**Settings → Alerts** has a switch and a **Test** button for each alert. **Match found**, **Raid starting**, **Run-through over** and **Scav ready** start on. Reminders to turn the air filter on or off, check quest items for the queued map and restart failed tasks start off. These are reminders only: Targrid does not operate the filter, inspect your inventory or restart tasks.
 
 Each alert uses Windows speech by default, or a WAV or MP3 file you select with **Choose file**. **Use speech** restores the spoken line; a missing or unplayable file also falls back to speech and shows a problem under its row. **Voice** and **Speed** apply to speech, and **Volume** applies to both speech and files. Use **Preview** to hear the voice and **Get more voices** to open Windows speech settings. **Test** plays the selected sound even when that alert's switch is off. Choices are saved locally.
 
@@ -54,46 +56,52 @@ Each alert uses Windows speech by default, or a WAV or MP3 file you select with 
 
 The map and the scanner work independently. Searching for an item by name needs no scanning.
 
-Live scan stays off until you turn it on in Settings or the status bar. While it is on, inspecting an item in game makes Blackgrid capture a centred band of the client, read the item's name and show the advice. A scan starts when you release the mouse button over the game window or press the scan key. The scan key is F9 by default; Settings lets you pick F1 to F24, or none. Turning live scan off stops watching mouse clicks and releases the scan key.
+Live scan stays off until you turn it on in Settings or the status bar. While it is on, inspecting an item in game makes Targrid capture a centred band of the client, read the item's name and show the advice. A scan starts when you release the mouse button over the game window or press the scan key. The scan key is F9 by default; Settings lets you pick F1 to F24, or none. Turning live scan off stops watching mouse clicks and releases the scan key.
 
 Accepted scans also read **Found in raid** from that inspection's picture: Yes for a recognised check, No for a complete readable corner without one, and Unknown for a cut-off or unreadable corner. The shared control on Map and Scanner shows the source. Choosing Unknown, Yes or No—even the selected value—sets a manual override for this selection. A new scan clears it. **Back to latest scan** restores the original detection, not the old override. Manual, history and correction selections start Unknown; none of these FIR choices is saved.
 
-### Blackgrid does not touch the game
+### Targrid does not touch the game
 
-Blackgrid never connects to the game. It does not read or change the game's memory, inject anything into it, or send it key presses or clicks. It reads only these things:
+Targrid never connects to the game. It does not read or change the game's memory, inject anything into it, or send it key presses or clicks. It reads only these things:
 
 - the log files the game writes to disk;
 - the screenshots you take;
-- with live scan on, a small capture of your screen, the same kind a screen-capture tool takes. To check that your click landed on the game, Blackgrid reads the title of the window under your mouse. Windows gives any program this title.
+- with live scan on, a small capture of your screen, the same kind a screen-capture tool takes. To check that your click landed on the game, Targrid reads the title of the window under your mouse. Windows gives any program this title.
 
-Game logs remain read-only. The opt-in [screenshot cleanup](#screenshot-cleanup-is-optional) is the only exception to read-only screenshot access: it moves selected screenshots to the Windows Recycle Bin, never permanently deletes them. Blackgrid does not modify the game's installation files. A test in this repository fails if the capture code calls any Windows function that could open or control another program.
+Game logs remain read-only. The opt-in [screenshot cleanup](#screenshot-cleanup-is-optional) is the only exception to read-only screenshot access: it moves selected screenshots to the Windows Recycle Bin, never permanently deletes them. Targrid does not modify the game's installation files. A test in this repository fails if the capture code calls any Windows function that could open or control another program.
 
-> **Note:** Blackgrid is a fan-made tool, not affiliated with Battlestate Games. Only Battlestate Games decides what its anti-cheat allows. Blackgrid keeps well away from the game, but no third-party tool can promise how anti-cheat will treat it.
+> **Note:** Targrid is a fan-made tool, not affiliated with Battlestate Games. Only Battlestate Games decides what its anti-cheat allows. Targrid keeps well away from the game, but no third-party tool can promise how anti-cheat will treat it.
 
 ### What it connects to
 
-| Service | What Blackgrid gets from it | Needed? |
+| Service | What Targrid gets from it | Needed? |
 |---|---|---|
-| [tarkov.dev](https://tarkov.dev) | Items, prices, traders, quests, hideout, crafts and barters. Blackgrid downloads them at start and when you change game mode | Yes, for item advice |
+| [tarkov.dev](https://tarkov.dev) | Items, prices, traders, quests, hideout, crafts and barters. Targrid downloads them at start and when you change game mode | Yes, for item advice |
 | Windows text recognition | Reads extract names from your O screenshots, on your PC | Built into Windows |
 
-Blackgrid downloads data and never uploads yours. There is no Blackgrid account, server or telemetry. Your settings, pins and history stay on your PC in `%LOCALAPPDATA%\Blackgrid\`. Your quest and hideout progress comes from your own game logs and what you enter in Settings, never from another service. The maps ship inside the app. [Data sources and credits](#data-sources-and-credits) says where they come from.
+Targrid downloads data and never uploads yours. There is no Targrid account, server or telemetry. Your settings, pins and history stay on your PC in `%LOCALAPPDATA%\Targrid\`. Your quest and hideout progress comes from your own game logs and what you enter in Settings, never from another service. The maps ship inside the app. [Data sources and credits](#data-sources-and-credits) says where they come from.
+
+### Coming from Blackgrid
+
+Targrid installs separately. Download the `Targrid-…-windows-x64-setup.exe` installer or the `Targrid-…-windows-x64.zip` from [Releases](https://github.com/sh1ny/blackgrid/releases). Setup defaults to `%LOCALAPPDATA%\Programs\Targrid`. If you use the ZIP, extract it into a new folder; do not overwrite the Blackgrid folder.
+
+Close Blackgrid before starting Targrid. Your settings, pins, item history and progress are not copied. Targrid uses `%LOCALAPPDATA%\Targrid\targrid.sqlite` and leaves `%LOCALAPPDATA%\Blackgrid` untouched, including any old credentials. You can remove Blackgrid through Windows **Settings → Apps → Installed apps**, or delete only its extracted program folder if you used the ZIP. Neither removes the old profile.
 
 ---
 
 ## For developers
 
-The rest of this page covers building and working on Blackgrid. Blackgrid is a Dart/Flutter desktop app. It draws maps natively from a bundled map pack whose files are named by their hashes. One decision engine produces every recommendation, and an unknown or stale input always gives Check / May Need, never Sell.
+The rest of this page covers building and working on Targrid. Targrid is a Dart/Flutter desktop app. It draws maps natively from a bundled map pack whose files are named by their hashes. One decision engine produces every recommendation, and an unknown or stale input always gives Check / May Need, never Sell.
 
 ## Design choices
 
 - **Cautious keep/sell advice.** One pure-Dart [`DecisionEngine`](lib/domain/decision_engine.dart) picks the first answer that applies, in this order: Keep, Keep for later, Check / May Need, Flea, Trader, Price unavailable. It answers Check when the catalog or progress data is missing, when found-in-raid status is unknown, when a requirement is unresolved, or when the price quote is more than one hour old.
 - **Native map, no WebView.** All 13 maps render from a prepared pack in [`assets/maps/`](assets/maps/active.json). Preparation compiles SVG to `vector_graphics` ahead of time. The [scene](lib/maps/native_map_scene.dart) keeps decoded tiles and pictures in a 192 MiB LRU cache.
 - **Session data from files only.** [`SessionLogReader`](lib/data/session_log_reader.dart) reads the newest game log every 250 ms for the map and mode. [Screenshot file names](lib/domain/screenshot_filename.dart) give position and heading. A DLL ([`panel_ocr.cpp`](windows/ocr/panel_ocr.cpp)) reads saved extract panels with Windows `Windows.Media.Ocr`, and the app checks the DLL's hash before loading it.
-- **Progress from local files only.** [`ProgressAuthority`](lib/application/progress_authority.dart) gives the decision engine the effective mode's local progress: the game-log replay plus what you enter in Settings. Anything unrecorded counts as not started, so Keep stays on until you record it. Blackgrid makes no request to a progress service and stores no account token. On each launch it deletes any `credentials\*.dpapi` token file that an older version saved ([ADR-0046](docs/adr/0046-local-progress-is-the-only-progress-authority.md)).
+- **Progress from local files only.** [`ProgressAuthority`](lib/application/progress_authority.dart) gives the decision engine the effective mode's local progress: the game-log replay plus what you enter in Settings. Anything unrecorded counts as not started, so Keep stays on until you record it. Targrid makes no request to a progress service and stores no account token ([ADR-0046](docs/adr/0046-local-progress-is-the-only-progress-authority.md)).
 - **One local database.** A single Drift SQLite file ([`database.dart`](lib/data/database.dart)) holds settings, pins, item history and one catalog snapshot per mode. [`drift_schemas/`](drift_schemas/) records every schema version. If the file on disk has a newer version than the app knows, the app refuses to open it instead of resetting it.
 - **Local progress history.** [`TaskLogProgressController`](lib/application/task_log_progress_controller.dart) records started, failed and finished tasks from the game logs into the [`LocalProgressStore`](lib/domain/local_progress_store.dart) ledger. Schema 9 keeps one active local wipe per mode; the first task creates it automatically. Startup catches up missed folders outside a raid. In **Settings → Local progress**, replay from a date into the same wipe, or confirm a new wipe while keeping old history. Replay never duplicates events or deletes manual corrections. Runs stop between folders if a raid starts, and report skipped records, unreadable folders and storage failures. Deleted game logs and task failures not logged during raids cannot be recovered from logs. There is no automatic wipe reset. Advice, requirement rows, Flea eligibility and raid-timer hideout bonuses read this progress; no quest checklist is introduced here ([ADR-0044](docs/adr/0044-log-task-progress-active-wipes.md), extending [ADR-0041](docs/adr/0041-local-progress-event-ledger.md)).
-  Closing Blackgrid stops replay. Replay again from the same selected date to finish; failed or interrupted results show that retry date. Startup catch-up does not resume an earlier replay below its existing folder watermark.
+  Closing Targrid stops replay. Replay again from the same selected date to finish; failed or interrupted results show that retry date. Startup catch-up does not resume an earlier replay below its existing folder watermark.
 - **Native code checked by hash.** At install, CMake writes the SHA-256 of the panel OCR DLL and a manifest of every vision file. The app refuses to load a file that does not match. [`third_party.lock.json`](windows/vision/third_party.lock.json) pins the third-party vision inputs (OpenCV 4.13, Tesseract engine 5.0.0, Leptonica 1.82.0, `eng.traineddata`), and [`check_bundle.dart`](tool/vision/check_bundle.dart) checks them offline.
 - **Explicit legacy import.** [`LegacyImport`](lib/data/legacy_import.dart) reads only the settings and history JSON files you name. It shows a preview that lists every collision. Accepting the preview writes everything in one transaction, and the same files cannot be imported twice.
 
@@ -111,7 +119,7 @@ flowchart LR
     Pack[["prepared map pack"]] --> M[MapController]
     MS --> UI
     M --> UI
-    C <--> DB[("SQLite<br/>%LOCALAPPDATA%\Blackgrid")]
+    C <--> DB[("SQLite<br/>%LOCALAPPDATA%\Targrid")]
 ```
 
 | Part | Owner | What it does |
@@ -126,11 +134,11 @@ flowchart LR
 
 ---
 
-## Install and update
+## Build from source
 
 > **Prerequisites:** Windows 11 x64, Git and [mise](https://mise.jdx.dev/). Visual Studio with the **Desktop development with C++** workload, its CMake tools and a Windows SDK, as [Flutter's Windows setup](https://docs.flutter.dev/platform-integration/windows/setup) describes. Windows Developer Mode, if a native build needs symlinks. [`mise.toml`](mise.toml) supplies Flutter 3.50.1 with Dart 3.14.0, so you do not need a global Flutter install.
 
-The same commands install and update:
+Set up or update the build:
 
 ```text
 git pull
@@ -140,7 +148,9 @@ mise exec -- flutter pub get
 mise run vision:fetch
 ```
 
-`vision:fetch` downloads the pinned OpenCV, Tesseract, Leptonica and model files into `.dart_tool/blackgrid_vision_inputs/`. The Windows build stops with an error if any of these files is missing or changed. Run `vision:fetch` again after `flutter clean`.
+`vision:fetch` downloads the pinned OpenCV, Tesseract, Leptonica and model files into `.dart_tool/blackgrid_vision_inputs/`. The Windows build stops with an error if any of these files is missing or changed.
+
+If this checkout still has a Blackgrid build, run `mise exec -- flutter clean` before rerunning the setup commands above. Bundle verification rejects the old executable if it is left in the Release folder.
 
 To check the toolchain, run `mise exec -- flutter doctor -v`. Warnings about Android or web tooling do not block a Windows build.
 
@@ -152,7 +162,7 @@ To check the toolchain, run `mise exec -- flutter doctor -v`. Warnings about And
 4. Optional: in **Settings**, set the game log and screenshot folders, and review **Local progress**. Leave a folder empty to detect it automatically.
 5. On **Map**, choose **Read latest screenshot** in the map picker after you save a screenshot in game, or turn on **Follow logs** in **Settings** to switch maps automatically. While the game log reports a mode, that mode replaces the one in Settings.
 
-To build a Release bundle, run `mise exec -- flutter build windows`. Ship the whole `build/windows/x64/runner/Release/` folder, not only `blackgrid.exe`.
+To build a Release bundle, run `mise exec -- flutter build windows`. Ship the whole `build/windows/x64/runner/Release/` folder, not only `targrid.exe`.
 
 ---
 
@@ -169,7 +179,7 @@ To build a Release bundle, run `mise exec -- flutter build windows`. Ship the wh
 | Maps | [`prepared_map_loader.dart`](lib/maps/prepared_map_loader.dart), [`prepared_map.dart`](lib/maps/prepared_map.dart), [`native_map_scene.dart`](lib/maps/native_map_scene.dart) | Loads the pack and renders it natively |
 | UI | [`shell.dart`](lib/ui/shell.dart), [`map_screen.dart`](lib/ui/map_screen.dart), [`map_workspace.dart`](lib/ui/map_workspace.dart), [`scanner_screen.dart`](lib/ui/scanner_screen.dart), [`item_decision_card.dart`](lib/ui/item_decision_card.dart), [`settings_page.dart`](lib/ui/settings/settings_page.dart), [`import_dialog.dart`](lib/ui/import_dialog.dart), [`theme.dart`](lib/ui/theme.dart) | The window with two areas. Both areas stay mounted when you switch |
 
-In Scanner you can look up items in the catalog by hand, or turn on **live scan**. With live scan on, releasing the mouse over the game window or pressing the scan key scans the open inspect window at the cursor, and Scanner shows what the scan found. The scan key is F9 by default. You can choose any key from F1 to F24, or Off, next to the switch. Blackgrid registers the key only while live scan is on. If another application already holds the key, mouse scans still work. A successful scan selects its item and adds it to history. The [roadmap](openspec/roadmap.md) lists what comes next.
+In Scanner you can look up items in the catalog by hand, or turn on **live scan**. With live scan on, releasing the mouse over the game window or pressing the scan key scans the open inspect window at the cursor, and Scanner shows what the scan found. The scan key is F9 by default. You can choose any key from F1 to F24, or Off, next to the switch. Targrid registers the key only while live scan is on. If another application already holds the key, mouse scans still work. A successful scan selects its item and adds it to history. The [roadmap](openspec/roadmap.md) lists what comes next.
 
 ### Native Windows code (`windows/`)
 
@@ -225,7 +235,7 @@ Specwright uses the `sw` binary pinned in [`openspec/.specwright/VERSION`](opens
 
 ## Settings
 
-Blackgrid has no config file. The **Settings** dialog and the Map area save one JSON row (`Preferences`, id 1) in `%LOCALAPPDATA%\Blackgrid\blackgrid.sqlite`. [`AppSettings`](lib/domain/settings.dart) defines the fields, including:
+Targrid has no config file. The **Settings** dialog and the Map area save one JSON row (`Preferences`, id 1) in `%LOCALAPPDATA%\Targrid\targrid.sqlite`. [`AppSettings`](lib/domain/settings.dart) defines the fields, including:
 
 ```jsonc
 {
@@ -244,14 +254,14 @@ Blackgrid has no config file. The **Settings** dialog and the Map area save one 
 
 The `alerts` block stores each alert's switch and sound, plus the shared voice, speed and volume. Use [Settings → Alerts](#audio-alerts) to change them.
 
-Older versions also wrote `trackerEnabled`. Blackgrid ignores it when it loads an old file and no longer writes it.
+Older versions also wrote `trackerEnabled`. Targrid ignores it when it loads an old file and no longer writes it.
 
 ---
 
 ## Reference
 
 <details>
-<summary><b>Decision order</b>: how Blackgrid picks a recommendation</summary>
+<summary><b>Decision order</b>: how Targrid picks a recommendation</summary>
 
 The engine checks the rows from top to bottom and uses the first one that matches ([`decision_engine.dart`](lib/domain/decision_engine.dart)).
 
@@ -272,11 +282,11 @@ Prices are gross RUB, before Flea fees. Accepted scans supply detected found-in-
 
 | Source | Endpoint | Current for | On failure |
 |---|---|---|---|
-| Catalog | `json.tarkov.dev/{regular\|pve\|pvp-season}/{items,traders,tasks,hideout,crafts,barters}`, plus optional `*_en` translations | 24 h from download. The source's own timestamps are shown but not used | Blackgrid keeps the last good snapshot and shows the status `stale` or `failed` |
-| Map markers | `json.tarkov.dev/{regular\|pve\|pvp-season}/{maps,maps_en,tasks,tasks_en,traders,traders_en}` | A compatible last good snapshot never expires | Blackgrid uses the selected mode's last good snapshot. Without one, it uses the bundled regular-mode markers and labels them as such |
+| Catalog | `json.tarkov.dev/{regular\|pve\|pvp-season}/{items,traders,tasks,hideout,crafts,barters}`, plus optional `*_en` translations | 24 h from download. The source's own timestamps are shown but not used | Targrid keeps the last good snapshot and shows the status `stale` or `failed` |
+| Map markers | `json.tarkov.dev/{regular\|pve\|pvp-season}/{maps,maps_en,tasks,tasks_en,traders,traders_en}` | A compatible last good snapshot never expires | Targrid uses the selected mode's last good snapshot. Without one, it uses the bundled regular-mode markers and labels them as such |
 | Flea quote | Inside the catalog | 1 h | The decision falls back to Check |
 
-Every request is a GET with a 30 s deadline, and Blackgrid follows no redirects. The catalog refreshes once at launch and again on each mode switch. Blackgrid does not retry a failed refresh by itself. Use Refresh, or select the mode again.
+Every request is a GET with a 30 s deadline, and Targrid follows no redirects. The catalog refreshes once at launch and again on each mode switch. Targrid does not retry a failed refresh by itself. Use Refresh, or select the mode again.
 </details>
 
 <details>
@@ -284,11 +294,9 @@ Every request is a GET with a 30 s deadline, and Blackgrid follows no redirects.
 
 | Path | What it holds |
 |---|---|
-| `%LOCALAPPDATA%\Blackgrid\blackgrid.sqlite` | Settings, pins, one history row per item and mode, catalog snapshots, the import ledger and map data snapshots per mode |
+| `%LOCALAPPDATA%\Targrid\targrid.sqlite` | Settings, pins, one history row per item and mode, catalog snapshots, the import ledger and map data snapshots per mode |
 
-Earlier versions saved a Tracker token in `%LOCALAPPDATA%\Blackgrid\credentials\<mode>.dpapi`. Blackgrid deletes those files, and the folder if it is then empty, on each launch.
-
-History stores only the item ID, mode, source, UTC time and revision. Blackgrid has no telemetry, account or backend.
+History stores only the item ID, mode, source, UTC time and revision. Targrid has no telemetry, account or backend.
 </details>
 
 <details>
@@ -305,7 +313,7 @@ History stores only the item ID, mode, source, UTC time and revision. Blackgrid 
 | `+`, `=` or numpad `+` / `-` or numpad `-` | Zoom in / zoom out |
 | C | Centres the view on your last known position |
 | Auto (where available) | Follows the floor from the latest sampled position; select again after a manual override to resume |
-| Floor button | Changes the visible floors and turns Auto off for this map for the current Blackgrid session |
+| Floor button | Changes the visible floors and turns Auto off for this map for the current Targrid session |
 | N | Adds a pin at the centre of the view |
 | Right-click outside the bubble | Adds a pin at the cursor |
 | Enter | Lets you browse the visible markers and pins |
@@ -318,13 +326,13 @@ The supported maps, as the app labels them, are Factory, Customs, Woods, Shoreli
 <details>
 <summary><b>Session inputs</b></summary>
 
-| Input | Limits | What Blackgrid reads |
+| Input | Limits | What Targrid reads |
 |---|---|---|
 | Game log | Checked every 250 ms. Lines up to 64 KiB | `scene preset path:` for the map and `Session mode:` for the mode, in the newest `log_*` folder |
 | Screenshot folder | Checked every 1 s. A file must stay unchanged for 80 ms. Files up to 64 MiB | Position (XYZ) and heading (quaternion) from the file name |
 | Saved panel OCR | Up to 64 MiB, at most 8192 px per side and 24 × 1024² pixels in total. One request at a time | Extract and transit names. If the worker is busy, it returns `unavailable` |
 
-When Blackgrid has data but no confirmed raid or map, it marks the data as assumed. When data is missing or unreadable, Blackgrid says so instead of showing an empty panel. To test one image offline, run `mise exec -- dart run tool/ocr/read_saved_panel.dart <image>`.
+When Targrid has data but no confirmed raid or map, it marks the data as assumed. When data is missing or unreadable, Targrid says so instead of showing an empty panel. To test one image offline, run `mise exec -- dart run tool/ocr/read_saved_panel.dart <image>`.
 </details>
 
 <details>
@@ -409,7 +417,7 @@ Some `<use>` elements point to symbols that the map's publisher deleted, such as
 <details>
 <summary><b>Vision self-check</b></summary>
 
-`blackgrid.exe --vision-self-check <report.json>` checks and loads the bundled vision runtime, runs a template match and OCR on the bundled sample, and writes a JSON report. It opens no window and no database. The folder for the report must already exist.
+`targrid.exe --vision-self-check <report.json>` checks and loads the bundled vision runtime, runs a template match and OCR on the bundled sample, and writes a JSON report. It opens no window and no database. The folder for the report must already exist.
 
 | Exit code | Meaning |
 |---|---|
@@ -418,7 +426,7 @@ Some `<use>` elements point to symbols that the map's publisher deleted, such as
 | 2 | Wrong command-line usage |
 | 3 | A step did not finish within 60 s |
 
-`blackgrid.exe` is a GUI app, so the shell does not wait for it by default. Use `start /wait` in cmd or `Start-Process -Wait -PassThru` in PowerShell. To check a built bundle offline, run `mise run bundle:check -- build/windows/x64/runner/Release`.
+`targrid.exe` is a GUI app, so the shell does not wait for it by default. Use `start /wait` in cmd or `Start-Process -Wait -PassThru` in PowerShell. To check a built bundle offline, run `mise run bundle:check -- build/windows/x64/runner/Release`.
 
 The FIR check template is reproducible offline from the private owner-supplied
 source `.qualification/found-in-raid/afak_fir_yes_no_medal_3440x1440.jpg`.
@@ -437,7 +445,7 @@ the manifest, artwork notices, and metadata.
 
 | Rule | Detail |
 |---|---|
-| Inputs | The settings and history JSON paths you type. Blackgrid does not scan folders |
+| Inputs | The settings and history JSON paths you type. Targrid does not scan folders |
 | Supported revisions | Settings 0 to 3, scanner preferences 0 to 1, history 0 to 1 |
 | Pins | Known map IDs and frame revisions. Labs revision 0 pins are converted to revision 1 |
 | Never imported | Tracker keys and the old Tracker switch, progress, computed advice, found-in-raid status, prices, and old overlay and capture settings |
@@ -467,13 +475,13 @@ Schema history:
 - Version 9 adds active local wipes and their log-folder reading positions; previous cycles and history are retained.
 - Version 10 adds durable screenshot cleanup claims keyed by the original raid start's log record. Existing data is retained.
 
-`LiveMapCacheStore` keeps the last good map data for each game mode. That is the six exact json.tarkov.dev response bodies, their ETag and Last-Modified values, and the time of the last check. It replaces all of them together in one transaction. Each time the markers are used, Blackgrid builds them from these bodies with the current normalizer and prepared pack, so a new app version never reads outdated derived data. If a stored body no longer normalizes, Blackgrid ignores it and shows the bundled markers instead. Stored data does not expire.
+`LiveMapCacheStore` keeps the last good map data for each game mode. That is the six exact json.tarkov.dev response bodies, their ETag and Last-Modified values, and the time of the last check. It replaces all of them together in one transaction. Each time the markers are used, Targrid builds them from these bodies with the current normalizer and prepared pack, so a new app version never reads outdated derived data. If a stored body no longer normalizes, Targrid ignores it and shows the bundled markers instead. Stored data does not expire.
 
 `LiveMapFetcher` downloads six JSON sources from the `regular`, `pve` or `pvp-season` route of the selected mode: `maps`, `maps_en`, `tasks`, `tasks_en`, `traders` and `traders_en`. It sends a conditional request with the ETag if it has one, otherwise with Last-Modified, and otherwise a plain GET. On a 200 response it replaces the body and both validators. On a 304 it keeps the cached body and keeps or updates its validators. A failure saves no partial bodies or validators.
 
 Each request may take 30 seconds and return 16 MiB after decoding. A whole refresh may take 120 seconds and 64 MiB across all six bodies, cached 304 bodies included. Redirects and automatic retries are not allowed, and closing the app cancels the request in progress.
 
-`LiveMapDataController` normalizes the bodies and parses the markers in one background isolate. Markers that point to the same task, objective or location share one read-only copy of its data. The full details and the quest, objective and item IDs stay available without extra requests. Each mode runs at most one refresh at a time. If the mode changes before a refresh finishes, Blackgrid stores the result for the old mode but does not show it. Extract matching on saved panels uses the same marker data as the visible map. The prepared offline map output does not change.
+`LiveMapDataController` normalizes the bodies and parses the markers in one background isolate. Markers that point to the same task, objective or location share one read-only copy of its data. The full details and the quest, objective and item IDs stay available without extra requests. Each mode runs at most one refresh at a time. If the mode changes before a refresh finishes, Targrid stores the result for the old mode but does not show it. Extract matching on saved panels uses the same marker data as the visible map. The prepared offline map output does not change.
 </details>
 
 <details>
@@ -500,9 +508,9 @@ Pass `--trailer "<line>"` to add commit trailers. The commit and the tag use the
 
 `release:tag` refuses if another pull request merged between `prepare` and the release merge. In that case, delete `release/v<version>` locally and on `origin`, then prepare again.
 
-#### Retrying or backfilling a release
+#### Retrying a Targrid release
 
-Start a manual run of [`release.yml`](.github/workflows/release.yml) from `main` (Actions, Release, Run workflow) and enter a tag that has no release yet. The workflow refuses a manual run from another branch. It also refuses tags from before release publishing existed, such as `v0.4.0` and `v0.5.0`, so those cannot be backfilled.
+Start a manual run of [`release.yml`](.github/workflows/release.yml) from `main` (Actions, Release, Run workflow) and enter a Targrid tag that has no release yet. Manual runs refuse pre-rename tags. Published Blackgrid releases stay as they are. Do not recreate old tags: pushing a tag runs the workflow in the tagged commit.
 
 A failed publish can leave a draft release. Both the preflight and the publish job refuse a tag that already has any release, drafts included. Delete the draft on the Releases page first, then start the manual run.
 
@@ -538,7 +546,7 @@ mise run release:prepare -- 0.7.0 --summary-file ../release-summary.txt
 
 The tests are in [`test/`](test/).
 
-AI agents must not launch or drive Blackgrid while Escape from Tarkov is running. Any check that needs the game is done by the user. See [AGENTS.md](AGENTS.md).
+AI agents must not launch or drive Targrid while Escape from Tarkov is running. Any check that needs the game is done by the user. See [AGENTS.md](AGENTS.md).
 
 ## Continuous integration
 
@@ -548,28 +556,30 @@ The gates run on a GitHub-hosted `windows-2025` runner ([installed software](htt
 
 1. `mise run analyze`
 2. `mise run test`
-3. `mise run build:release`, from a checkout with full history, including the offline bundle check
-4. `mise run ci:qualification`, the qualification tests against that bundle
+3. `mise run maps:check`, which reproduces the bundled map pack byte for byte
+4. `mise run build:release`, from a checkout with full history, including the offline bundle check
+5. `mise run ci:qualification`, the qualification tests against that bundle
+6. `mise run package:release`, which packages the ZIP and installer
+7. The hosted Windows installer probe, which checks refused destinations, reinstall and uninstall against synthetic profiles
 
 A hosted runner cannot run every qualification test. The committed list [`tool/ci/qualification_skips.yaml`](tool/ci/qualification_skips.yaml) allows two kinds of skip, and any other skip fails the run.
 
 - **Private input** (`private_input`). Three tests need inputs that are not committed: the inspection corpus, the targeted-region replay and the supplied panel image.
-- **Host platform** (`host_platform`). The runner lacks a host setting the test needs, and a test that does run on CI covers the same behaviour (`covered_by`). There is one such entry, the in-process vision runtime test with a Cyrillic path. It needs a UTF-8 system code page, and the runner uses code page 1252. The `blackgrid.exe` self-check under a Cyrillic path covers it.
+- **Host platform** (`host_platform`). The runner lacks a host setting the test needs, and a test that does run on CI covers the same behaviour (`covered_by`). There is one such entry, the in-process vision runtime test with a Cyrillic path. It needs a UTF-8 system code page, and the runner uses code page 1252. The `targrid.exe` self-check under a Cyrillic path covers it.
 
 `mise run ci:qualification` is for CI. Locally it fails on purpose unless you confirm that no game is running, so developers use `mise run test:qualification`. Requiring the check before merge is a branch protection setting that the repository owner controls on GitHub.
 
 ## Uninstall
 
-1. Delete the Release folder.
-2. Delete `%LOCALAPPDATA%\Blackgrid\` to remove settings, pins, history, the catalog cache and saved tokens.
+Uninstall Targrid through Windows **Settings → Apps → Installed apps**. If you used the ZIP or built from source, delete its extracted or built program folder instead. These steps keep your Targrid settings, pins, history and progress. To remove those too, delete `%LOCALAPPDATA%\Targrid\` separately.
 
 ## Data sources and credits
 
-Blackgrid is a fan-made companion tool. It is not affiliated with, endorsed by or sponsored by Battlestate Games. It is for personal, non-commercial use.
+Targrid is a fan-made companion tool. It is not affiliated with, endorsed by or sponsored by Battlestate Games. It is for personal, non-commercial use.
 
 ### tarkov.dev
 
-Blackgrid depends on the [tarkov.dev](https://tarkov.dev) project and its community data.
+Targrid depends on the [tarkov.dev](https://tarkov.dev) project and its community data.
 
 | Used from tarkov.dev | Purpose |
 |---|---|
@@ -581,11 +591,11 @@ Blackgrid depends on the [tarkov.dev](https://tarkov.dev) project and its commun
 
 Thank you to the tarkov.dev team and contributors for maintaining the maps and the open game data.
 
-The map marker icons, for extracts, quests, spawns, bosses, hazards and the rest, are Blackgrid's own and were drawn for this project ([ADR-0023](docs/adr/0023-project-authored-map-marker-icons.md)).
+The map marker icons, for extracts, quests, spawns, bosses, hazards and the rest, are Targrid's own and were drawn for this project ([ADR-0023](docs/adr/0023-project-authored-map-marker-icons.md)).
 
 ### TarkovTracker
 
-Earlier versions read optional quest and hideout progress from the [TarkovTracker](https://tarkovtracker.org) API ([tarkovtracker-org](https://github.com/tarkovtracker-org)). Blackgrid no longer calls that API or stores its tokens. Thank you to its maintainers.
+Earlier versions read optional quest and hideout progress from the [TarkovTracker](https://tarkovtracker.org) API ([tarkovtracker-org](https://github.com/tarkovtracker-org)). Targrid no longer calls that API or stores its tokens. Thank you to its maintainers.
 
 ### Escape from Tarkov
 
@@ -593,8 +603,8 @@ Escape from Tarkov is a trademark of Battlestate Games Limited. Game names, item
 
 ### Other
 
-- Blackgrid was inspired by [TarkovTracker](https://github.com/sayser/TarkovTracker), a C# desktop companion. Blackgrid is a separate Dart/Flutter implementation and contains no code from it.
+- Targrid was inspired by [TarkovTracker](https://github.com/sayser/TarkovTracker), a C# desktop companion. Targrid is a separate Dart/Flutter implementation and contains no code from it.
 - Map artwork and metadata come from the tarkov-dev SVG maps project, Tarkov.dev and TarkovBOT.eu. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and each pack's evidence files record their terms.
 - Item vision uses OpenCV, Tesseract, Leptonica and tessdata, pinned in [`third_party.lock.json`](windows/vision/third_party.lock.json).
 - Project direction is in [STRATEGY.md](STRATEGY.md), the [architecture](openspec/architecture.md) and the [decisions](docs/adr/README.md).
-- Blackgrid's source code is released under the [MIT License](LICENSE). Bundled third-party code, models and map artwork keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The map artwork is not MIT. Most of it is CC BY-NC-SA 4.0, which forbids commercial use and requires that changed versions be shared under the same terms.
+- Targrid's source code is released under the [MIT License](LICENSE). Bundled third-party code, models and map artwork keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The map artwork is not MIT. Most of it is CC BY-NC-SA 4.0, which forbids commercial use and requires that changed versions be shared under the same terms.

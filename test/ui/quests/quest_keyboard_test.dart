@@ -1,6 +1,6 @@
-import 'package:blackgrid/ui/quests/quest_navigation.dart';
-import 'package:blackgrid/ui/quests/quest_tree_layout.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/ui/quests/quest_navigation.dart';
+import 'package:targrid/ui/quests/quest_tree_layout.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

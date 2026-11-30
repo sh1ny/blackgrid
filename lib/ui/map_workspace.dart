@@ -30,9 +30,9 @@ import 'ember/theme_access.dart';
 /// How the player's position reaches the map, as the map help explains it.
 const _positionHelp =
     "Your position and facing come from screenshots you take during a raid "
-    "with the game's own screenshot key. Blackgrid reads them from the "
+    "with the game's own screenshot key. Targrid reads them from the "
     'Screenshot folder set in Settings. Without such a screenshot the map '
-    'shows no position. Blackgrid never captures the screen for this.';
+    'shows no position. Targrid never captures the screen for this.';
 
 /// The map controls listed in the map help, as (control, action) pairs.
 const _controlHelp = [

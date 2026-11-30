@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:blackgrid/data/game_log/session_folder_read.dart';
-import 'package:blackgrid/data/session_log_reader.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
+import 'package:targrid/data/game_log/session_folder_read.dart';
+import 'package:targrid/data/session_log_reader.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:test/test.dart';
 
 const _folder = 'log_2026.10.31_21-21-11_1.3.0.0.48484';

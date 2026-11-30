@@ -251,7 +251,7 @@ class StoredSettings {
   final bool unreadable;
 }
 
-/// Thrown when the database on disk was written by a newer Blackgrid version.
+/// Thrown when the database on disk was written by a newer Targrid version.
 ///
 /// The file is left untouched: no migration, downgrade, reset or deletion runs.
 class NewerDatabaseException implements Exception {

@@ -3,16 +3,16 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:blackgrid/data/raid_panel_ocr.dart';
-import 'package:blackgrid/domain/map_session.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
-import 'package:blackgrid/domain/raid_panel_text_parser.dart';
-import 'package:blackgrid/ui/labels.dart';
-import 'package:blackgrid/ui/map_diagnostics.dart';
-import 'package:blackgrid/ui/ember/ember_toggle_switch.dart';
-import 'package:blackgrid/ui/app.dart';
-import 'package:blackgrid/ui/settings/settings_page.dart';
-import 'package:blackgrid/ui/settings/settings_row.dart';
+import 'package:targrid/data/raid_panel_ocr.dart';
+import 'package:targrid/domain/map_session.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
+import 'package:targrid/domain/raid_panel_text_parser.dart';
+import 'package:targrid/ui/labels.dart';
+import 'package:targrid/ui/map_diagnostics.dart';
+import 'package:targrid/ui/ember/ember_toggle_switch.dart';
+import 'package:targrid/ui/app.dart';
+import 'package:targrid/ui/settings/settings_page.dart';
+import 'package:targrid/ui/settings/settings_row.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

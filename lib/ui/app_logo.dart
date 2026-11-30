@@ -6,7 +6,7 @@ import 'package:vector_graphics/vector_graphics.dart';
 /// The bundled compiled vector of the application icon.
 const appLogoAsset = 'assets/app_icon/app_icon.vec';
 
-/// Draws the Blackgrid application icon at a fixed square [size].
+/// Draws the Targrid application icon at a fixed square [size].
 ///
 /// The logo is decorative: it adds no semantics node. While the asset loads,
 /// and if it fails to load, it shows an empty box of the same size so the

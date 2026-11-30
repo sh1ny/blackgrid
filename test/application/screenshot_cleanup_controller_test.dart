@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/recycle_port.dart';
-import 'package:blackgrid/application/screenshot_cleanup_controller.dart';
-import 'package:blackgrid/application/settings_controller.dart';
-import 'package:blackgrid/data/screenshot_folder_lister.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
-import 'package:blackgrid/domain/screenshot_cleanup.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/application/recycle_port.dart';
+import 'package:targrid/application/screenshot_cleanup_controller.dart';
+import 'package:targrid/application/settings_controller.dart';
+import 'package:targrid/data/screenshot_folder_lister.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
+import 'package:targrid/domain/screenshot_cleanup.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:fake_async/fake_async.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';

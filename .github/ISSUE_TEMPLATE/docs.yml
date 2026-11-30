@@ -1,5 +1,5 @@
 name: Docs problem
-description: A page in Blackgrid's docs is wrong, unclear or missing.
+description: A page in Targrid's docs is wrong, unclear or missing.
 labels: [documentation]
 body:
   - type: markdown

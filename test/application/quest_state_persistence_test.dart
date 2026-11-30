@@ -1,9 +1,9 @@
 import 'dart:io';
 
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/local_progress.dart';
-import 'package:blackgrid/domain/local_progress_store.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/local_progress.dart';
+import 'package:targrid/domain/local_progress_store.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 

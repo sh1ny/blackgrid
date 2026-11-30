@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/data/catalog_client.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/catalog.dart';
+import 'package:targrid/data/catalog_client.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/catalog.dart';
 import 'package:drift/native.dart';
 import 'package:http/http.dart' as http;
 

@@ -1,8 +1,8 @@
-import 'package:blackgrid_progress/blackgrid_progress.dart';
-import 'package:blackgrid/domain/alert_rules.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/local_progress.dart';
-import 'package:blackgrid/domain/progress_facts.dart';
+import 'package:targrid_progress/targrid_progress.dart';
+import 'package:targrid/domain/alert_rules.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/local_progress.dart';
+import 'package:targrid/domain/progress_facts.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _now = DateTime.utc(2026, 11, 21, 12);

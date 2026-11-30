@@ -135,7 +135,7 @@ void main() {
         ),
         [contains('imports support/spawner.dart')],
       );
-      detects(guardTest, "import 'package:blackgrid/x.dart';\n$confirmed");
+      detects(guardTest, "import 'package:targrid/x.dart';\n$confirmed");
       detects(guardTest, 'import "dart:isolate";\n$confirmed');
     });
 

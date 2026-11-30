@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:ffi';
 
-import 'package:blackgrid/data/capture/capture_failure.dart';
-import 'package:blackgrid/data/capture/capture_native.dart';
-import 'package:blackgrid/data/capture/capture_service.dart';
-import 'package:blackgrid/data/capture/capture_snapshot.dart';
+import 'package:targrid/data/capture/capture_failure.dart';
+import 'package:targrid/data/capture/capture_native.dart';
+import 'package:targrid/data/capture/capture_service.dart';
+import 'package:targrid/data/capture/capture_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/fake_capture_platform.dart';

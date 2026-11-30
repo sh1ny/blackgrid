@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/maps/prepared_map_loader.dart';
+import 'package:targrid/maps/prepared_map_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/maps/pack.dart' show validateCandidate;

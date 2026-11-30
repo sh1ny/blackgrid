@@ -1,7 +1,7 @@
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/data/scan_frame_recorder.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/ui/app.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/data/scan_frame_recorder.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/ui/app.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

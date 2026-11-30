@@ -1,4 +1,4 @@
-import 'package:blackgrid/application/launch_mode.dart';
+import 'package:targrid/application/launch_mode.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

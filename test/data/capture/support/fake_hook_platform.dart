@@ -1,7 +1,7 @@
 import 'dart:ffi';
 
-import 'package:blackgrid/data/capture/capture_failure.dart';
-import 'package:blackgrid/data/capture/capture_native.dart';
+import 'package:targrid/data/capture/capture_failure.dart';
+import 'package:targrid/data/capture/capture_native.dart';
 
 /// A [CapturePlatform] that only models the trigger hook, including the
 /// native guard that stays held after a stop timeout. Everything else throws.

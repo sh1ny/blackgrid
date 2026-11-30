@@ -3,8 +3,8 @@ library;
 
 import 'dart:isolate';
 
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/title_matching.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/title_matching.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _itemCount = 10000;

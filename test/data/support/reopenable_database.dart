@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:blackgrid/data/database.dart';
+import 'package:targrid/data/database.dart';
 import 'package:drift/native.dart';
 
 /// A [BlackgridDatabase] on a temporary file that tests can close and reopen.

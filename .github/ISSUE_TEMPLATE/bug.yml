@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Blackgrid doesn't work the way it should.
+description: Something in Targrid doesn't work the way it should.
 labels: [bug]
 body:
   - type: markdown
@@ -34,7 +34,7 @@ body:
       label: Version and environment
       description: Whatever you know of these. Leave out what you don't.
       placeholder: |
-        Blackgrid version:
+        Targrid version:
         Windows version:
         Screen resolution and Windows scaling (for map or scanner problems):
         Game language, if it's about item names or scanning:

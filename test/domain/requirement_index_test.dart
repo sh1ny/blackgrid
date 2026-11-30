@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blackgrid/domain/catalog.dart';
+import 'package:targrid/domain/catalog.dart';
 
 import '../fixtures/m1/catalog/fixture.dart';
 

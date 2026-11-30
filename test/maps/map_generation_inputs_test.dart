@@ -6,7 +6,7 @@ import 'package:test/test.dart';
 
 import '../../tool/maps/pack.dart';
 
-import 'package:blackgrid/maps/live_map_normalizer.dart' show canonicalJson;
+import 'package:targrid/maps/live_map_normalizer.dart' show canonicalJson;
 
 String _hash(List<int> bytes) => sha256.convert(bytes).toString();
 

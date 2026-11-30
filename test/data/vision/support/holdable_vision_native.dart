@@ -3,10 +3,10 @@ import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/vision/vision_image.dart';
-import 'package:blackgrid/data/vision/vision_native.dart';
-import 'package:blackgrid/data/vision/vision_primitives.dart';
-import 'package:blackgrid/data/vision/vision_runtime.dart'
+import 'package:targrid/data/vision/vision_image.dart';
+import 'package:targrid/data/vision/vision_native.dart';
+import 'package:targrid/data/vision/vision_primitives.dart';
+import 'package:targrid/data/vision/vision_runtime.dart'
     show visionCoreFiles, visionExpectedAbi;
 import 'package:crypto/crypto.dart';
 import 'package:ffi/ffi.dart';

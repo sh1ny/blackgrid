@@ -1,6 +1,6 @@
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/ui/evidence_panels.dart';
-import 'package:blackgrid/ui/scanner_sections.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/ui/evidence_panels.dart';
+import 'package:targrid/ui/scanner_sections.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

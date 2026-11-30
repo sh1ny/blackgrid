@@ -637,7 +637,7 @@ class TaskLogProgressController extends ChangeNotifier
   Future<ProgressWipe> _createWipe(GameMode mode, DateTime start) async {
     if (!_wipesLoaded || _deviceId == null) {
       throw _OperationFailure(
-        'Local progress could not be loaded; restart Blackgrid before recording.',
+        'Local progress could not be loaded; restart Targrid before recording.',
       );
     }
     final cycle = _value(await _store.createProgressCycle(mode));
@@ -814,7 +814,7 @@ class TaskLogProgressController extends ChangeNotifier
       }
       if (!_wipesLoaded || _deviceId == null) {
         throw _OperationFailure(
-          'Local progress could not be loaded; restart Blackgrid before reading logs.',
+          'Local progress could not be loaded; restart Targrid before reading logs.',
         );
       }
       if (run.kind == TaskLogRunKind.catchUp) {

@@ -3,14 +3,16 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:test/test.dart';
 import 'package:xml/xml.dart';
 
-import 'package:blackgrid/domain/settings.dart' show supportedMaps;
+import 'package:targrid/domain/settings.dart' show supportedMaps;
 
 import '../../tool/maps/pack.dart';
 
-import 'package:blackgrid/maps/live_map_normalizer.dart'
+import 'package:targrid/maps/live_map_normalizer.dart'
     show canonicalJson, prepareMarkers;
 
 import '../../tool/maps/svg.dart';
@@ -85,6 +87,33 @@ void main() {
   });
   tearDown(() async {
     await temporary.delete(recursive: true);
+  });
+
+  test('acquisition sends the Targrid User-Agent on its source GET', () async {
+    final requests = <http.Request>[];
+    final client = MockClient((request) async {
+      requests.add(request);
+      return http.Response('', 403);
+    });
+    final root = Directory('${temporary.path}/raw');
+    await expectLater(
+      http.runWithClient(() => acquireInputs(root), () => client),
+      throwsA(
+        isA<HttpException>().having(
+          (error) => error.message,
+          'message',
+          'Required source returned HTTP 403',
+        ),
+      ),
+    );
+    final request = requests.single;
+    expect(request.method, 'GET');
+    expect(request.url.toString(), primarySourceUrls['metadata/maps.json']);
+    expect(
+      request.headers['User-Agent'],
+      'Targrid/1 independent offline map preparation',
+    );
+    expect(request.headers['Accept'], '*/*');
   });
 
   test(

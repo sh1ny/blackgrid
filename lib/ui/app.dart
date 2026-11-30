@@ -39,7 +39,7 @@ class BlackgridApp extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: services.settings,
     builder: (context, _) => MaterialApp(
-      title: 'Blackgrid',
+      title: 'Targrid',
       debugShowCheckedModeBanner: false,
       theme: _lightTheme,
       darkTheme: _darkTheme,
@@ -95,7 +95,7 @@ class _BlackgridBootstrapState extends State<BlackgridBootstrap> {
         return BlackgridApp(services: services);
       }
       return MaterialApp(
-        title: 'Blackgrid',
+        title: 'Targrid',
         debugShowCheckedModeBanner: false,
         theme: _lightTheme,
         darkTheme: _darkTheme,
@@ -128,7 +128,7 @@ class _BlackgridBootstrapState extends State<BlackgridBootstrap> {
                           else ...[
                             Text(
                               isNewerDatabaseError(snapshot.error)
-                                  ? 'Your data was saved by a newer version of Blackgrid. Install that version or a later one to open it. Your data has not been changed.'
+                                  ? 'Your data was saved by a newer version of Targrid. Install that version or a later one to open it. Your data has not been changed.'
                                   : 'Local storage or current-user protection could not be opened. Existing data is not reset, downgraded or deleted.',
                               textAlign: TextAlign.center,
                               style: EmberType.body.copyWith(color: ember.ink),

@@ -1,13 +1,13 @@
-import 'package:blackgrid/application/local_progress_access.dart';
-import 'package:blackgrid/application/manual_progress_controller.dart';
-import 'package:blackgrid/application/raid_timers_controller.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/local_progress.dart';
-import 'package:blackgrid/domain/local_progress_store.dart';
-import 'package:blackgrid/domain/progress_wipe_store.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
-import 'package:blackgrid/ui/map_quests_section.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/application/local_progress_access.dart';
+import 'package:targrid/application/manual_progress_controller.dart';
+import 'package:targrid/application/raid_timers_controller.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/local_progress.dart';
+import 'package:targrid/domain/local_progress_store.dart';
+import 'package:targrid/domain/progress_wipe_store.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
+import 'package:targrid/ui/map_quests_section.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

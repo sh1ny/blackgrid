@@ -1,9 +1,9 @@
 // Width checks that need the app's real fonts (see loadRealFonts). Every test
 // in this file runs with Geist and Literata loaded.
-import 'package:blackgrid/domain/inspection_context.dart';
-import 'package:blackgrid/domain/verdict_reason.dart';
-import 'package:blackgrid/ui/answer_strip.dart';
-import 'package:blackgrid/ui/app.dart';
+import 'package:targrid/domain/inspection_context.dart';
+import 'package:targrid/domain/verdict_reason.dart';
+import 'package:targrid/ui/answer_strip.dart';
+import 'package:targrid/ui/app.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
 
 /// Builds events with increasing record offsets in one session folder.
 final class _Log {

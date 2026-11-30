@@ -33,11 +33,11 @@ Frame recording SHALL be off at every launch and SHALL NOT be persisted. It SHAL
 - **THEN** a new session starts with 0 written and 0 dropped
 
 ### Requirement: Each recording session gets its own folder
-Each switch-on SHALL start a new session folder under `%LOCALAPPDATA%\Blackgrid\scan-frames\`, named by its local start time (`yyyyMMdd-HHmmss`), with a `-2`, `-3`, … suffix when that name exists.
+Each switch-on SHALL start a new session folder under `%LOCALAPPDATA%\Targrid\scan-frames\`, named by its local start time (`yyyyMMdd-HHmmss`), with a `-2`, `-3`, … suffix when that name exists.
 
 #### Scenario: Switching recording on
 - **WHEN** live scan is `ready` and the user turns recording on at 2026-10-10 14:03:07
-- **THEN** recording is on and the folder `scan-frames\20261010-140307\` exists
+- **THEN** recording is on and `%LOCALAPPDATA%\Targrid\scan-frames\20261010-140307\` exists
 
 #### Scenario: Folder name already used
 - **WHEN** recording is switched on twice within the same second

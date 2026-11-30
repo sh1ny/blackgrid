@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
-import 'package:blackgrid/maps/prepared_map_loader.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/maps/prepared_map.dart';
+import 'package:targrid/maps/prepared_map_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../tool/maps/calibration.dart' show interactiveMetadata;

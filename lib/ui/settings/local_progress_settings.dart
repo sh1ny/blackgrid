@@ -122,7 +122,7 @@ class _LocalProgressSettingsState extends State<LocalProgressSettings> {
           Padding(
             padding: const EdgeInsets.only(top: EmberSpace.md),
             child: Text(
-              'Closing Blackgrid stops replay. To finish, replay again from the same date.',
+              'Closing Targrid stops replay. To finish, replay again from the same date.',
               style: note,
             ),
           ),

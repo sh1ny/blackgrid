@@ -1,5 +1,5 @@
-import 'package:blackgrid/application/scan_coordinator.dart';
-import 'package:blackgrid/data/capture/capture_service.dart';
+import 'package:targrid/application/scan_coordinator.dart';
+import 'package:targrid/data/capture/capture_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../data/capture/support/holdable_capture_platform.dart';
