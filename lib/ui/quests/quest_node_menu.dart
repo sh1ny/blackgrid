@@ -2,7 +2,6 @@ import 'package:blackgrid_progress/blackgrid_progress.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../application/local_progress_access.dart';
-import '../../application/manual_progress_controller.dart';
 import '../../application/quest_tree_controller.dart';
 import '../../domain/local_progress.dart';
 import '../ember/ember_tokens.dart';
