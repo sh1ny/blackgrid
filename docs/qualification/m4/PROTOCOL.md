@@ -40,7 +40,7 @@ Use the same setup for the Blackgrid session (step 2) and the reference baseline
 
 ## 2. Live session, recording off
 
-1. Build and start Blackgrid from the commit named in `app_build`. Close the reference companion.
+1. The owner builds and starts Targrid from the commit named in `app_build`. Close the previous Blackgrid app and the reference companion.
 2. Note the UTC time just before the first scan. This is the report's `--since`.
 3. In Scanner, switch live scan on. Leave **Record scan frames off** for the whole session. A scan touched by recording is excluded from the figures (its line has `"recording":true`), so a session with recording on gives no verdict.
 4. Scan at least **40 items with the mouse** (release over the item to inspect) and at least **20 with the hotkey** (F9 unless rebound). Mix item kinds and screen positions. Include at least one **Weapon case**, and if possible both variants (flea-listable and no-flea).
@@ -53,10 +53,10 @@ The live hotkey and Map checks are recorded in `EVIDENCE.md` from what you saw.
 
 ## 3. Run the latency report
 
-The timing log is in `%LOCALAPPDATA%\Blackgrid\logs\`: `scan-timings.jsonl` and, after a rotation, `scan-timings.1.jsonl`. Pass the rotated file only when it exists: the report stops if a named file is missing. The commands below do that. The report works offline on the files and never touches the app or the game.
+The timing log is in `%LOCALAPPDATA%\Targrid\logs\`: `scan-timings.jsonl` and, after a rotation, `scan-timings.1.jsonl`. Pass the rotated file only when it exists: the report stops if a named file is missing. The commands below do that. The report works offline on the files and never touches the app or the game.
 
 ```powershell
-$logs = "$env:LOCALAPPDATA\Blackgrid\logs"
+$logs = "$env:LOCALAPPDATA\Targrid\logs"
 $files = @("$logs\scan-timings.jsonl") + @(Get-Item "$logs\scan-timings.1.jsonl" -ErrorAction SilentlyContinue | ForEach-Object FullName)
 mise run qualification:scan-latency -- --since 2026-10-21T18:00:00Z --out docs\qualification\m4\latency-report.json @files
 ```
