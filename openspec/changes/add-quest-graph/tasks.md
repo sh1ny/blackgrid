@@ -12,19 +12,19 @@ Test paths are relative to `packages/blackgrid_progress/`.
 | R4 · Stored catalogs retain item rewards compatibly | Item grants survive a round trip | `test/quest_item_rewards_test.dart` | restores known and unknown quantities through shared objective rebuild | green |
 | R5 · Stored catalogs retain item rewards compatibly | Older catalog remains usable | `test/quest_item_rewards_test.dart` | restores older tasks with rewards unknown and other facts intact | green |
 | R6 · Stored catalogs retain item rewards compatibly | Malformed stored reward field | `test/quest_item_rewards_test.dart` | rejects wrong-typed stored reward lists | green |
-| G1 · Trader views preserve prerequisite edges | Every edge in every frozen mode | `test/quest_graph_test.dart` | trader views preserve every source quest and prerequisite row | red |
-| G2 · Trader views preserve prerequisite edges | Cross-trader prerequisite | `test/quest_graph_test.dart` | keeps a cross-trader prerequisite in the dependent trader view | red |
-| G3 · Trader views preserve prerequisite edges | No quests for a trader | `test/quest_graph_test.dart` | returns an empty view for a trader without quests | red |
-| G4 · Trader views preserve prerequisite edges | Quest has no assigned trader | `test/quest_graph_test.dart` | keeps quests without a trader in the unassigned view | red |
-| G5 · Unlock paths list the full known chain | Full chain for every frozen target | `test/quest_graph_test.dart` | every frozen unlock path is complete and prerequisite first | red |
-| G6 · Unlock paths list the full known chain | Unknown requirements in the chain | `test/quest_graph_test.dart` | deduplicates a shared ancestor and reports its unknown prerequisites | red |
-| G7 · Unlock paths list the full known chain | Target requirements are unknown | `test/quest_graph_test.dart` | reports unknown prerequisites on the target itself | red |
-| G8 · Unlock paths list the full known chain | No prerequisites and unknown quest are distinct | `test/quest_graph_test.dart` | distinguishes a root path from an unknown target | red |
-| G9 · Direct unlock lookup retains statuses | Direct dependents across traders | `test/quest_graph_test.dart` | returns only direct unlocks with their accepted statuses | red |
-| G10 · Direct unlock lookup retains statuses | No dependents | `test/quest_graph_test.dart` | returns no direct unlocks for a leaf or unknown task | red |
-| G11 · Invalid graphs fail only in planning | Every frozen mode is acyclic | `test/quest_graph_test.dart` | all frozen source graphs are acyclic | red |
+| G1 · Trader views preserve prerequisite edges | Every edge in every frozen mode | `test/quest_graph_test.dart` | trader views preserve every source quest and prerequisite row | green |
+| G2 · Trader views preserve prerequisite edges | Cross-trader prerequisite | `test/quest_graph_test.dart` | keeps a cross-trader prerequisite in the dependent trader view | green |
+| G3 · Trader views preserve prerequisite edges | No quests for a trader | `test/quest_graph_test.dart` | returns an empty view for a trader without quests | green |
+| G4 · Trader views preserve prerequisite edges | Quest has no assigned trader | `test/quest_graph_test.dart` | keeps quests without a trader in the unassigned view | green |
+| G5 · Unlock paths list the full known chain | Full chain for every frozen target | `test/quest_graph_test.dart` | every frozen unlock path is complete and prerequisite first | green |
+| G6 · Unlock paths list the full known chain | Unknown requirements in the chain | `test/quest_graph_test.dart` | deduplicates a shared ancestor and reports its unknown prerequisites | green |
+| G7 · Unlock paths list the full known chain | Target requirements are unknown | `test/quest_graph_test.dart` | reports unknown prerequisites on the target itself | green |
+| G8 · Unlock paths list the full known chain | No prerequisites and unknown quest are distinct | `test/quest_graph_test.dart` | distinguishes a root path from an unknown target | green |
+| G9 · Direct unlock lookup retains statuses | Direct dependents across traders | `test/quest_graph_test.dart` | returns only direct unlocks with their accepted statuses | green |
+| G10 · Direct unlock lookup retains statuses | No dependents | `test/quest_graph_test.dart` | returns no direct unlocks for a leaf or unknown task | green |
+| G11 · Invalid graphs fail only in planning | Every frozen mode is acyclic | `test/quest_graph_test.dart` | all frozen source graphs are acyclic | green |
 | G12 · Invalid graphs fail only in planning | Cycle does not discard other catalog facts | `test/quest_rewards_and_flags_test.dart` | a graph cycle leaves reward and flag queries usable | red |
-| G13 · Invalid graphs fail only in planning | Invalid graph identities | `test/quest_graph_test.dart` | rejects duplicate and dangling quest IDs | red |
+| G13 · Invalid graphs fail only in planning | Invalid graph identities | `test/quest_graph_test.dart` | rejects duplicate and dangling quest IDs | green |
 | G14 · Item lookup finds all rewarding quests | Every item lookup matches the frozen source | `test/quest_rewards_and_flags_test.dart` | finds every rewarding quest for every source item by mode | red |
 | G15 · Item lookup finds all rewarding quests | Unknown phase or repeated item | `test/quest_rewards_and_flags_test.dart` | indexes usable phases and returns each rewarding quest once | red |
 | G16 · Unknown goal flags count as unchecked | Frozen counts match both flags | `test/quest_rewards_and_flags_test.dart` | both flag totals match the frozen source in each mode | red |
@@ -49,8 +49,8 @@ Test paths are relative to `packages/blackgrid_progress/`.
 
 ## 4. Build and query prerequisites
 
-- [ ] 4.1 Write G1–G11 and G13 in `test/quest_graph_test.dart`. Compare trader edge rows and statuses to the frozen wire. Independently check acyclicity and the exact ancestor set and ordering for every target. Add small cases for cross-trader references, unknowns and invalid identities. Run the file and record the missing behavior.
-- [ ] 4.2 Implement the read-only graph, trader views, unlock paths and direct unlock lookup. Verify G1–G11 and G13 pass; carry C1, C2 and C10 to the quest-planning delta. Test a cycle here as well as the independent query behavior in 5.1.
+- [x] 4.1 Write G1–G11 and G13 in `test/quest_graph_test.dart`. Compare trader edge rows and statuses to the frozen wire. Independently check acyclicity and the exact ancestor set and ordering for every target. Add small cases for cross-trader references, unknowns and invalid identities. Run the file and record the missing behavior.
+- [x] 4.2 Implement the read-only graph, trader views, unlock paths and direct unlock lookup. Verify G1–G11 and G13 pass; carry C1, C2 and C10 to the quest-planning delta. Test a cycle here as well as the independent query behavior in 5.1.
 
 ## 5. Index rewards and count flags
 
