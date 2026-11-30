@@ -6,11 +6,11 @@ Paths in this table are relative to `packages/targrid_progress/test/`.
 
 | Requirement | Scenario | Test file | Test name | State |
 |---|---|---|---|---|
-| Suggestions explain each unfinished quest | Reasons for a quest with direct unlocks | `quest_suggestions_test.dart` | reports cross-trader direct unlocks with statuses and independent flags | red |
-| Suggestions explain each unfinished quest | Missing flags and terminal tasks | `quest_suggestions_test.dart` | keeps locked and started quests in order, omits terminal tasks | red |
-| Finish-now suggestions do not infer missing progress | Confirmed availability | `quest_suggestions_test.dart` | reports known gate readiness for both startable and started quests | red |
-| Finish-now suggestions do not infer missing progress | Unknown requirement input | `quest_suggestions_test.dart` | does not call unchecked gates finishable | red |
-| Finish-now suggestions do not infer missing progress | A checked blocker does not hide unknown inputs | `quest_suggestions_test.dart` | retains both checked and unchecked reasons when blocked | red |
+| Suggestions explain each unfinished quest | Reasons for a quest with direct unlocks | `quest_suggestions_test.dart` | reports cross-trader direct unlocks with statuses and independent flags | green |
+| Suggestions explain each unfinished quest | Missing flags and terminal tasks | `quest_suggestions_test.dart` | keeps locked and started quests in order, omits terminal tasks | green |
+| Finish-now suggestions do not infer missing progress | Confirmed availability | `quest_suggestions_test.dart` | reports known gate readiness for both startable and started quests | green |
+| Finish-now suggestions do not infer missing progress | Unknown requirement input | `quest_suggestions_test.dart` | does not call unchecked gates finishable | green |
+| Finish-now suggestions do not infer missing progress | A checked blocker does not hide unknown inputs | `quest_suggestions_test.dart` | retains both checked and unchecked reasons when blocked | green |
 | A failing checked gate locks the task | Two gates fail | `task_rules_test.dart` | locked result lists every failing gate | green |
 | A failing checked gate locks the task | Failing gate beside an unchecked one | `task_rules_test.dart` | failing gate locks and unchecked gates are still listed | green |
 | Trader loyalty gate | Loyalty met | `task_rules_gates_test.dart` | loyalty at the required level passes | green |
@@ -44,9 +44,9 @@ Paths in this table are relative to `packages/targrid_progress/test/`.
 
 ## 3. Explain quest suggestions
 
-- [ ] 3.1 Write suggestion fixtures covering direct unlocks, both goal flags, unfinished quest order and gate readiness. Confirm they fail against the old package interface.
-- [ ] 3.2 Implement immutable suggestions on the existing graph using the shared availability and unlock lookup, without reading objective or inventory completion (C2). Run the suggestion and graph tests and turn the suggestion rows green.
-- [ ] 3.3 Verify the combined change with `mise run analyze`, `mise run test`, `openspec validate add-quest-suggestions --strict`, and `mise run release-notes -- --check openspec/changes/add-quest-suggestions/proposal.md`.
+- [x] 3.1 Write suggestion fixtures covering direct unlocks, both goal flags, unfinished quest order and gate readiness. Confirm they fail against the old package interface.
+- [x] 3.2 Implement immutable suggestions on the existing graph using the shared availability and unlock lookup, without reading objective or inventory completion (C2). Run the suggestion and graph tests and turn the suggestion rows green.
+- [x] 3.3 Verify the combined change with `mise run analyze`, `mise run test`, `openspec validate add-quest-suggestions --strict`, and `mise run release-notes -- --check openspec/changes/add-quest-suggestions/proposal.md`.
 
 ## Workflow follow-up
 

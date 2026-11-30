@@ -1,6 +1,11 @@
 import 'dart:collection';
 
+import 'edition_rules.dart';
+import 'edition_table.dart';
+import 'player_progress.dart';
 import 'progress_catalog.dart';
+import 'task_availability.dart';
+import 'task_rules.dart';
 
 /// A mode catalog's prerequisite graph, independent of player progress.
 final class QuestGraph {
@@ -62,14 +67,14 @@ final class QuestGraph {
     }
 
     unlocks.updateAll((_, edges) => UnmodifiableListView(edges));
-    return QuestGraph._(catalog.tasksById, {
+    return QuestGraph._(catalog, {
       for (final MapEntry(:key, :value) in traders.entries) key: value.freeze(),
     }, unlocks);
   }
 
-  QuestGraph._(this._tasks, this._traders, this._unlocks);
+  QuestGraph._(this._catalog, this._traders, this._unlocks);
 
-  final Map<String, CatalogTask> _tasks;
+  final ProgressCatalog _catalog;
   final Map<String?, TraderQuestGraph> _traders;
   final Map<String, List<QuestDependency>> _unlocks;
 
@@ -86,7 +91,8 @@ final class QuestGraph {
   /// target is excluded. The path reports unknown prerequisite lists but does
   /// not evaluate whether the player can take the quest now.
   QuestUnlockPath? unlockPath(String taskId) {
-    final target = _tasks[taskId];
+    final tasks = _catalog.tasksById;
+    final target = tasks[taskId];
     if (target == null) return null;
     final requirements = target.prerequisites;
     if (requirements == null) {
@@ -104,7 +110,7 @@ final class QuestGraph {
       final prerequisites = task.prerequisites;
       if (prerequisites != null && visit.next < prerequisites.length) {
         final parentId = prerequisites[visit.next++].taskId;
-        if (visited.add(parentId)) walk.add(_TaskVisit(_tasks[parentId]!));
+        if (visited.add(parentId)) walk.add(_TaskVisit(tasks[parentId]!));
         continue;
       }
       // A task is emitted after its own prerequisites, not on first discovery.
@@ -124,7 +130,98 @@ final class QuestGraph {
   /// not imply that a dependent is available now. An unknown quest has no edges.
   List<QuestDependency> directUnlocks(String taskId) =>
       _unlocks[taskId] ?? const [];
+
+  /// Explains unfinished quests in catalog order using current [progress].
+  ///
+  /// Includes locked and started quests, and omits finished and permanently
+  /// failed quests. Supply the [mode] and [progress] of the graph's catalog.
+  List<QuestSuggestion> suggest(
+    ProgressMode mode,
+    PlayerProgress progress, {
+    EditionTable table = editionTable,
+  }) {
+    final tasks = _catalog.tasksById;
+    return UnmodifiableListView([
+      for (final result in evaluateTasks(
+        _catalog,
+        mode,
+        progress,
+        table: table,
+      ))
+        if (result.status != AvailabilityStatus.done)
+          QuestSuggestion._(
+            tasks[result.taskId]!,
+            result,
+            directUnlocks(result.taskId),
+          ),
+    ]);
+  }
 }
+
+/// Whether the catalog says a quest is required for a progression goal.
+enum QuestGoalMembership {
+  /// The quest counts toward the goal.
+  required,
+
+  /// The quest does not count toward the goal.
+  notRequired,
+
+  /// The catalog does not say whether the quest counts toward the goal.
+  unchecked,
+}
+
+/// Whether the quest's availability gates allow it to be pursued now.
+enum QuestFinishNow {
+  /// The quest is started or its start gates are known to pass.
+  finishable,
+
+  /// A checked reason blocks taking the quest.
+  blocked,
+
+  /// The rules lack a fact needed to confirm that the quest can be taken.
+  unchecked,
+}
+
+/// Reasons to pursue or wait on an unfinished quest in this progress snapshot.
+final class QuestSuggestion {
+  const QuestSuggestion._(this.task, this.availability, this.directUnlocks);
+
+  /// The quest described by these reasons.
+  final CatalogTask task;
+
+  /// The checked and unchecked task-availability reasons.
+  final TaskAvailability availability;
+
+  /// The known direct dependents and the statuses each one accepts.
+  ///
+  /// An edge does not mean the dependent quest is available now.
+  final List<QuestDependency> directUnlocks;
+
+  /// Whether this quest counts toward Kappa.
+  QuestGoalMembership get kappa => _goalMembership(task.kappaRequired);
+
+  /// Whether this quest counts toward Lightkeeper.
+  QuestGoalMembership get lightkeeper =>
+      _goalMembership(task.lightkeeperRequired);
+
+  /// The quest's readiness under the availability gates.
+  ///
+  /// A finishable quest can be taken or is already started; this does not
+  /// certify objectives, inventory, or the ability to turn it in.
+  QuestFinishNow get finishNow {
+    if (availability.checked.isNotEmpty) return QuestFinishNow.blocked;
+    return availability.status == AvailabilityStatus.available &&
+            availability.unchecked.isEmpty
+        ? QuestFinishNow.finishable
+        : QuestFinishNow.unchecked;
+  }
+}
+
+QuestGoalMembership _goalMembership(bool? required) => switch (required) {
+  true => QuestGoalMembership.required,
+  false => QuestGoalMembership.notRequired,
+  null => QuestGoalMembership.unchecked,
+};
 
 /// One prerequisite row linking a quest to its dependent quest.
 final class QuestDependency {
