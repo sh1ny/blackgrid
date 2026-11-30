@@ -32,6 +32,69 @@ const playerEditionTarget = ProgressTarget(
   field: ProgressField.edition,
 );
 
+/// The kind of failure returned from a manual task edit.
+enum FailureKind {
+  /// The manual record shown by the control is no longer the winner.
+  conflict,
+
+  /// The store could not complete the operation.
+  storage,
+}
+
+/// The result of a quest state edit or an undo or redo.
+sealed class ProgressWriteOutcome {
+  const ProgressWriteOutcome._();
+}
+
+/// The edit committed, possibly creating its wipe.
+final class ProgressWritten extends ProgressWriteOutcome {
+  /// Creates an outcome naming the scope of the committed event.
+  const ProgressWritten(this.scope) : super._();
+
+  /// The scope of the committed event.
+  final ProgressScope scope;
+}
+
+/// A store operation failed after the edit was admitted.
+final class ProgressWriteFailed extends ProgressWriteOutcome {
+  /// Creates a failure for the scope the failed operation used.
+  const ProgressWriteFailed(this.message, this.scope, this.kind) : super._();
+
+  /// The failure text to show to the player.
+  final String message;
+
+  /// The submitting mode and epoch, with the wipe used by the operation.
+  final WriteScope scope;
+
+  /// Whether the operation failed because of a newer winner or a store error.
+  final FailureKind kind;
+}
+
+/// The edit was not attempted because it could no longer be admitted or run.
+final class ProgressWriteDropped extends ProgressWriteOutcome {
+  /// Creates an outcome with no write and no user-visible failure.
+  const ProgressWriteDropped() : super._();
+}
+
+/// The manual change and action displayed by an undo or redo control.
+final class ShownChange {
+  /// Captures the identity and action of a displayed manual change.
+  const ShownChange({
+    required this.fence,
+    required this.eventId,
+    required this.undo,
+  });
+
+  /// The mode and active wipe in which the action was displayed.
+  final ProgressWriteFence fence;
+
+  /// The identity of the manual winner the action was offered for.
+  final String eventId;
+
+  /// Whether the displayed action compensates an edit rather than redoing it.
+  final bool undo;
+}
+
 String _failureMessage(ProgressStoreFailure failure) => switch (failure) {
   ProgressInvalidInput(:final reason) => reason,
   ProgressIdentityConflict(:final reason) => reason,
@@ -40,6 +103,7 @@ String _failureMessage(ProgressStoreFailure failure) => switch (failure) {
   ProgressUnavailable(:final reason) => reason,
   ProgressStaleCursor() => 'Progress changed while it was being read.',
   ProgressUndoConflict() => 'This value changed; it now shows the latest.',
+  ProgressScopeChanged() => 'The active progress scope has changed.',
 };
 
 /// Projects the effective mode's local progress and validates manual entries.
@@ -73,6 +137,7 @@ class ManualProgressController extends ChangeNotifier {
   final Listenable _modeChanges;
   final GameMode Function() _effectiveMode;
   GameMode _mode;
+  int _modeEpoch = 0;
   int _revision;
   bool _loaded;
   String? _loadError;
@@ -81,6 +146,7 @@ class ManualProgressController extends ChangeNotifier {
   CatalogSnapshot? _catalogSnapshot;
   int _attachments = 0;
   int _generation = 0;
+  int? _projectedGeneration;
   bool _disposed = false;
   bool _reading = false;
   bool _dirty = false;
@@ -103,6 +169,33 @@ class ManualProgressController extends ChangeNotifier {
   /// The scope of the most recently read projection.
   ProgressScope? get scope => _scope;
 
+  /// The ID of the wipe a write would use now, if there is one.
+  String? get activeCycleId => _access.wipes[_mode]?.cycleId;
+
+  /// Whether the shown winners were read for the current mode and active wipe.
+  bool get projectionCurrent =>
+      _projectedGeneration == _generation &&
+      _loaded &&
+      !_unavailable &&
+      _readError == null &&
+      _scope?.cycleId == activeCycleId;
+
+  /// The effective mode, active wipe and epoch used for new writes.
+  WriteScope get writeScope =>
+      (mode: _mode, cycleId: activeCycleId, modeEpoch: _modeEpoch);
+
+  /// Captures a new fence, or rebuilds one for a retry of [scope].
+  ProgressWriteFence writeFence([WriteScope? scope]) {
+    final captured = scope ?? writeScope;
+    return ProgressWriteFence(
+      scope: captured,
+      modeIsEffective: () =>
+          !_disposed &&
+          _mode == captured.mode &&
+          _modeEpoch == captured.modeEpoch,
+    );
+  }
+
   /// The most recently read winners of the effective mode.
   Map<ProgressTarget, ProgressEvent> get winners => _winners;
 
@@ -115,10 +208,19 @@ class ManualProgressController extends ChangeNotifier {
   /// Why entries cannot currently be made, or `null` when they can.
   String? get disabledReason {
     if (_mode == GameMode.unknown) return 'Choose a game mode.';
+    if (!_access.loaded && _access.loadError == null) {
+      return 'Local progress is not loaded yet.';
+    }
+    return progressUnavailableReason;
+  }
+
+  /// Why progress cannot be read, excluding unknown mode and initial loading.
+  String? get progressUnavailableReason {
+    if (_mode == GameMode.unknown) return null;
     if (!_access.loaded) {
       final error = _access.loadError;
       return error == null
-          ? 'Local progress is not loaded yet.'
+          ? null
           : 'Local progress could not be loaded: $error';
     }
     if (_access.unavailableModes.contains(_mode)) {
@@ -402,19 +504,33 @@ class ManualProgressController extends ChangeNotifier {
       };
 
   /// Sets a listed task's state, or clears it when [state] is `null`.
-  Future<void> setTaskState(String taskId, ProgressTaskStatus? state) async {
+  ///
+  /// A fenced edit applies only to the mode and wipe the player saw. For an
+  /// explicit retry, [retry] permits submission before the projection is read.
+  Future<ProgressWriteOutcome> setTaskState(
+    String taskId,
+    ProgressTaskStatus? state, {
+    ProgressWriteFence? fence,
+    bool retry = false,
+  }) async {
+    if (fence != null && !_admitsFence(fence, retry: retry)) {
+      return const ProgressWriteDropped();
+    }
     final target = ProgressTarget(
       kind: ProgressEntityKind.task,
       id: taskId,
       field: ProgressField.state,
     );
     if (progressCatalog?.tasksById.containsKey(taskId) != true) {
-      _invalid(target, 'Task data is not loaded for this task.');
-      return;
+      if (fence == null) {
+        _invalid(target, 'Task data is not loaded for this task.');
+      }
+      return const ProgressWriteDropped();
     }
-    await _append(
+    return _append(
       target,
       state == null ? const ProgressUnset() : ProgressTaskState(state),
+      fence: fence,
     );
   }
 
@@ -425,16 +541,36 @@ class ManualProgressController extends ChangeNotifier {
   }
 
   /// Undoes or redoes the currently shown manual winner.
-  Future<void> undoOrRedo(ProgressTarget target) async {
+  ///
+  /// With [shown], acts only on the same displayed manual event and action.
+  Future<ProgressWriteOutcome> undoOrRedo(
+    ProgressTarget target, {
+    ShownChange? shown,
+  }) async {
+    final fence = shown?.fence;
+    if (fence != null && !_admitsFence(fence)) {
+      return const ProgressWriteDropped();
+    }
     final event = _winners[target];
-    if (event == null || event.source != ProgressSource.manual) return;
-    final submittingMode = _mode;
-    await _perform(
+    if (event == null || event.source != ProgressSource.manual) {
+      return const ProgressWriteDropped();
+    }
+    final undo = event.undoOf == null;
+    if (shown != null &&
+        (shown.eventId != event.eventId || shown.undo != undo)) {
+      return const ProgressWriteDropped();
+    }
+    return _perform(
       target,
-      (mode) => event.undoOf == null
-          ? _access.undo(mode, event.scope.cycleId, event.eventId)
-          : _access.redo(mode, event.scope.cycleId, event.eventId),
-      submittingMode: submittingMode,
+      (mode) => undo
+          ? _access.undo(mode, event.scope.cycleId, event.eventId, fence: fence)
+          : _access.redo(
+              mode,
+              event.scope.cycleId,
+              event.eventId,
+              fence: fence,
+            ),
+      fence: fence,
       refreshOnConflict: true,
     );
   }
@@ -472,26 +608,42 @@ class ManualProgressController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> _append(ProgressTarget target, ProgressValue value) => _perform(
+  bool _admitsFence(ProgressWriteFence fence, {bool retry = false}) =>
+      fence.mode == _mode &&
+      fence.modeIsEffective() &&
+      fence.cycleId == activeCycleId &&
+      (retry || projectionCurrent);
+
+  Future<ProgressWriteOutcome> _append(
+    ProgressTarget target,
+    ProgressValue value, {
+    ProgressWriteFence? fence,
+  }) => _perform(
     target,
-    (mode) => _access.appendManual(mode, target, value),
-    submittingMode: _mode,
+    (mode) => _access.appendManual(mode, target, value, fence: fence),
+    fence: fence,
   );
 
-  Future<void> _perform(
+  Future<ProgressWriteOutcome> _perform(
     ProgressTarget target,
     Future<ProgressResult<ProgressEvent>> Function(GameMode) action, {
-    required GameMode submittingMode,
+    ProgressWriteFence? fence,
     bool refreshOnConflict = false,
   }) async {
+    final submittingMode = _mode;
     final key = (submittingMode, target);
-    if (_disposed || disabledReason != null || !_pending.add(key)) return;
+    if (_disposed || disabledReason != null || !_pending.add(key)) {
+      return const ProgressWriteDropped();
+    }
+    final submitted = fence?.scope ?? writeScope;
     _failures.remove(key);
     notifyListeners();
     final result = await action(submittingMode);
-    if (_disposed) return;
+    final ProgressWriteOutcome outcome;
     switch (result) {
-      case ProgressSuccess<ProgressEvent>():
+      case ProgressSuccess<ProgressEvent>(:final value):
+        outcome = ProgressWritten(value.scope);
+        if (_disposed) return outcome;
         // Counts are absolute, so an objective register stays locked until a
         // read that began after this append has landed.
         if (target.kind == ProgressEntityKind.objective &&
@@ -500,19 +652,37 @@ class ManualProgressController extends ChangeNotifier {
           _held[key] = _readsStarted + 1;
         }
         if (_mode == submittingMode) _requestRead();
-      case ProgressFailure<ProgressEvent>(:final failure):
-        final rowFailure = _RowFailure(_failureMessage(failure));
-        if (refreshOnConflict &&
-            failure is ProgressUndoConflict &&
-            _mode == submittingMode) {
-          // Preserve the conflict through the refresh that it triggers.
-          rowFailure.preserveForRefresh = _reading;
-          _requestRead();
+      case ProgressFailure<ProgressEvent>(failure: ProgressScopeChanged()):
+        outcome = const ProgressWriteDropped();
+      case ProgressFailure<ProgressEvent>(:final failure, :final createdScope):
+        final operationScope = createdScope == null
+            ? submitted
+            : (
+                mode: submitted.mode,
+                cycleId: createdScope.cycleId,
+                modeEpoch: submitted.modeEpoch,
+              );
+        final conflict = failure is ProgressUndoConflict;
+        final message = _failureMessage(failure);
+        outcome = ProgressWriteFailed(
+          message,
+          operationScope,
+          conflict ? FailureKind.conflict : FailureKind.storage,
+        );
+        if (_disposed) return outcome;
+        if (fence == null || operationScope == writeScope) {
+          final rowFailure = _RowFailure(message);
+          if (refreshOnConflict && conflict && _mode == submittingMode) {
+            // Preserve the conflict through the refresh that it triggers.
+            rowFailure.preserveForRefresh = _reading;
+            _requestRead();
+          }
+          _failures[key] = rowFailure;
         }
-        _failures[key] = rowFailure;
     }
     if (!_held.containsKey(key)) _pending.remove(key);
-    notifyListeners();
+    if (!_disposed) notifyListeners();
+    return outcome;
   }
 
   void _releaseHeld([int? readSequence]) {
@@ -563,6 +733,7 @@ class ManualProgressController extends ChangeNotifier {
     final next = _effectiveMode();
     if (next == _mode) return;
     _mode = next;
+    _modeEpoch++;
     _unavailable = _access.unavailableModes.contains(next);
     _generation++;
     _scope = null;
@@ -617,6 +788,7 @@ class ManualProgressController extends ChangeNotifier {
         case ProgressSuccess<LocalProgressSnapshot>(:final value):
           _scope = value.scope;
           _winners = value.winners;
+          _projectedGeneration = generation;
           _readError = null;
           for (final entry in oldFailures.entries) {
             if (identical(_failures[entry.key], entry.value)) {

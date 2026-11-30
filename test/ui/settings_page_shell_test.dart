@@ -1,14 +1,18 @@
 import 'package:blackgrid/ui/app.dart';
 import 'package:blackgrid/ui/scanner_screen.dart';
+import 'package:blackgrid/ui/quests/quests_screen.dart';
 import 'package:blackgrid/ui/settings/settings_page.dart';
 import 'package:blackgrid/ui/settings/settings_section.dart';
 import 'package:blackgrid/ui/map_workspace.dart';
+import 'package:blackgrid_progress/blackgrid_progress.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/m1_widget_harness.dart';
 import '../support/map_widget_harness.dart';
+import '../support/quest_shell_fixture.dart';
+import '../support/quest_test_rig.dart';
 import '../support/raid_timer_support.dart';
 import 'support/progress_read_failing_database.dart';
 import 'support/scan_ui_support.dart';
@@ -168,7 +172,7 @@ void main() {
           .widget<SegmentedButton<int>>(find.byType(SegmentedButton<int>))
           .selected,
       isEmpty,
-      reason: 'neither area is selected while Settings is open',
+      reason: 'no area is selected while Settings is open',
     );
 
     await tester.tap(find.byKey(const Key('nav-scanner')));
@@ -177,6 +181,50 @@ void main() {
     expect(_page, findsNothing);
     expect(find.byType(ScannerScreen), findsOneWidget);
     expect(find.byType(MapWorkspace), findsNothing);
+
+    await tester.tap(find.byKey(const Key('nav-quests')));
+    await tester.pumpAndSettle();
+    await _open(tester);
+    expect(find.byType(QuestsScreen), findsNothing);
+    expect(
+      tester
+          .widget<SegmentedButton<int>>(find.byType(SegmentedButton<int>))
+          .selected,
+      isEmpty,
+    );
+    await tester.tap(find.byKey(const Key('nav-quests')));
+    await tester.pumpAndSettle();
+    expect(_page, findsNothing);
+    expect(find.byType(QuestsScreen), findsOneWidget);
+  });
+
+  testWidgets('settings-page: Back to Quests', (tester) async {
+    final h = await pumpM1(tester);
+    await installQuestCatalog(
+      tester,
+      h,
+      questSnapshot(
+        traders: [CatalogTraderLevels(id: 'mechanic', name: 'Mechanic')],
+        tasks: [
+          CatalogTask(
+            id: 'gunsmith',
+            name: 'Gunsmith Part 1',
+            traderId: 'mechanic',
+          ),
+        ],
+      ),
+    );
+    await tester.tap(find.byKey(const Key('nav-quests')));
+    await tester.pumpAndSettle();
+    h.services.questTree.chooseQuest('gunsmith');
+    await tester.pumpAndSettle();
+    await _open(tester);
+    await tester.tap(_back('Quests'));
+    await tester.pumpAndSettle();
+    expect(_page, findsNothing);
+    expect(find.byType(QuestsScreen), findsOneWidget);
+    expect(h.services.questTree.currentTrader?.name, 'Mechanic');
+    expect(h.services.questTree.selectedId, 'gunsmith');
   });
 
   testWidgets('settings-page: Item search from Settings', (tester) async {

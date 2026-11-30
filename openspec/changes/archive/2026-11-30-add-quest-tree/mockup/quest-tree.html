@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Blackgrid · Quests room · design mock-up (add-quest-tree)</title>
+<!--
+  Static design mock-up for the add-quest-tree change. Not product code.
+  Quest names, traders and prerequisite edges come from the committed regular-mode
+  fixture (packages/blackgrid_progress/test/fixtures/quest_graph/regular_tasks.json)
+  through quest-data.js. Quest states, item names and progress sources are
+  illustrative. The layout code below is a sketch of design.md "Graph layout",
+  so the owner can see real trader sizes; the Dart build follows design.md, not this file.
+-->
+<style>
+@font-face { font-family: Geist; font-weight: 100 900; font-display: block;
+  src: url("../../../../brand/fonts/geist-latin.woff2") format("woff2"),
+       url("../../../../../brand/fonts/geist-latin.woff2") format("woff2"); }
+@font-face { font-family: Literata; font-weight: 200 900; font-display: block;
+  src: url("../../../../brand/fonts/literata-latin.woff2") format("woff2"),
+       url("../../../../../brand/fonts/literata-latin.woff2") format("woff2"); }
+
+:root, [data-theme="dark"] {
+  --canvas:#0c0c0e; --panel:#121215; --raised:#18181c; --hover:#1f1f24; --press:#26262c;
+  --hairline:rgba(255,255,255,.07); --hairline-strong:rgba(255,255,255,.12);
+  --ink:#e8e6e1; --ink-2:#aaa69f; --ink-3:#87837c;
+  --accent:#e9a14b; --accent-text:#eeab5c; --accent-ink:#1a1206; --accent-soft:rgba(233,161,75,.13); --accent-line:rgba(233,161,75,.42);
+  --focus:#e9a14b; --ok:#6fcf8e;
+  --warn-bg:rgba(232,128,92,.08); --warn-line:rgba(232,128,92,.28); --warn-ink:#f0b49a; --warn-strong:#f7d0bd;
+  --err-bg:rgba(240,96,96,.08); --err-line:rgba(240,96,96,.3); --err-ink:#f3a3a0;
+  --segment-on:#26262c; --scrim:rgba(0,0,0,.4);
+  --float: 0 12px 32px rgba(0,0,0,.5), 0 2px 6px rgba(0,0,0,.35);
+  --seated: 0 1px 2px rgba(0,0,0,.25);
+}
+[data-theme="light"] {
+  --canvas:#f7f6f3; --panel:#efede9; --raised:#ffffff; --hover:#e6e3de; --press:#dcd8d1;
+  --hairline:rgba(30,24,16,.09); --hairline-strong:rgba(30,24,16,.15);
+  --ink:#1d1b18; --ink-2:#565149; --ink-3:#6c675e;
+  --accent:#d98a2b; --accent-text:#8a4c05; --accent-ink:#1d1206; --accent-soft:rgba(217,138,43,.14); --accent-line:rgba(186,108,18,.5);
+  --focus:#8a4c05; --ok:#2f9a57;
+  --warn-bg:#fbeee6; --warn-line:#efc6b0; --warn-ink:#8a3d1c; --warn-strong:#6e2d10;
+  --err-bg:#fbeaea; --err-line:#efbcbc; --err-ink:#9b2420;
+  --segment-on:#ffffff; --scrim:rgba(30,24,16,.18);
+  --float: 0 12px 32px rgba(40,30,20,.14), 0 2px 6px rgba(40,30,20,.08);
+  --seated: 0 1px 2px rgba(29,27,24,.12);
+}
+* { box-sizing: border-box; }
+html, body { margin:0; background:#050506; color:#ddd; font: 13px/1.45 Geist, system-ui, sans-serif; }
+body[data-page-theme="light"] { background:#d9d6d0; color:#222; }
+.page-head { padding:20px 28px 8px; max-width:1720px; }
+.page-head h1 { font: 500 22px/1.25 Literata, Georgia, serif; margin:0 0 6px; }
+.page-head p { margin:4px 0; max-width:110ch; opacity:.85; }
+.controls { display:flex; flex-wrap:wrap; gap:14px; align-items:center; margin:12px 0 4px; }
+.controls label { font-size:12px; opacity:.8; }
+.controls select, .controls button { font: 500 12.5px Geist, sans-serif; padding:4px 10px; border-radius:999px; border:1px solid #444; background:#18181c; color:#e8e6e1; }
+.frame-title { padding:18px 28px 6px; font: 600 13px Geist, sans-serif; opacity:.9; }
+.frame-wrap { padding:0 28px 8px; }
+.frame-scale { transform-origin: 0 0; }
+
+/* ---------- the app ---------- */
+.app { position:relative; display:flex; flex-direction:column; background:var(--canvas); color:var(--ink); overflow:hidden;
+  font: 400 13px/1.45 Geist, system-ui, sans-serif; font-feature-settings:"tnum" 1; border:1px solid #333; }
+.icon { width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+.topbar { min-height:44px; display:flex; align-items:center; flex-wrap:wrap; gap:8px; padding:2px 8px; border-bottom:1px solid var(--hairline); }
+.lockup { display:flex; align-items:center; gap:8px; padding:0 4px; }
+.lockup .hex { width:22px; height:22px; }
+.lockup .word { font: 600 12px/1 Geist; letter-spacing:.18em; }
+.lockup .tag { font: 500 8px/1 Geist; letter-spacing:.2em; color:var(--ink-3); margin-top:3px; }
+.seg { display:inline-flex; background:var(--raised); border:1px solid var(--hairline); border-radius:999px; padding:2px; gap:2px; }
+.seg button { all:unset; display:inline-flex; align-items:center; gap:6px; height:30px; padding:0 12px; border-radius:999px; color:var(--ink-2); font:500 12.5px Geist; cursor:pointer; }
+.seg button[aria-pressed="true"] { background:var(--segment-on); color:var(--ink); box-shadow:var(--seated); }
+.seg button:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.search { display:flex; align-items:center; gap:8px; height:34px; padding:0 10px; background:var(--raised); border:1px solid var(--hairline-strong); border-radius:8px; color:var(--ink-3); }
+.kbd { font:500 11px Geist; border:1px solid var(--hairline-strong); border-radius:6px; padding:0 5px; color:var(--ink-3); }
+.spacer { flex:1; }
+.timers { display:flex; align-items:center; gap:10px; color:var(--ink-3); font:500 11.5px Geist; }
+.timers b { color:var(--ink); font-weight:500; margin-left:4px; }
+.timers .sep { width:1px; height:14px; background:var(--hairline-strong); }
+.qbtn { all:unset; display:inline-flex; align-items:center; gap:6px; height:28px; padding:0 10px; border-radius:999px; color:var(--ink-2); font:500 12.5px Geist; cursor:pointer; }
+.qbtn:hover { background:var(--hover); color:var(--ink); }
+.ibtn { all:unset; width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border-radius:8px; color:var(--ink-2); cursor:pointer; }
+.ibtn:hover, .ibtn[aria-pressed="true"] { background:var(--hover); color:var(--ink); }
+
+.strip { height:76px; flex:none; display:flex; align-items:center; gap:16px; padding:0 16px; background:var(--panel); border-bottom:1px solid var(--hairline); }
+.strip .frame48 { width:48px; height:48px; border-radius:12px; background:var(--raised); }
+.strip .t { font:500 19px/1.2 Literata, Georgia, serif; }
+.strip .s { color:var(--ink-3); font:500 11.5px Geist; }
+
+.body { position:relative; flex:1; min-height:0; display:flex; }
+.column { flex:1; min-width:0; padding:14px; display:flex; flex-direction:column; gap:10px; }
+.statusbar { height:28px; flex:none; display:flex; align-items:center; gap:22px; padding:0 20px; border-top:1px solid var(--hairline); color:var(--ink-2); font:500 11px Geist; }
+.statusbar .dot { width:6px; height:6px; border-radius:50%; background:var(--ink-3); display:inline-block; margin-right:6px; }
+
+/* room toolbar */
+.toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; }
+.chips { display:flex; flex-wrap:wrap; gap:6px; flex:1 1 420px; min-width:0; }
+.chip { all:unset; height:24px; display:inline-flex; align-items:center; gap:6px; padding:0 10px; border-radius:999px; border:1px solid var(--hairline-strong); color:var(--ink-2); font:500 11.5px Geist; cursor:pointer; white-space:nowrap; }
+.chip:hover { background:var(--hover); }
+.chip[aria-pressed="true"] { background:var(--raised); border-color:var(--ink-2); color:var(--ink); font-weight:600; }
+.chip .n { color:var(--ink-3); }
+.chip[aria-pressed="true"] .n { color:inherit; opacity:.8; }
+.chip .hits { background:var(--raised); border:1px solid var(--hairline-strong); color:var(--ink); border-radius:6px; padding:0 4px; font-size:11px; line-height:16px; }
+.chip:focus-visible { outline:2px solid var(--focus); outline-offset:2px; }
+.qsearch { position:relative; width:280px; flex:none; }
+.qsearch input { all:unset; box-sizing:border-box; width:100%; height:28px; padding:0 10px 0 30px; background:var(--raised); border:1px solid var(--hairline-strong); border-radius:8px; color:var(--ink); font:400 13px Geist; }
+.qsearch input::placeholder { color:var(--ink-3); }
+.qsearch input:focus { border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+.qsearch .icon { position:absolute; left:9px; top:6px; color:var(--ink-3); }
+.menu { position:absolute; z-index:40; min-width:220px; background:var(--raised); border:1px solid var(--hairline-strong); border-radius:12px; box-shadow:var(--float); padding:6px; }
+.menu .grp { font:500 11.5px Geist; color:var(--ink-3); padding:6px 8px 2px; }
+.menu .it { display:flex; align-items:center; gap:8px; min-height:30px; padding:4px 8px; border-radius:8px; color:var(--ink); cursor:pointer; }
+.menu .it .meta { margin-left:auto; color:var(--ink-3); font:500 11.5px Geist; white-space:nowrap; }
+.menu .it:hover, .menu .it.active, .menu .it:focus { background:var(--hover); outline:none; }
+.menu .it[aria-disabled="true"] { opacity:.45; cursor:not-allowed; }
+.menu .sep { height:1px; background:var(--hairline); margin:6px 4px; }
+.menu .head { padding:6px 8px 8px; border-bottom:1px solid var(--hairline); margin-bottom:6px; }
+.menu .head .nm { font:600 13px Geist; }
+.menu .head .st { font:500 11.5px Geist; color:var(--ink-3); }
+.menu .foot { padding:8px 8px 4px; color:var(--ink-3); font:500 11.5px Geist; max-width:260px; }
+.menu .check { width:16px; display:inline-flex; justify-content:center; color:var(--accent-text); }
+.filterchip { display:flex; align-items:center; gap:8px; }
+.filterchip .chip { background:var(--raised); border-color:var(--hairline-strong); color:var(--ink); font-weight:500; }
+.filterchip .x { width:18px; height:18px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; border:1px solid currentColor; font-size:11px; line-height:1; }
+.banner { display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:12px; border:1px solid var(--hairline-strong); background:var(--raised); font:400 12.5px/1.45 Geist; }
+.banner[data-tone="warn"] { background:var(--warn-bg); border-color:var(--warn-line); color:var(--warn-ink); }
+.banner[data-tone="error"] { background:var(--err-bg); border-color:var(--err-line); color:var(--err-ink); }
+.banner b { font-weight:500; display:block; color:inherit; }
+.banner .act { all:unset; height:24px; padding:0 10px; border-radius:999px; border:1px solid currentColor; font:500 12px Geist; display:inline-flex; align-items:center; margin-top:6px; cursor:pointer; }
+
+/* graph pane */
+.pane { flex:1; min-height:0; display:flex; flex-direction:column; background:var(--panel); border:1px solid var(--hairline); border-radius:12px; overflow:hidden; }
+.pane-head { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; padding:10px 14px 8px; border-bottom:1px solid var(--hairline); }
+.pane-head .tn { font:500 19px/1.2 Literata, Georgia, serif; }
+.pane-head .meta { color:var(--ink-3); font:500 11.5px Geist; }
+.legend { display:flex; flex-wrap:wrap; gap:4px 12px; margin-left:auto; color:var(--ink-3); font:500 11.5px Geist; align-items:center; }
+.legend span { display:inline-flex; align-items:center; gap:5px; }
+.legend .dash { width:22px; height:12px; border:1px dashed var(--ink-3); border-radius:4px; }
+.scroller { position:relative; flex:1; min-height:0; overflow:auto; background:var(--canvas); outline:none; }
+.scroller:focus-visible { box-shadow: inset 0 0 0 2px var(--focus); }
+.canvas { position:relative; }
+.canvas > svg { position:absolute; left:0; top:0; overflow:visible; pointer-events:none; }
+.sect { position:absolute; left:16px; font:500 11.5px Geist; color:var(--ink-3); }
+.node { position:absolute; width:188px; height:44px; display:flex; align-items:center; gap:8px; padding:0 10px; border-radius:8px; background:var(--raised); border:1px solid var(--hairline-strong); cursor:pointer; user-select:none; }
+.node .nm { flex:1; min-width:0; font:500 12.5px/1.25 Geist; color:var(--ink); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.node:hover { background:var(--hover); }
+.node[data-state="finished"] { background:var(--panel); border-color:var(--hairline); }
+.node[data-state="finished"] .nm { color:var(--ink-3); }
+.node[data-state="failed"] { background:var(--panel); border-color:var(--err-line); }
+.node[data-state="failed"] .nm { color:var(--ink-2); }
+.node.ext { background:transparent; border:1px dashed var(--hairline-strong); flex-direction:row; }
+.node.ext .two { flex:1; min-width:0; display:flex; flex-direction:column; }
+.node.ext .tr { font:500 11px/1.2 Geist; color:var(--ink-3); }
+.node.ext .nm { -webkit-line-clamp:1; color:var(--ink-2); }
+.node.on-path { border-color:var(--accent-line); border-style:solid; }
+.node.ext.on-path { border-style:dashed; }
+.node.selected { background:var(--accent-soft); border-color:var(--accent-line); box-shadow: inset 3px 0 0 var(--accent); }
+.node.selected .nm { color:var(--ink); }
+.node.dim { opacity:.32; }
+.node.kfocus { outline:2px solid var(--focus); outline-offset:2px; }
+.node .rw { flex:none; display:inline-flex; align-items:center; gap:2px; height:18px; padding:0 4px; border-radius:6px; background:var(--canvas); border:1px solid var(--hairline-strong); color:var(--ink); font:500 11px Geist; }
+.node .rw .icon { width:12px; height:12px; }
+.node .pend { flex:none; font:500 11px Geist; color:var(--ink-3); }
+.edge { fill:none; stroke:var(--ink-2); stroke-width:1.5; }
+.edge.st { stroke-dasharray:4 3; }
+.edge.on-path { stroke:var(--accent); stroke-opacity:.75; stroke-width:2; }
+.edge.dim { stroke-opacity:.45; }
+.arrow { fill:var(--ink-2); }
+.arrow.on-path { fill:var(--accent); fill-opacity:.85; }
+.arrow.dim { fill-opacity:.45; }
+.glyph { width:14px; height:14px; flex:none; }
+.empty { margin:auto; text-align:center; max-width:420px; padding:24px; }
+.empty h2 { font:500 22px/1.25 Literata, Georgia, serif; margin:0 0 8px; }
+.empty p { color:var(--ink-2); margin:0 0 12px; }
+.btn { all:unset; height:28px; padding:0 12px; border-radius:999px; border:1px solid var(--hairline-strong); color:var(--ink); font:500 12.5px Geist; display:inline-flex; align-items:center; cursor:pointer; }
+.btn:hover { background:var(--hover); }
+.btn[disabled] { opacity:.45; cursor:not-allowed; }
+
+/* inspector */
+.inspector { width:352px; flex:none; margin:14px 14px 14px 0; background:var(--panel); border:1px solid var(--hairline); border-radius:12px; overflow:auto; padding:16px 18px; }
+.inspector.overlay { position:absolute; right:14px; top:14px; bottom:14px; margin:0; z-index:30; box-shadow:var(--float); }
+.scrim { position:absolute; inset:0; background:var(--scrim); z-index:25; }
+.inspector h3 { font:500 19px/1.2 Literata, Georgia, serif; margin:0 0 4px; }
+.inspector .sub { color:var(--ink-3); font:500 11.5px Geist; display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.tag { height:20px; display:inline-flex; align-items:center; padding:0 6px; border-radius:6px; background:var(--raised); color:var(--ink-3); font:500 11.5px Geist; }
+.tag.dashed { background:transparent; border:1px dashed var(--ink-3); }
+.sec { margin-top:18px; }
+.sec .lbl { font:600 13px Geist; color:var(--ink); margin-bottom:6px; display:flex; flex-wrap:wrap; gap:2px 8px; align-items:baseline; }
+.sec .lbl .c { font:500 11.5px Geist; color:var(--ink-3); }
+.staterow { display:flex; align-items:center; gap:8px; }
+.staterow .w { font:600 13px Geist; }
+.staterow .src { color:var(--ink-3); font:500 11.5px Geist; }
+.actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.seg.small button { height:24px; padding:0 10px; }
+.row { display:flex; align-items:center; gap:8px; min-height:24px; padding:0 8px; border-radius:6px; color:var(--ink-2); cursor:pointer; }
+.row:hover { background:var(--hover); color:var(--ink); }
+.row .meta { margin-left:auto; color:var(--ink-3); font:500 11.5px Geist; white-space:nowrap; }
+.row .nm2 { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.note { color:var(--ink-3); font:500 11.5px Geist; margin-top:6px; }
+.saving { color:var(--ink-3); font:500 11.5px Geist; display:inline-flex; align-items:center; gap:6px; }
+.saving .d { width:6px; height:6px; border-radius:50%; background:var(--accent); }
+.anno { position:absolute; z-index:60; background:#ffe680; color:#1a1400; font:600 11px/1.3 Geist; padding:3px 6px; border-radius:4px; pointer-events:none; box-shadow:0 1px 3px rgba(0,0,0,.4); }
+.notes { max-width:1660px; padding:8px 28px 40px; }
+.notes h2 { font:500 19px Literata, Georgia, serif; margin:22px 0 6px; }
+.notes li { margin:3px 0; }
+</style>
+</head>
+<body>
+<div class="page-head">
+  <h1>Quests room: design mock-up</h1>
+  <p>Change <code>add-quest-tree</code> (M11 change 3). Quests becomes a third room beside Map and Scanner. Quest names and prerequisite edges are the real regular-mode fixture (506 quests, 11 traders); quest states, item names and progress sources are illustrative.</p>
+  <p>Both frames are live: click a quest to trace its unlock path, right-click it (or press the Menu key or Shift F10) to set its state, type in "Find quest or reward" to search names and reward items, and switch traders with the chips. Arrow keys move between quests once the graph has focus.</p>
+  <div class="controls">
+    <label>Scenario <select id="scenario">
+      <option value="normal">Mechanic, nothing selected</option>
+      <option value="path" selected>Quest selected: unlock path</option>
+      <option value="cross">Cross-trader prerequisites (Lightkeeper)</option>
+      <option value="reward">Reward search: MS2000 marker</option>
+      <option value="menu">Right-click menu open</option>
+      <option value="saving">State change saving</option>
+      <option value="progress">Progress can't be read (graph still shown)</option>
+      <option value="loading">Loading quest data</option>
+      <option value="nodata">No quest data for this mode</option>
+      <option value="nomode">No game mode</option>
+      <option value="invalid">Invalid graph (planning error)</option>
+      <option value="emptytrader">Trader with no quests</option>
+    </select></label>
+    <label>Room <select id="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+    <label><input type="checkbox" id="annos" checked> Show annotations</label>
+  </div>
+</div>
+<div class="frame-title">Full width: 1660 × 870 (scaled to fit this page; inspector docked)</div>
+<div class="frame-wrap"><div id="wide-host"></div></div>
+<div class="frame-title">Narrow: 960 × 720 (actual size; inspector floats over the graph when opened)</div>
+<div class="frame-wrap"><div id="narrow-host"></div></div>
+
+<div class="notes" id="notes">
+  <h2>What to look at</h2>
+  <ul>
+    <li><b>Third room.</b> The top bar switch reads Map · Scanner · Quests. The answer strip stays on every room (Answer First Rule); Quests owns the main column and its own inspector content.</li>
+    <li><b>Chains and standalone quests.</b> A trader's quests split into chains (quests joined by a prerequisite), drawn left to right in unlock order, biggest chain first, and standalone quests (no prerequisite and nothing they unlock within this trader), drawn as a wrapping grid below. In the real data 40-60% of a large trader's quests are standalone, so a single layered drawing would be a 50-quest-tall first column.</li>
+    <li><b>Edges</b> are curves that stay inside the gap between columns, and a long edge passes through an empty slot in each column it crosses, so an edge can never cross a quest. A dashed edge means the prerequisite must be active or failed, not finished.</li>
+    <li><b>Another trader's quest</b> is a dashed card with the trader's name above the quest name. Its own prerequisites are not drawn here; the inspector lists the whole chain.</li>
+    <li><b>Selection</b> fills the selected quest with Ember Glow and gives every quest and edge on its unlock path an Ember Thread outline; everything else dims. One lamp: only the selection and its path use Ember.</li>
+    <li><b>State</b> is shown with a glyph and in words in the inspector and menu: Unknown (no record), Started, Finished, Failed. This change shows only recorded states; whether a quest is available or finishable now is change 4.</li>
+  </ul>
+</div>
+
+<script src="quest-data.js"></script>
+<script>
+"use strict";
+const TRADERS = [
+  ["54cb50c76803fa8b248b4571","Prapor"],["54cb57776803fa99248b456e","Therapist"],["579dc571d53a0658a154fbec","Fence"],
+  ["58330581ace78e27b8b10cee","Skier"],["5935c25fb3acc3127c3d8cd9","Peacekeeper"],["5a7c2eca46aef81a7ca2145d","Mechanic"],
+  ["5ac3b934156ae10c4430e83c","Ragman"],["5c0647fdd443bc2504c2d371","Jaeger"],["6617beeaa9cfa777ca915b7c","Ref"],
+  ["638f541a29ffd1183d187f57","Lightkeeper"],["656f0f98d80a697f855d34b1","BTR Driver"],
+];
+const TRADER_NAME = Object.fromEntries(TRADERS);
+const ITEMS = { // illustrative names for the mock-up only
+  "5449016a4bdc2d6f028b456f":"Roubles","569668774bdc2da2298b4568":"Euros","5696686a4bdc2da3298b456a":"Dollars",
+  "5d235b4d86f7742e017bc88a":"GP coin","5991b51486f77447b112d44f":"MS2000 marker","5734758f24597738025ee253":"Golden neck chain",
+  "5c94bbff86f7747ee735c08f":"TerraGroup Labs access keycard","59faff1d86f7746c51718c9c":"Physical Bitcoin",
+  "5d1b376e86f774252519444e":"Bottle of Fierce Hatchling moonshine","5c0e530286f7747fa1419862":"Propital regenerative stimulant injector",
+};
+const T = window.QUEST_DATA;
+const byId = Object.fromEntries(T.map(t => [t.id, t]));
+const orderIdx = Object.fromEntries(T.map((t, i) => [t.id, i]));
+const dependents = {}; T.forEach(t => t.req.forEach(([p, st]) => (dependents[p] ||= []).push([t.id, st])));
+const rewardIndex = {}; T.forEach(t => t.rw.forEach(r => { if (r[1]) { const s = (rewardIndex[r[1]] ||= []); if (!s.includes(t.id)) s.push(t.id); } }));
+
+// ---------- illustrative progress (deterministic) ----------
+function h(s) { let x = 2166136261; for (const c of s) { x ^= c.charCodeAt(0); x = Math.imul(x, 16777619); } return (x >>> 0) % 100; }
+const STATE = {}; const SOURCE = {}; const UNDO = {};
+(function seed() {
+  const indeg = {}; T.forEach(t => indeg[t.id] = t.req.length);
+  const q = T.filter(t => !t.req.length).map(t => t.id); const topo = [];
+  while (q.length) { const id = q.shift(); topo.push(id); (dependents[id] || []).forEach(([d]) => { if (--indeg[d] === 0) q.push(d); }); }
+  for (const id of topo) {
+    const t = byId[id]; const ready = t.req.every(([p]) => STATE[p] === "finished");
+    const r = h(id);
+    if (ready && r < 52) STATE[id] = "finished"; else if (ready && r < 70) STATE[id] = "started";
+    SOURCE[id] = r % 5 === 0 ? "manual" : "log";
+  }
+  STATE["5d2495a886f77425cd51e403"] = "failed";
+})();
+const stateWord = s => ({ finished: "Finished", started: "Started", failed: "Failed" })[s] || "Unknown";
+function glyph(s) {
+  const c = { finished: "var(--ink-2)", started: "var(--ink)", failed: "var(--err-ink)" }[s] || "var(--ink-3)";
+  if (s === "finished") return `<svg class="glyph" viewBox="0 0 14 14"><circle cx="7" cy="7" r="6" fill="${c}"/><path d="M4.2 7.2l1.9 1.9 3.8-4" stroke="var(--canvas)" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  if (s === "started") return `<svg class="glyph" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.6" stroke="${c}" stroke-width="1.4" fill="none"/><path d="M7 1.4a5.6 5.6 0 0 0 0 11.2z" fill="${c}"/></svg>`;
+  if (s === "failed") return `<svg class="glyph" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.6" stroke="${c}" stroke-width="1.4" fill="none"/><path d="M4.8 4.8l4.4 4.4M9.2 4.8l-4.4 4.4" stroke="${c}" stroke-width="1.4" stroke-linecap="round"/></svg>`;
+  return `<svg class="glyph" viewBox="0 0 14 14"><circle cx="7" cy="7" r="5.6" stroke="${c}" stroke-width="1.4" fill="none" stroke-dasharray="2.2 1.8"/></svg>`;
+}
+const ICON = {
+  map: '<svg class="icon" viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>',
+  scan: '<svg class="icon" viewBox="0 0 24 24"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4"/><circle cx="12" cy="12" r="3"/></svg>',
+  quests: '<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="6" height="5" rx="1.5"/><rect x="15" y="4" width="6" height="5" rx="1.5"/><rect x="15" y="15" width="6" height="5" rx="1.5"/><path d="M9 6.5h6M12 6.5v11h3"/></svg>',
+  search: '<svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/></svg>',
+  split: '<svg class="icon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg>',
+  stats: '<svg class="icon" viewBox="0 0 24 24"><path d="M5 20V11M12 20V5M19 20v-6"/></svg>',
+  import: '<svg class="icon" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>',
+  gear: '<svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>',
+  box: '<svg class="icon" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+};
+
+// ---------- trader view (QuestGraph.forTrader semantics) ----------
+function traderView(tid) {
+  const local = T.filter(t => t.tr === tid); const localIds = new Set(local.map(t => t.id));
+  const edges = []; const ext = new Map();
+  local.forEach(t => t.req.forEach(([p, st]) => { edges.push({ from: p, to: t.id, st }); if (!localIds.has(p) && !ext.has(p)) ext.set(p, byId[p]); }));
+  return { local, localIds, external: [...ext.values()], edges };
+}
+
+// ---------- layout (design.md "Graph layout", steps L1-L8) ----------
+const G = { W: 188, H: 44, ROW: 56, GUT: 64, PAD: 16, CHAIN_GAP: 28, SEC: 28, GRID_GAP: 12 };
+function layoutView(view, viewportW) {
+  const ids = [...view.local.map(t => t.id), ...view.external.map(t => t.id)];
+  const ord = {}; ids.forEach((id, i) => ord[id] = i);
+  const out = {}, inn = {}; ids.forEach(id => { out[id] = []; inn[id] = []; });
+  view.edges.forEach(e => { out[e.from].push(e); inn[e.to].push(e); });
+  // L1 components
+  const parent = {}; ids.forEach(id => parent[id] = id);
+  const find = x => parent[x] === x ? x : (parent[x] = find(parent[x]));
+  view.edges.forEach(e => { const a = find(e.from), b = find(e.to); if (a !== b) parent[a] = b; });
+  const comps = {}; ids.forEach(id => { if (out[id].length || inn[id].length) (comps[find(id)] ||= []).push(id); });
+  const chains = Object.values(comps).map(c => c.sort((a, b) => ord[a] - ord[b]))
+    .sort((a, b) => b.length - a.length || ord[a[0]] - ord[b[0]]);
+  const standalone = view.local.filter(t => !out[t.id].length && !inn[t.id].length).map(t => t.id);
+  const pos = {}; const elems = []; const edgePaths = []; let y = G.PAD; let width = 0;
+  if (chains.length) { elems.push({ kind: "sect", y, text: `Chains · ${chains.reduce((n, c) => n + c.filter(id => view.localIds.has(id)).length, 0)} quests` }); y += G.SEC; }
+  for (const comp of chains) {
+    // L2 layers: longest path, then pull each source right next to its nearest dependent
+    const layer = {}; const indeg = {}; comp.forEach(id => indeg[id] = inn[id].length);
+    const ready = comp.filter(id => !indeg[id]); const topo = [];
+    while (ready.length) { ready.sort((a, b) => ord[a] - ord[b]); const id = ready.shift(); topo.push(id);
+      layer[id] = Math.max(0, ...inn[id].map(e => layer[e.from] + 1));
+      out[id].forEach(e => { if (--indeg[e.to] === 0) ready.push(e.to); }); }
+    comp.filter(id => !inn[id].length && out[id].length).forEach(id => layer[id] = Math.min(...out[id].map(e => layer[e.to])) - 1);
+    const maxL = Math.max(...comp.map(id => layer[id]));
+    // L3 dummies, element adjacency
+    const L = Array.from({ length: maxL + 1 }, () => []);
+    const E = {}; const mk = (key, isDummy, lay) => (E[key] = { key, dummy: isDummy, layer: lay, pred: [], succ: [], row: 0 });
+    // L4 initial order: depth-first from sources in catalog order
+    const seen = new Set(); const visit = [];
+    const dfs = id => { if (seen.has(id)) return; seen.add(id); visit.push(id); [...out[id]].sort((a, b) => ord[a.to] - ord[b.to]).forEach(e => dfs(e.to)); };
+    comp.filter(id => !inn[id].length).forEach(dfs); comp.forEach(dfs);
+    visit.forEach(id => L[layer[id]].push(mk(id, false, layer[id])));
+    const chainOf = [];
+    view.edges.filter(e => layer[e.from] !== undefined && layer[e.to] !== undefined && comp.includes(e.from))
+      .sort((a, b) => visit.indexOf(a.from) - visit.indexOf(b.from) || visit.indexOf(a.to) - visit.indexOf(b.to))
+      .forEach(e => {
+        const chain = [E[e.from]];
+        for (let l = layer[e.from] + 1; l < layer[e.to]; l++) { const d = mk(`${e.from}>${e.to}@${l}`, true, l); L[l].push(d); chain.push(d); }
+        chain.push(E[e.to]);
+        for (let i = 0; i + 1 < chain.length; i++) { chain[i].succ.push(chain[i + 1]); chain[i + 1].pred.push(chain[i]); }
+        chainOf.push({ e, chain });
+      });
+    // L4 crossing reduction: 8 barycentre sweeps, stable
+    const idx = () => L.forEach(l => l.forEach((el, i) => el.i = i));
+    idx();
+    for (let s = 0; s < 8; s++) {
+      const down = s % 2 === 0; const range = down ? [...Array(maxL + 1).keys()].slice(1) : [...Array(maxL).keys()].reverse();
+      for (const li of range) {
+        L[li].forEach(el => { const nb = down ? el.pred : el.succ; el.b = nb.length ? nb.reduce((a, n) => a + n.i, 0) / nb.length : el.i; });
+        L[li].sort((a, b) => a.b - b.b || a.i - b.i); L[li].forEach((el, i) => el.i = i);
+      }
+    }
+    // L5 rows: strictly increasing within a layer, aligned to the median neighbour
+    const med = a => { const s = a.map(n => n.row).sort((x, y) => x - y); return s.length ? s[(s.length - 1) >> 1] : null; };
+    L.forEach(l => l.forEach((el, i) => el.row = i));
+    for (let pass = 0; pass < 2; pass++) {
+      for (const l of L) { let prev = -1; for (const el of l) { const m = med(el.pred); el.row = Math.max(m ?? (pass ? el.row : prev + 1), prev + 1); prev = el.row; } }
+      for (const l of [...L].reverse()) { let prev = -1; for (const el of l) { const m = el.pred.length ? null : med(el.succ); el.row = Math.max(m ?? el.row, prev + 1); prev = el.row; } }
+    }
+    const rows = Math.max(...Object.values(E).map(el => el.row)) + 1;
+    // L6 coordinates
+    Object.values(E).forEach(el => { el.x = G.PAD + el.layer * (G.W + G.GUT); el.y = y + el.row * G.ROW; if (!el.dummy) pos[el.key] = { x: el.x, y: el.y }; });
+    width = Math.max(width, G.PAD + (maxL + 1) * (G.W + G.GUT) - G.GUT + G.PAD);
+    // L7 routes: a curve inside each gutter, a straight line through each dummy slot
+    for (const { e, chain } of chainOf) {
+      let d = ""; const my = el => el.y + G.H / 2;
+      for (let i = 0; i + 1 < chain.length; i++) {
+        const a = chain[i], b = chain[i + 1];
+        const ax = a.x + G.W, bx = b.x; if (i === 0) d += `M${ax},${my(a)}`;
+        d += ` C${ax + G.GUT / 2},${my(a)} ${bx - G.GUT / 2},${my(b)} ${bx},${my(b)}`;
+        if (b.dummy) d += ` L${b.x + G.W},${my(b)}`;
+      }
+      const last = chain[chain.length - 1];
+      edgePaths.push({ e, d, tip: [last.x, last.y + G.H / 2] });
+    }
+    y += rows * G.ROW - (G.ROW - G.H) + G.CHAIN_GAP;
+  }
+  // L8 standalone grid
+  if (standalone.length) {
+    elems.push({ kind: "sect", y, text: `Standalone · ${standalone.length} quests (no prerequisite and nothing they unlock for this trader)` }); y += G.SEC;
+    const cols = Math.max(1, Math.floor((viewportW - 2 * G.PAD + G.GRID_GAP) / (G.W + G.GRID_GAP)));
+    standalone.forEach((id, i) => pos[id] = { x: G.PAD + (i % cols) * (G.W + G.GRID_GAP), y: y + Math.floor(i / cols) * G.ROW });
+    y += Math.ceil(standalone.length / cols) * G.ROW - (G.ROW - G.H) + G.PAD;
+    width = Math.max(width, G.PAD + cols * (G.W + G.GRID_GAP) - G.GRID_GAP + G.PAD);
+  }
+  return { pos, elems, edgePaths, width: Math.max(width, viewportW), height: y + G.PAD, chains, standalone };
+}
+
+// ---------- queries ----------
+function unlockPath(id) { // QuestGraph.unlockPath: every reachable prerequisite, prerequisite-first
+  const outp = []; const seen = new Set();
+  const walk = x => { for (const [p] of byId[x].req) { if (seen.has(p)) continue; seen.add(p); walk(p); outp.push(p); } };
+  walk(id); return outp;
+}
+const directUnlocks = id => (dependents[id] || []);
+const stWords = st => { const s = (st || []).filter(x => x !== "unknown").map(x => x === "complete" ? "finished" : x); return s.length ? s.join(" or ") : "status not known"; };
+
+// ---------- one live app frame ----------
+function App(host, W, H) {
+  const s = { trader: "5a7c2eca46aef81a7ca2145d", sel: null, focus: null, reward: null, menu: null, inspector: W > 1080, scenario: "normal", query: "", results: null, saving: null };
+  const root = document.createElement("div"); root.className = "app"; root.style.width = W + "px"; root.style.height = H + "px";
+  host.appendChild(root);
+  const compact = W < 1300;
+  let lay = null, view = null, scroller = null;
+
+  function setScenario(sc) {
+    Object.assign(s, { trader: "5a7c2eca46aef81a7ca2145d", sel: null, focus: null, reward: null, menu: null, scenario: sc, query: "", results: null, saving: null, inspector: W > 1080 });
+    const deep = "5d25e4ca86f77409dd5cdf2c";
+    if (sc === "path") { s.sel = pickDeep(); s.inspector = true; }
+    if (sc === "cross") { s.trader = "638f541a29ffd1183d187f57"; s.sel = T.filter(t => t.tr === s.trader).sort((a, b) => unlockPath(b.id).length - unlockPath(a.id).length)[0].id; s.inspector = true; }
+    if (sc === "reward") { s.reward = "5991b51486f77447b112d44f"; s.inspector = true; render(); requestAnimationFrame(firstReward); return; }
+    if (sc === "menu") { s.sel = pickDeep(); s.menu = { id: s.sel }; }
+    if (sc === "saving") { s.sel = pickDeep(); s.saving = s.sel; s.inspector = true; }
+    if (sc === "emptytrader") s.trader = "none";
+    render();
+    if (s.sel) requestAnimationFrame(() => scrollTo(s.sel));
+  }
+  function pickDeep() { return T.filter(t => t.tr === s.trader).sort((a, b) => unlockPath(b.id).length - unlockPath(a.id).length)[0].id; }
+
+  function render() {
+    const sc = s.scenario;
+    root.innerHTML = "";
+    root.insertAdjacentHTML("beforeend", topbar());
+    root.insertAdjacentHTML("beforeend", `<div class="strip"><div class="frame48"></div><div><div class="t">Find an item</div><div class="s">Search with Ctrl K, or scan an item in game</div></div></div>`);
+    const body = el("div", "body"); root.appendChild(body);
+    const col = el("div", "column"); body.appendChild(col);
+    root.insertAdjacentHTML("beforeend", `<div class="statusbar"><span>Game mode ${sc === "nomode" ? "Unknown" : "PvP"}</span><span>Item data ${sc === "loading" ? "loading" : "11:08"}</span><span>Progress ${sc === "progress" || sc === "nomode" ? "unavailable" : "local"}</span><span><i class="dot"></i>Live scan off · no capture</span></div>`);
+    wireTop();
+    if (sc === "loading" || sc === "nodata" || sc === "nomode" || sc === "invalid") {
+      col.appendChild(toolbar(true));
+      const pane = el("div", "pane"); col.appendChild(pane);
+      if (sc === "invalid") {
+        pane.style.background = "var(--canvas)"; pane.style.border = "0";
+        pane.innerHTML = `<div class="banner" data-tone="error" style="margin:0">${glyph("failed")}<div><b>Quest prerequisites in this data can't be drawn</b>The prerequisite list loops back on itself. Prices, item advice and quest progress are not affected. Refreshing item data may fix it.<br><button class="act">Open item data in Settings</button></div></div>`;
+        anno(pane, 30, 104, "Shown only in the Quests room: other rooms keep working (ADR-0053)");
+      } else {
+        const msg = { loading: ["Loading quest data", "Reading quests for PvP…", null],
+          nodata: ["No quest data for PvP yet", "Quest data arrives with item data. Refresh item data to load it.", "Open item data in Settings"],
+          nomode: ["Choose a game mode", "Quests depend on the mode. Pick PvP, PvE or Seasonal in the status bar or in Settings.", "Open General in Settings"] }[sc];
+        pane.innerHTML = `<div class="empty"><h2>${msg[0]}</h2><p>${msg[1]}</p>${msg[2] ? `<button class="btn">${msg[2]}</button>` : ""}</div>`;
+      }
+      if (s.inspector) body.appendChild(inspectorEl());
+      return;
+    }
+    if (sc === "progress") col.insertAdjacentHTML("beforeend", `<div class="banner" data-tone="warn">${glyph("unknown")}<div><b>Progress can't be read for PvP</b>Every quest shows as Unknown and states can't be changed until it can. Local progress could not be loaded: the progress file is locked.</div></div>`);
+    col.appendChild(toolbar(false));
+    if (s.reward) {
+      const n = rewardIndex[s.reward].length;
+      col.insertAdjacentHTML("beforeend", `<div class="filterchip"><button class="chip" aria-pressed="true">${ICON.box} Rewards ${ITEMS[s.reward]} · ${n} quests <span class="x" data-clear-reward>✕</span></button><span class="note" style="margin:0">Matching quests are marked; the others are dimmed. Trader chips count the matches.</span></div>`);
+      col.querySelector("[data-clear-reward]").onclick = () => { s.reward = null; render(); };
+    }
+    const pane = el("div", "pane"); col.appendChild(pane);
+    view = s.trader === "none" ? { local: [], localIds: new Set(), external: [], edges: [] } : traderView(s.trader);
+    const name = s.trader === "none" ? "Arena trader" : TRADER_NAME[s.trader];
+    if (!view.local.length) {
+      pane.innerHTML = `<div class="pane-head"><span class="tn">${name}</span></div><div class="empty"><h2>No quests from ${name} in PvP</h2><p>This trader gives no quests in this mode. Pick another trader above.</p></div>`;
+      if (s.inspector) body.appendChild(inspectorEl());
+      return;
+    }
+    const viewportW = W - 28 - (s.inspector && W > 1080 ? 352 + 14 : 0) - 2;
+    lay = layoutView(view, viewportW);
+    const noMatch = s.reward && !rewardIndex[s.reward].some(q => view.localIds.has(q));
+    pane.innerHTML = `<div class="pane-head"><span class="tn">${name}</span>${noMatch ? `<span class="meta">No quests from ${name} reward ${ITEMS[s.reward]}</span>` : ""}<span class="meta"${noMatch ? ' style="display:none"' : ""}>${view.local.length} quests · ${view.local.length - lay.standalone.length} in chains · ${lay.standalone.length} standalone${view.external.length ? ` · ${view.external.length} from other traders` : ""}</span>
+      <span class="legend"><span>${glyph("unknown")} Unknown</span><span>${glyph("started")} Started</span><span>${glyph("finished")} Finished</span><span>${glyph("failed")} Failed</span><span><i class="dash"></i> Other trader</span></span></div>`;
+    scroller = el("div", "scroller"); scroller.tabIndex = 0; pane.appendChild(scroller);
+    scroller.setAttribute("aria-label", `${name} quest graph`);
+    const cv = el("div", "canvas"); cv.style.width = lay.width + "px"; cv.style.height = lay.height + "px"; scroller.appendChild(cv);
+    const pathSet = s.sel ? new Set([...unlockPath(s.sel), s.sel]) : null;
+    const rewardSet = s.reward ? new Set(rewardIndex[s.reward]) : null;
+    const dimNode = id => pathSet ? !pathSet.has(id) : rewardSet ? !rewardSet.has(id) : false;
+    let svg = `<svg width="${lay.width}" height="${lay.height}">`;
+    for (const p of lay.edgePaths) {
+      const on = pathSet && pathSet.has(p.e.from) && pathSet.has(p.e.to);
+      const dim = (pathSet && !on) || (!pathSet && rewardSet && !(rewardSet.has(p.e.from) && rewardSet.has(p.e.to)));
+      const known = (p.e.st || []).filter(x => x !== "unknown"); const st = known.length && !known.includes("complete") ? " st" : "";
+      const cls = `edge${st}${on ? " on-path" : ""}${dim ? " dim" : ""}`;
+      const [tx, ty] = p.tip;
+      svg += `<path class="${cls}" d="${p.d}"/><path class="arrow${on ? " on-path" : ""}${dim ? " dim" : ""}" d="M${tx},${ty} l-6,-3.5 v7 z"/>`;
+    }
+    cv.insertAdjacentHTML("beforeend", svg + "</svg>");
+    lay.elems.forEach(e => cv.insertAdjacentHTML("beforeend", `<div class="sect" style="top:${e.y + 4}px">${e.text}</div>`));
+    for (const [id, p] of Object.entries(lay.pos)) {
+      const t = byId[id]; const ext = !view.localIds.has(id);
+      const st = sc === "progress" ? "unknown" : (STATE[id] || "unknown");
+      const n = el("div", "node" + (ext ? " ext" : ""));
+      n.dataset.state = st; n.dataset.id = id; n.style.left = p.x + "px"; n.style.top = p.y + "px";
+      if (pathSet && pathSet.has(id)) n.classList.add(id === s.sel ? "selected" : "on-path");
+      if (dimNode(id)) n.classList.add("dim");
+      if (s.focus === id) n.classList.add("kfocus");
+      const rw = rewardSet && rewardSet.has(id) ? `<span class="rw" title="Rewards ${ITEMS[s.reward]}">${ICON.box}${qty(id)}</span>` : "";
+      const pend = s.saving === id ? `<span class="pend">Saving…</span>` : "";
+      n.innerHTML = ext ? `${glyph(st)}<span class="two"><span class="tr">${TRADER_NAME[t.tr] || "Other trader"}</span><span class="nm">${t.n}</span></span>${rw}`
+                        : `${glyph(st)}<span class="nm">${t.n}</span>${rw}${pend}`;
+      n.title = `${t.n} · ${stateWord(st)}${ext ? " · " + TRADER_NAME[t.tr] : ""}`;
+      n.onclick = ev => { ev.stopPropagation(); s.sel = id; s.focus = id; s.menu = null; render(); };
+      n.oncontextmenu = ev => { ev.preventDefault(); ev.stopPropagation(); s.sel = id; s.focus = id; s.menu = { id, x: ev.clientX, y: ev.clientY }; render(); };
+      cv.appendChild(n);
+    }
+    scroller.onclick = () => { if (s.sel || s.menu) { s.sel = null; s.menu = null; render(); } };
+    scroller.onkeydown = keys;
+    if (s.inspector) {
+      if (W <= 1080) { const sc2 = el("div", "scrim"); sc2.onclick = () => { s.inspector = false; render(); }; body.appendChild(sc2); }
+      body.appendChild(inspectorEl());
+    }
+    if (s.menu) openMenu();
+    if (sc === "path" && annos()) { anno(pane, 120, 6, "Selected quest: Ember Glow + inset edge. Its unlock path: Ember Thread. The rest dims."); }
+    if (sc === "cross" && annos()) { anno(pane, 120, 6, "Dashed cards are other traders' quests this trader depends on"); }
+  }
+
+  function qty(id) { const r = byId[id].rw.filter(x => x[1] === s.reward); if (r.some(x => x[2] == null)) return "×?"; return "×" + r.reduce((a, x) => a + x[2], 0); }
+
+  function topbar() {
+    const lbl = t => compact ? "" : `<span>${t}</span>`;
+    return `<div class="topbar">
+      <div class="lockup"><svg class="hex" viewBox="0 0 24 24"><path d="M12 2l8.66 5v10L12 22l-8.66-5V7z" fill="none" stroke="var(--accent)" stroke-width="1.6"/><path d="M8 12h8M12 8v8" stroke="var(--ink-2)" stroke-width="1.4"/></svg>${compact ? "" : `<div><div class="word">BLACKGRID</div><div class="tag">TRACK. PLAN. SURVIVE.</div></div>`}</div>
+      <div class="seg" role="radiogroup" aria-label="Area">
+        <button aria-pressed="false">${ICON.map}Map</button><button aria-pressed="false">${ICON.scan}Scanner</button><button aria-pressed="true" data-anno-quests>${ICON.quests}Quests</button>
+      </div>
+      ${compact ? `<div class="search" style="width:150px">${ICON.search}<span>Search</span></div>` : `<div class="search" style="width:480px">${ICON.search}<span style="flex:1">Search items</span><span class="kbd">Ctrl K</span></div><div class="spacer"></div>`}
+      <div class="timers">In raid<b>—</b><i class="sep"></i>Run-through<b>—</b><i class="sep"></i>Scav<b>Ready</b></div>
+      <button class="ibtn" data-insp aria-pressed="${s.inspector}" title="${s.inspector ? "Close" : "Open"} inspector">${ICON.split}</button>
+      <button class="qbtn" title="Stats">${ICON.stats}${lbl("Stats")}</button><button class="qbtn" title="Import">${ICON.import}${lbl("Import")}</button><button class="qbtn" title="Settings">${ICON.gear}${lbl("Settings")}</button>
+    </div>`;
+  }
+  function wireTop() {
+    root.querySelector("[data-insp]").onclick = () => { s.inspector = !s.inspector; render(); };
+    if (annos() && s.scenario === "normal") { const b = root.querySelector("[data-anno-quests]"); const r = b.getBoundingClientRect(), rr = root.getBoundingClientRect(); const sc = scaleOf(); anno(root, (r.left - rr.left) / sc - 10, (r.bottom - rr.top) / sc + 4, "New third room"); }
+  }
+
+  function toolbar(disabled) {
+    const tb = el("div", "toolbar");
+    const chips = el("div", "chips"); chips.setAttribute("role", "radiogroup"); chips.setAttribute("aria-label", "Trader");
+    for (const [id, name] of TRADERS) {
+      const n = T.filter(t => t.tr === id).length;
+      const hits = s.reward ? rewardIndex[s.reward].filter(q => byId[q].tr === id).length : 0;
+      const c = el("button", "chip"); c.setAttribute("aria-pressed", String(id === s.trader)); if (disabled) c.disabled = true;
+      c.innerHTML = `${name} <span class="n">${n}</span>${hits ? `<span class="hits" title="${hits} rewarding quests">${ICON.box.replace('class="icon"', 'class="icon" style="width:11px;height:11px;vertical-align:-1px"')} ${hits}</span>` : ""}`;
+      c.onclick = () => { const noHit = s.reward && !rewardIndex[s.reward].some(q => byId[q].tr === id); const keep = scroller ? [scroller.scrollTop, scroller.scrollLeft] : null; s.trader = id; s.menu = null; render(); if (s.sel && !lay.pos[s.sel]) { s.sel = null; s.focus = null; render(); } if (noHit && keep) { scroller.scrollTop = keep[0]; scroller.scrollLeft = keep[1]; return; } requestAnimationFrame(() => s.reward ? firstReward() : s.sel && scrollTo(s.sel)); };
+      chips.appendChild(c);
+    }
+    tb.appendChild(chips);
+    const qs = el("div", "qsearch"); qs.innerHTML = `${ICON.search}<input placeholder="Find quest or reward item" aria-label="Find quest or reward item" ${disabled ? "disabled" : ""}>`;
+    const input = qs.querySelector("input"); input.value = s.query;
+    input.oninput = () => { s.query = input.value; s.active = 0; showResults(qs, input); };
+    input.onkeydown = ev => {
+      if (ev.key === "Escape") { s.query = ""; input.value = ""; qs.querySelector(".menu")?.remove(); return; }
+      const its = [...qs.querySelectorAll(".menu .it")]; if (!its.length) return;
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); s.active = Math.max(0, Math.min(its.length - 1, (s.active || 0) + (ev.key === "ArrowDown" ? 1 : -1))); its.forEach((x, i) => x.classList.toggle("active", i === s.active)); its[s.active].scrollIntoView({ block: "nearest" }); }
+      if (ev.key === "Enter") { ev.preventDefault(); its[s.active || 0].click(); }
+    };
+    tb.appendChild(qs);
+    if (s.query) setTimeout(() => showResults(qs, input), 0);
+    return tb;
+  }
+  function showResults(qs, input) {
+    qs.querySelector(".menu")?.remove();
+    const q = s.query.trim().toLowerCase(); if (!q) return;
+    const allQ = T.filter(t => t.n.toLowerCase().includes(q)); const quests = allQ.slice(0, 8);
+    const allI = Object.entries(ITEMS).filter(([id, n]) => n.toLowerCase().includes(q) && rewardIndex[id]); const items = allI.slice(0, 8); const more = `<div class="foot">More matches, keep typing</div>`;
+    const m = el("div", "menu"); m.style.right = "0"; m.style.top = "32px"; m.style.width = "340px"; m.style.overflowY = "auto";
+    const rr = root.getBoundingClientRect(), ir = input.getBoundingClientRect(); const sc0 = scaleOf(); m.style.maxHeight = Math.max(120, (rr.bottom - ir.bottom) / sc0 - 16 - 8) + "px";
+    m.innerHTML = (quests.length ? `<div class="grp">Quests</div>` + quests.map(t => `<div class="it" data-q="${t.id}">${glyph(s.scenario === "progress" ? "unknown" : (STATE[t.id] || "unknown"))}<span class="nm2">${t.n}</span><span class="meta">${TRADER_NAME[t.tr]}</span></div>`).join("") + (allQ.length > 8 ? more : "") : "")
+      + (items.length ? `<div class="grp">Quests that reward an item</div>` + items.map(([id, n]) => `<div class="it" data-i="${id}">${ICON.box}<span class="nm2">${n}</span><span class="meta">${rewardIndex[id].length} quests</span></div>`).join("") + (allI.length > 8 ? more : "") : "")
+      + (!quests.length && !items.length ? `<div class="foot">No quest or reward item matches "${s.query}".</div>` : "");
+    m.querySelectorAll("[data-q]").forEach(x => x.onclick = () => { const t = byId[x.dataset.q]; s.trader = t.tr; s.sel = t.id; s.focus = t.id; s.reward = null; s.query = ""; render(); requestAnimationFrame(() => scrollTo(t.id)); });
+    m.querySelectorAll("[data-i]").forEach(x => x.onclick = () => { s.reward = x.dataset.i; s.query = ""; s.menu = null; render(); requestAnimationFrame(firstReward); });
+    qs.appendChild(m);
+    const its = [...m.querySelectorAll(".it")]; if (its.length) its[Math.min(s.active || 0, its.length - 1)].classList.add("active");
+  }
+
+  function inspectorEl() {
+    const d = el("div", "inspector" + (W <= 1080 ? " overlay" : ""));
+    const sc = s.scenario;
+    if (s.reward && !s.sel) {
+      const ids = rewardIndex[s.reward];
+      d.innerHTML = `<h3>${ITEMS[s.reward]}</h3><div class="sub">Rewarded by ${ids.length} quests in PvP</div>
+        <div class="sec">${TRADERS.filter(([tid]) => ids.some(q => byId[q].tr === tid)).map(([tid, tn]) => `<div class="lbl">${tn}<span class="c">${ids.filter(q => byId[q].tr === tid).length}</span></div>` +
+          ids.filter(q => byId[q].tr === tid).map(q => { const r = byId[q].rw.filter(x => x[1] === s.reward); return `<div class="row" data-go="${q}">${glyph(sc === "progress" ? "unknown" : (STATE[q] || "unknown"))}<span class="nm2">${byId[q].n}</span><span class="meta">${r.map(x => (x[0] === "s" ? "Start" : "Finish") + (x[2] > 1 ? " ×" + x[2] : "")).join(", ")}</span></div>`; }).join("")).join('<div style="height:10px"></div>')}</div>
+        <div class="note">Start rewards come when the quest is accepted, finish rewards when it is handed in. Stock unlocks are not counted.</div>`;
+      d.querySelectorAll("[data-go]").forEach(x => x.onclick = () => { const t = byId[x.dataset.go]; s.trader = t.tr; s.sel = t.id; render(); requestAnimationFrame(() => scrollTo(t.id)); });
+      return d;
+    }
+    if (!s.sel || ["loading", "nodata", "nomode", "invalid", "emptytrader"].includes(sc)) {
+      d.innerHTML = `<h3 style="color:var(--ink-2)">No quest selected</h3><p class="note" style="font-size:12.5px">Select a quest to see the quests that unlock it, what it unlocks and its rewards. Right-click a quest to set its state.</p>`;
+      return d;
+    }
+    const t = byId[s.sel]; const st = sc === "progress" ? "unknown" : (STATE[t.id] || "unknown");
+    const path = unlockPath(t.id); const unl = directUnlocks(t.id);
+    const onPath = new Set([...path, t.id]);
+    const needs = p => { const out = directUnlocks(p).filter(([q]) => onPath.has(q)); if (!out.length) return ""; const w = out.map(([, stt]) => stWords(stt)); return w.every(x => x === w[0]) ? "needed " + w[0] : out.map(([q, stt]) => `${byId[q].n} needs it ${stWords(stt)}`).join("; "); };
+    const flag = (v, w) => v === true ? `<span class="tag">${w}: required</span>` : v === false ? `<span class="tag">${w}: not required</span>` : `<span class="tag dashed">${w}: not checked</span>`;
+    const rwRows = ph => { const r = t.rw.filter(x => x[0] === ph); if (r.length === 1 && r[0][1] === null) return `<div class="note">${ph === "s" ? "Start" : "Finish"} rewards are not known.</div>`; if (!r.length) return `<div class="note">None</div>`;
+      return r.map(x => `<div class="row" style="cursor:default"><span class="nm2">${ITEMS[x[1]] || "Item not in item data"}</span><span class="meta">${x[2] ? "×" + x[2].toLocaleString("en") : "amount unknown"}</span></div>`).join(""); };
+    const disabled = sc === "progress";
+    d.innerHTML = `<h3>${t.n}</h3><div class="sub">${TRADER_NAME[t.tr]}${t.tr !== s.trader ? ` <button class="btn" style="height:20px;font-size:11.5px" data-open-tr>Open in ${TRADER_NAME[t.tr]}'s quests</button>` : ""}</div>
+      <div class="sub" style="margin-top:6px">${flag(t.k, "Kappa")}${flag(t.l, "Lightkeeper")}</div>
+      <div class="sec"><div class="lbl">State</div>
+        <div class="staterow">${glyph(st)}<span class="w">${stateWord(st)}</span>${st !== "unknown" ? `<span class="src">· ${SOURCE[t.id] === "manual" ? "Set by hand" : "From game logs"}</span>` : ""}${s.saving === t.id ? `<span class="saving"><i class="d"></i>Saving…</span>` : ""}</div>
+        <div class="actions"><div class="seg small" role="radiogroup" aria-label="Set state">${["started", "finished", "failed"].map(x => `<button aria-pressed="${st === x}" ${disabled || s.saving ? "disabled style='opacity:.45'" : ""} data-set="${x}">${stateWord(x)}</button>`).join("")}</div>
+          <button class="btn" style="height:24px" ${disabled || st === "unknown" ? "disabled" : ""} data-set="clear">Clear</button>${!disabled && SOURCE[t.id] === "manual" && (UNDO[t.id] || []).length ? `<button class="btn" style="height:24px" data-undo>Undo</button>` : ""}</div>
+        ${disabled ? `<div class="note">Can't change states: local progress could not be loaded.</div>` : `<div class="note">The game logs can change this later; the newest change wins.</div>`}
+      </div>
+      <div class="sec"><div class="lbl">Unlock path<span class="c">${path.length ? `${path.length} known quests before this one` : "No prerequisites"}</span></div>
+        ${path.map(p => { const ps = sc === "progress" ? "unknown" : (STATE[p] || "unknown"); return `<div class="row" data-go="${p}">${glyph(ps)}<span class="nm2">${byId[p].n}${byId[p].tr !== t.tr ? ` <span class="meta" style="margin:0">· ${TRADER_NAME[byId[p].tr]}</span>` : ""}</span><span class="meta">${stateWord(ps)} · ${needs(p)}</span></div>`; }).join("")}
+        ${path.length ? `<div class="note">In unlock order: each quest comes after the quests it needs.</div>` : ""}
+      </div>
+      <div class="sec"><div class="lbl">Unlocks<span class="c">${unl.length || "Nothing"}</span></div>
+        ${unl.map(([q, stt]) => `<div class="row" data-go="${q}">${glyph(sc === "progress" ? "unknown" : (STATE[q] || "unknown"))}<span class="nm2">${byId[q].n}</span><span class="meta">${byId[q].tr !== t.tr ? TRADER_NAME[byId[q].tr] + " · " : ""}needs it ${stWords(stt)}</span></div>`).join("")}</div>
+      <div class="sec"><div class="lbl">Rewards</div><div class="note" style="margin:0 0 2px">On start</div>${rwRows("s")}<div class="note" style="margin:8px 0 2px">On finish</div>${rwRows("f")}</div>`;
+    d.querySelectorAll("[data-go]").forEach(x => x.onclick = () => { const q = byId[x.dataset.go]; s.trader = q.tr; s.sel = q.id; render(); requestAnimationFrame(() => scrollTo(q.id)); });
+    d.querySelectorAll("[data-set]").forEach(x => x.onclick = () => setState(t.id, x.dataset.set));
+    const ub = d.querySelector("[data-undo]"); if (ub) ub.onclick = () => undo(t.id);
+    const o = d.querySelector("[data-open-tr]"); if (o) o.onclick = () => { s.trader = t.tr; render(); requestAnimationFrame(() => scrollTo(t.id)); };
+    return d;
+  }
+  function setState(id, v) { (UNDO[id] ||= []).push([STATE[id], SOURCE[id]]); if (v === "clear") delete STATE[id]; else STATE[id] = v; SOURCE[id] = "manual"; s.menu = null; renderAll(); }
+  function undo(id) { const prev = (UNDO[id] || []).pop(); if (!prev) return; if (prev[0]) STATE[id] = prev[0]; else delete STATE[id]; if (prev[1]) SOURCE[id] = prev[1]; else delete SOURCE[id]; s.menu = null; renderAll(); }
+
+  function openMenu() {
+    const id = s.menu.id; const t = byId[id]; const st = s.scenario === "progress" ? "unknown" : (STATE[id] || "unknown");
+    const disabled = s.scenario === "progress";
+    const m = el("div", "menu"); m.setAttribute("role", "menu");
+    const ext = !view.localIds.has(id);
+    m.innerHTML = `<div class="head"><div class="nm">${t.n}</div><div class="st">${stateWord(st)}${st !== "unknown" ? " · " + (SOURCE[id] === "manual" ? "set by hand" : "from game logs") : ""}</div></div>
+      ${["started", "finished", "failed"].map(x => `<div class="it" role="menuitemradio" aria-checked="${st === x}" ${disabled ? 'aria-disabled="true"' : ""} data-set="${x}"><span class="check">${st === x ? "✓" : ""}</span>Mark ${stateWord(x).toLowerCase()}</div>`).join("")}
+      <div class="it" role="menuitem" ${disabled || st === "unknown" ? 'aria-disabled="true"' : ""} data-set="clear"><span class="check"></span>Clear state<span class="meta">back to Unknown</span></div>
+      ${!disabled && SOURCE[id] === "manual" && (UNDO[id] || []).length ? `<div class="it" role="menuitem" data-undo><span class="check"></span>Undo last change</div>` : ""}
+      <div class="sep"></div>
+      ${ext ? `<div class="it" role="menuitem" data-open><span class="check"></span>Open in ${TRADER_NAME[t.tr]}'s quests</div>` : ""}
+      <div class="it" role="menuitem" data-details><span class="check"></span>Show details</div>
+      <div class="foot">${disabled ? "Can't change states: local progress could not be loaded." : "The game logs can change this later; the newest change wins."}</div>`;
+    root.appendChild(m);
+    const node = root.querySelector(`.node[data-id="${id}"]`); const rr = root.getBoundingClientRect(), nr = node.getBoundingClientRect(); const sc = scaleOf();
+    let x = s.menu.x != null ? (s.menu.x - rr.left) / sc : (nr.left - rr.left) / sc, y = s.menu.y != null ? (s.menu.y - rr.top) / sc : (nr.bottom - rr.top) / sc + 4;
+    const pr = scroller.getBoundingClientRect(); const paneR = (pr.right - rr.left) / sc, paneB = (pr.bottom - rr.top) / sc;
+    x = Math.min(x, paneR - 236); y = Math.min(y, paneB - 290); m.style.left = x + "px"; m.style.top = y + "px";
+    m.querySelectorAll("[data-set]").forEach(x2 => x2.onclick = () => { if (x2.getAttribute("aria-disabled") !== "true") setState(id, x2.dataset.set); });
+    const u = m.querySelector("[data-undo]"); if (u) u.onclick = () => undo(id);
+    const o = m.querySelector("[data-open]"); if (o) o.onclick = () => { s.trader = t.tr; s.menu = null; render(); requestAnimationFrame(() => scrollTo(id)); };
+    m.querySelector("[data-details]").onclick = () => { s.menu = null; s.inspector = true; render(); };
+    const items = [...m.querySelectorAll(".it")].filter(e => e.getAttribute("aria-disabled") !== "true"); items.forEach(e => e.tabIndex = -1);
+    m.onkeydown = ev => { const k = items.indexOf(document.activeElement);
+      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") { ev.preventDefault(); const n = (k + (ev.key === "ArrowDown" ? 1 : items.length - 1)) % items.length; items[n].focus(); }
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); document.activeElement.click(); }
+      if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); s.menu = null; render(); scroller.focus(); } };
+    if (s.menu.x == null && items.length) requestAnimationFrame(() => items[0].focus());
+    if (annos() && s.scenario === "menu") anno(root, x, y - 24, "Opened by right-click, the Menu key or Shift F10");
+  }
+
+  function keys(ev) {
+    if (!lay) return;
+    const ids = Object.keys(lay.pos); const cur = s.focus && lay.pos[s.focus] ? s.focus : ids[0];
+    const p = lay.pos[cur];
+    const pick = cand => { if (!cand.length) return null; cand.sort((a, b) => a[1] - b[1]); return cand[0][0]; };
+    let nx = null;
+    const order = ids.slice().sort((a, b) => lay.pos[a].x - lay.pos[b].x || lay.pos[a].y - lay.pos[b].y);
+    const xs = [...new Set(order.map(i => lay.pos[i].x))];
+    const col = dx => { const k = xs.indexOf(p.x) + dx; return k < 0 || k >= xs.length ? [] : ids.filter(i => lay.pos[i].x === xs[k]).map(i => [i, Math.abs(lay.pos[i].y - p.y)]); };
+    const k = order.indexOf(cur);
+    if (ev.key === "ArrowRight") nx = pick(view.edges.filter(e => e.from === cur && lay.pos[e.to]).map(e => [e.to, Math.abs(lay.pos[e.to].y - p.y)])) || pick(col(1));
+    if (ev.key === "ArrowLeft") nx = pick(view.edges.filter(e => e.to === cur && lay.pos[e.from]).map(e => [e.from, Math.abs(lay.pos[e.from].y - p.y)])) || pick(col(-1));
+    if (ev.key === "ArrowDown") nx = order[k + 1] || null;
+    if (ev.key === "ArrowUp") nx = k > 0 ? order[k - 1] : null;
+    if (ev.key === "Home") nx = order[0];
+    if (ev.key === "End") nx = order[order.length - 1];
+    if (ev.key === "Enter" || ev.key === " ") { s.sel = cur; s.focus = cur; render(); scroller.focus(); ev.preventDefault(); return; }
+    if (ev.key === "ContextMenu" || (ev.key === "F10" && ev.shiftKey)) { s.sel = cur; s.focus = cur; s.menu = { id: cur }; render(); ev.preventDefault(); return; }
+    if (ev.key === "Escape") { if (s.menu) s.menu = null; else s.sel = null; render(); scroller.focus(); return; }
+    if (!s.focus && ev.key.startsWith("Arrow")) nx = cur;
+    if (nx) { s.focus = nx; ev.preventDefault(); const top = scroller.scrollTop, left = scroller.scrollLeft; render(); scroller.scrollTop = top; scroller.scrollLeft = left; scrollTo(nx); scroller.focus(); }
+  }
+  function scrollTo(id) {
+    if (!lay || !lay.pos[id] || !scroller) return; const p = lay.pos[id];
+    const vw = scroller.clientWidth, vh = scroller.clientHeight;
+    if (p.x < scroller.scrollLeft || p.x + G.W > scroller.scrollLeft + vw) scroller.scrollLeft = Math.max(0, p.x - vw / 3);
+    if (p.y < scroller.scrollTop || p.y + G.H > scroller.scrollTop + vh) scroller.scrollTop = Math.max(0, p.y - vh / 3);
+  }
+  function firstReward() { if (!lay || !s.reward) return; const hits = rewardIndex[s.reward].filter(id => lay.pos[id]).sort((a, b) => lay.pos[a].y - lay.pos[b].y || lay.pos[a].x - lay.pos[b].x); if (hits.length) scrollTo(hits[0]); }
+  function scaleOf() { const m = /scale\(([\d.]+)\)/.exec(host.style.transform || ""); return m ? +m[1] : 1; }
+  return { setScenario, render };
+}
+function el(tag, cls) { const e = document.createElement(tag); if (cls) e.className = cls; return e; }
+function annos() { return document.getElementById("annos").checked; }
+function anno(parent, x, y, text) { const a = el("div", "anno"); a.style.left = x + "px"; a.style.top = y + "px"; a.textContent = text; if (getComputedStyle(parent).position === "static") parent.style.position = "relative"; parent.appendChild(a); }
+
+const wideHost = document.getElementById("wide-host"), narrowHost = document.getElementById("narrow-host");
+const wide = App(wideHost, 1660, 870), narrow = App(narrowHost, 960, 720);
+function fit() { const avail = document.body.clientWidth - 56; const sc = Math.min(1, avail / 1662); wideHost.style.transform = `scale(${sc})`; wideHost.style.transformOrigin = "0 0"; wideHost.parentElement.style.height = (872 * sc) + "px"; }
+function renderAll() { wide.render(); narrow.render(); }
+function applyScenario() { const v = document.getElementById("scenario").value; wide.setScenario(v); narrow.setScenario(v); }
+document.getElementById("scenario").onchange = applyScenario;
+document.getElementById("annos").onchange = applyScenario;
+document.getElementById("theme").onchange = e => { document.querySelectorAll(".app").forEach(a => a.dataset.theme = e.target.value); document.body.dataset.pageTheme = e.target.value; };
+window.addEventListener("resize", fit);
+if (location.hash) { const [sc, th] = location.hash.slice(1).split(","); document.getElementById("scenario").value = sc; if (th) { document.getElementById("theme").value = th; document.querySelectorAll(".app").forEach(a => a.dataset.theme = th); document.body.dataset.pageTheme = th; } }
+document.fonts.ready.then(() => { fit(); applyScenario(); });
+fit(); applyScenario();
+</script>
+</body>
+</html>

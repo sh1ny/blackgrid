@@ -121,8 +121,9 @@ class _Access extends ChangeNotifier implements LocalProgressAccess {
   Future<ProgressResult<ProgressEvent>> appendManual(
     GameMode mode,
     ProgressTarget target,
-    ProgressValue value,
-  ) async {
+    ProgressValue value, {
+    ProgressWriteFence? fence,
+  }) async {
     writes.add((target, value));
     if (target == failTarget) {
       return const ProgressFailure(ProgressStorageFailure('disk full'));
@@ -136,8 +137,9 @@ class _Access extends ChangeNotifier implements LocalProgressAccess {
   Future<ProgressResult<ProgressEvent>> undo(
     GameMode mode,
     String cycleId,
-    String targetEventId,
-  ) async {
+    String targetEventId, {
+    ProgressWriteFence? fence,
+  }) async {
     undone.add(targetEventId);
     final target = events[targetEventId]!;
     final event = seed(
@@ -153,8 +155,9 @@ class _Access extends ChangeNotifier implements LocalProgressAccess {
   Future<ProgressResult<ProgressEvent>> redo(
     GameMode mode,
     String cycleId,
-    String undoEventId,
-  ) async {
+    String undoEventId, {
+    ProgressWriteFence? fence,
+  }) async {
     final original = events[events[undoEventId]!.undoOf]!;
     final event = seed(original.target, original.value);
     _changed();
