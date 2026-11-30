@@ -32,9 +32,9 @@ Test names follow the repository's `<capability>: <scenario>` convention. Rows m
 | quest-tree → Trader graph separates chains from standalone quests | Only an external prerequisite | `test/ui/quests/quest_tree_layout_test.dart` | quest-tree: Only an external prerequisite | green |
 | quest-tree → Oversized chains fall back to a grid | Sparse long chain | `test/ui/quests/quest_tree_layout_test.dart` | quest-tree: Sparse long chain | green |
 | quest-tree → Oversized chains fall back to a grid | Dense two-column view | `test/ui/quests/quest_tree_layout_test.dart` | quest-tree: Dense two-column view | green |
-| quest-tree → Nodes and edges never overlap | Every trader at both widths | `test/ui/quests/quest_tree_geometry_test.dart` | quest-tree: Every trader at both widths | red |
+| quest-tree → Nodes and edges never overlap | Every trader at both widths | `test/ui/quests/quest_tree_geometry_test.dart` | quest-tree: Every trader at both widths | green |
 | quest-tree → Nodes and edges never overlap | Edge spanning several columns | `test/ui/quests/quest_tree_layout_test.dart` | quest-tree: Edge spanning several columns | green |
-| quest-tree → Nodes and edges never overlap | Long quest name | `test/ui/quests/quest_tree_geometry_test.dart` | quest-tree: Long quest name | red |
+| quest-tree → Nodes and edges never overlap | Long quest name | `test/ui/quests/quest_tree_geometry_test.dart` | quest-tree: Long quest name | green |
 | quest-tree → Prerequisites from other traders appear in place | Cross-trader prerequisite | `test/ui/quests/quests_screen_test.dart` | quest-tree: Cross-trader prerequisite | green |
 | quest-tree → Prerequisites from other traders appear in place | Opening the owning trader | `test/ui/quests/quests_screen_test.dart` | quest-tree: Opening the owning trader | green |
 | quest-tree → Prerequisites from other traders appear in place | Owning trader not in the catalog | `test/ui/quests/quests_screen_test.dart` | quest-tree: Owning trader not in the catalog | green |
@@ -49,7 +49,7 @@ Test names follow the repository's `<capability>: <scenario>` convention. Rows m
 | quest-tree → Search finds quests and reward items | Item result | `test/application/quest_tree_controller_test.dart` | quest-tree: Item result | green |
 | quest-tree → Search finds quests and reward items | No match | `test/application/quest_tree_controller_test.dart` | quest-tree: No match | green |
 | quest-tree → Search finds quests and reward items | Item that no quest rewards | `test/application/quest_tree_controller_test.dart` | quest-tree: Item that no quest rewards | green |
-| quest-tree → Search results work by keyboard | Picking by keyboard at 960 pixels | `test/ui/shell_quests_test.dart` | quest-tree: Picking by keyboard at 960 pixels | red |
+| quest-tree → Search results work by keyboard | Picking by keyboard at 960 pixels | `test/ui/shell_quests_test.dart` | quest-tree: Picking by keyboard at 960 pixels | green |
 | quest-tree → Reward filter marks the quests that reward an item | Filter across traders | `test/application/quest_tree_controller_test.dart` | quest-tree: Filter across traders | green |
 | quest-tree → Reward filter marks the quests that reward an item | Quantity unknown | `test/application/quest_tree_controller_test.dart` | quest-tree: Quantity unknown | green |
 | quest-tree → Reward filter marks the quests that reward an item | Selection and filter together | `test/ui/quests/quests_screen_test.dart` | quest-tree: Selection and filter together | green |
@@ -90,9 +90,9 @@ Test names follow the repository's `<capability>: <scenario>` convention. Rows m
 | quest-tree → Keyboard reaches every quest and action | No neighbour | `test/ui/quests/quest_keyboard_test.dart` | quest-tree: No neighbour | green |
 | quest-tree → Quest menu and labels work without a pointer | Picking by keyboard | `test/ui/quests/quest_menu_test.dart` | quest-tree: Picking by keyboard | green |
 | quest-tree → Quest menu and labels work without a pointer | Screen reader label | `test/ui/quests/quests_screen_test.dart` | quest-tree: Screen reader label | green |
-| workspace-shell → Selection semantics survive the new layout | Selection changes across areas | `test/ui/shell_test.dart` | workspace-shell: Selection changes across areas | red |
+| workspace-shell → Selection semantics survive the new layout | Selection changes across areas | `test/ui/shell_test.dart` | workspace-shell: Selection changes across areas | green |
 | workspace-shell → Selection semantics survive the new layout | History and later rejected scan | `test/ui/shell_test.dart` | workspace-shell: History and later rejected scan | green |
-| workspace-shell → Answer precedes the workspace | Answer first in both areas | `test/ui/shell_test.dart` | workspace-shell: Answer first in both areas | red |
+| workspace-shell → Answer precedes the workspace | Answer first in both areas | `test/ui/shell_test.dart` | workspace-shell: Answer first in both areas | green |
 | workspace-shell → Answer precedes the workspace | Missing item and long reason | `test/ui/shell_test.dart` | workspace-shell: Missing item and long reason | green |
 | workspace-shell → Answer precedes the workspace | Price and stable normal height | `test/ui/shell_test.dart` | workspace-shell: Price and stable normal height | green |
 | workspace-shell → Answer precedes the workspace | Found in raid sits beside the verdict | `test/ui/shell_test.dart` | workspace-shell: Found in raid sits beside the verdict | green |
@@ -103,30 +103,30 @@ Test names follow the repository's `<capability>: <scenario>` convention. Rows m
 | workspace-shell → Answer precedes the workspace | Price block without a Flea price | `test/ui/shell_test.dart` | workspace-shell: Price block without a Flea price | green |
 | workspace-shell → Top bar keeps navigation and timers reachable | Wide navigation | `test/ui/shell_test.dart` | workspace-shell: Wide navigation | green |
 | workspace-shell → Top bar keeps navigation and timers reachable | Narrow navigation and disabled timers | `test/ui/shell_test.dart` | workspace-shell: Narrow navigation and disabled timers | green |
-| workspace-shell → Top bar keeps navigation and timers reachable | Anchored search results and explicit selection | `test/ui/shell_test.dart` | workspace-shell: Anchored search results and explicit selection | red |
+| workspace-shell → Top bar keeps navigation and timers reachable | Anchored search results and explicit selection | `test/ui/shell_test.dart` | workspace-shell: Anchored search results and explicit selection | green |
 | workspace-shell → Top bar keeps navigation and timers reachable | Wide tools alignment | `test/ui/shell_test.dart` | workspace-shell: Wide tools alignment | green |
 | workspace-shell → Top bar keeps navigation and timers reachable | Tools reach the right edge on a very wide window | `test/ui/shell_test.dart` | workspace-shell: Tools reach the right edge on a very wide window | green |
-| workspace-shell → Top bar keeps navigation and timers reachable | Segmented area switch | `test/ui/shell_test.dart` | workspace-shell: Segmented area switch | red |
-| workspace-shell → Top bar keeps navigation and timers reachable | Three segments at 960 pixels | `test/ui/shell_quests_test.dart` | workspace-shell: Three segments at 960 pixels | red |
-| workspace-shell → Top bar keeps navigation and timers reachable | Areas stay mounted | `test/ui/shell_quests_test.dart` | workspace-shell: Areas stay mounted | red |
+| workspace-shell → Top bar keeps navigation and timers reachable | Segmented area switch | `test/ui/shell_test.dart` | workspace-shell: Segmented area switch | green |
+| workspace-shell → Top bar keeps navigation and timers reachable | Three segments at 960 pixels | `test/ui/shell_quests_test.dart` | workspace-shell: Three segments at 960 pixels | green |
+| workspace-shell → Top bar keeps navigation and timers reachable | Areas stay mounted | `test/ui/shell_quests_test.dart` | workspace-shell: Areas stay mounted | green |
 | workspace-shell → Inspector preserves the workspace | Docked details | `test/ui/shell_test.dart` | workspace-shell: Docked details | green |
 | workspace-shell → Inspector preserves the workspace | Resize with open details | `test/ui/shell_test.dart` | workspace-shell: Resize with open details | green |
 | workspace-shell → Inspector preserves the workspace | Scanner history leads the inspector | `test/ui/shell_test.dart` | workspace-shell: Scanner history leads the inspector | green |
 | workspace-shell → Inspector preserves the workspace | Initial inspector state follows window width | `test/ui/shell_test.dart` | workspace-shell: Initial inspector state follows window width | green |
 | workspace-shell → Inspector preserves the workspace | Map inspector holds working lists | `test/ui/shell_test.dart` | workspace-shell: Map inspector holds working lists | green |
 | workspace-shell → Inspector preserves the workspace | Quests without quest data | `test/ui/shell_test.dart` | workspace-shell: Quests without quest data | green |
-| workspace-shell → Inspector preserves the workspace | Quests inspector follows the selection | `test/ui/shell_quests_test.dart` | workspace-shell: Quests inspector follows the selection | red |
+| workspace-shell → Inspector preserves the workspace | Quests inspector follows the selection | `test/ui/shell_quests_test.dart` | workspace-shell: Quests inspector follows the selection | green |
 | settings-page → Settings opens as a page | Open and go back | `test/ui/settings_page_shell_test.dart` | settings-page: Open and go back | green |
 | settings-page → Settings opens as a page | Inspector hidden while open | `test/ui/settings_page_shell_test.dart` | settings-page: Inspector hidden while open | green |
 | settings-page → Settings opens as a page | Switch area from Settings | `test/ui/settings_page_shell_test.dart` | settings-page: Switch area from Settings | green |
-| settings-page → Settings opens as a page | Choose the area Settings was opened from | `test/ui/settings_page_shell_test.dart` | settings-page: Choose the area Settings was opened from | red |
+| settings-page → Settings opens as a page | Choose the area Settings was opened from | `test/ui/settings_page_shell_test.dart` | settings-page: Choose the area Settings was opened from | green |
 | settings-page → Settings opens as a page | Item search from Settings | `test/ui/settings_page_shell_test.dart` | settings-page: Item search from Settings | green |
 | settings-page → Settings opens as a page | Escape with an unsaved invalid edit | `test/ui/settings_page_shell_test.dart` | settings-page: Escape with an unsaved invalid edit | green |
 | settings-page → Settings opens as a page | Map keys while Settings is open | `test/ui/settings_page_shell_test.dart` | settings-page: Map keys while Settings is open | green |
 | settings-page → Settings opens as a page | Escape with a valid edit | `test/ui/settings_page_shell_test.dart` | settings-page: Escape with a valid edit | green |
 | settings-page → Settings opens as a page | Scan while Settings is open | `test/ui/settings_page_shell_test.dart` | settings-page: Scan while Settings is open | green |
 | settings-page → Settings opens as a page | Settings action while open | `test/ui/settings_page_shell_test.dart` | settings-page: Settings action while open | green |
-| settings-page → Settings opens as a page | Back to Quests | `test/ui/settings_page_shell_test.dart` | settings-page: Back to Quests | red |
+| settings-page → Settings opens as a page | Back to Quests | `test/ui/settings_page_shell_test.dart` | settings-page: Back to Quests | green |
 
 ## 1. Write fence in local progress (manual-progress delta)
 
@@ -173,11 +173,11 @@ Design: **Node and edge styles**, **Menu and inspector**, **Keyboard and focus**
 
 Design: D1, D4, C6, C12, and the workspace-shell and settings-page deltas.
 
-- [ ] 5.1 Write failing tests in `test/ui/shell_quests_test.dart`: three segments at 960 and 1660, areas stay mounted, the inspector content per area, selection continuity across all three areas, search picking by keyboard at 960×720 (the list fits and Down reaches the last result), and Ctrl F working only in Quests and doing nothing while Settings is open. At 960×720, Shift F10 on a quest, Show details by keyboard and Escape return focus to that quest. Update the changed rows in `test/ui/shell_test.dart` (Selection changes across areas, Answer first in both areas, Anchored search results and explicit selection, Segmented area switch) and `test/ui/settings_page_shell_test.dart` (Choose the area Settings was opened from, Back to Quests). Verify that they fail.
-- [ ] 5.2 Add Quests as the third segment in `lib/ui/shell.dart` next to Map and Scan, keep the answer strip above it (C12), mount it like the other areas, and add "Back to Quests" to Settings. Verify that the 5.1 tests pass and flip their rows green.
-- [ ] 5.3 Write `test/ui/quests/quest_tree_geometry_test.dart` with `loadRealFonts()` at 960×720 and 1660×870 inside the real shell. Check every trader of the three fixture modes per segment, and draw a synthetic long wrapping name and an external node with a trader label and a reward badge. If the run is long, tag it `@Tags(['qualification'])` and say so in the PR. Verify that it passes, flip Every trader at both widths and Long quest name green, and confirm that this proves the M11 exit criterion "no node/edge overlap at 960 px and full width".
-- [ ] 5.4 C6: write the constraint as a `///` doc comment on `QuestsSection` in `lib/ui/map_quests_section.dart`, and confirm that `test/ui/map_quests_section_test.dart` still passes. C12: confirm that the requirement "Answer precedes the workspace" in `specs/workspace-shell/spec.md` states it. Verify by reading both.
-- [ ] 5.5 Re-run the `green` rows of the test map unchanged: `test/ui/shell_test.dart`, `test/ui/real_fonts_layout_test.dart` and `test/ui/settings_page_shell_test.dart`. Verify that they pass with no edits to those tests' expectations.
+- [x] 5.1 Write failing tests in `test/ui/shell_quests_test.dart`: three segments at 960 and 1660, areas stay mounted, the inspector content per area, selection continuity across all three areas, search picking by keyboard at 960×720 (the list fits and Down reaches the last result), and Ctrl F working only in Quests and doing nothing while Settings is open. At 960×720, Shift F10 on a quest, Show details by keyboard and Escape return focus to that quest. Update the changed rows in `test/ui/shell_test.dart` (Selection changes across areas, Answer first in both areas, Anchored search results and explicit selection, Segmented area switch) and `test/ui/settings_page_shell_test.dart` (Choose the area Settings was opened from, Back to Quests). Verify that they fail.
+- [x] 5.2 Add Quests as the third segment in `lib/ui/shell.dart` next to Map and Scan, keep the answer strip above it (C12), mount it like the other areas, and add "Back to Quests" to Settings. Verify that the 5.1 tests pass and flip their rows green.
+- [x] 5.3 Write `test/ui/quests/quest_tree_geometry_test.dart` with `loadRealFonts()` at 960×720 and 1660×870 inside the real shell. Check every trader of the three fixture modes per segment, and draw a synthetic long wrapping name and an external node with a trader label and a reward badge. If the run is long, tag it `@Tags(['qualification'])` and say so in the PR. Verify that it passes, flip Every trader at both widths and Long quest name green, and confirm that this proves the M11 exit criterion "no node/edge overlap at 960 px and full width".
+- [x] 5.4 C6: write the constraint as a `///` doc comment on `QuestsSection` in `lib/ui/map_quests_section.dart`, and confirm that `test/ui/map_quests_section_test.dart` still passes. C12: confirm that the requirement "Answer precedes the workspace" in `specs/workspace-shell/spec.md` states it. Verify by reading both.
+- [x] 5.5 Re-run the `green` rows of the test map unchanged: `test/ui/shell_test.dart`, `test/ui/real_fonts_layout_test.dart` and `test/ui/settings_page_shell_test.dart`. Verify that they pass with no edits to those tests' expectations.
 
 ## 6. Design system record and final checks
 

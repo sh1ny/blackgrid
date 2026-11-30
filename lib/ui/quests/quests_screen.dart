@@ -306,116 +306,113 @@ class QuestsScreenState extends State<QuestsScreen> {
     final colors = context.ember;
     final area = q.areaState;
     _measureNode(context);
-    return Padding(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          LayoutBuilder(
-            builder: (context, constraints) {
-              final search = SizedBox(
-                width: math.min(280.0, constraints.maxWidth),
-                child: QuestSearch(
-                  controller: q,
-                  focusNode: _searchFocus,
-                  enabled: area is QuestReady,
-                ),
-              );
-              final chips = _TraderChips(controller: q);
-              return MediaQuery.sizeOf(context).width <= 960 ||
-                      constraints.maxWidth < 610
-                  ? Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (q.traders.isNotEmpty) ...[
-                          chips,
-                          const SizedBox(height: 8),
-                        ],
-                        search,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final search = SizedBox(
+              width: math.min(280.0, constraints.maxWidth),
+              child: QuestSearch(
+                controller: q,
+                focusNode: _searchFocus,
+                enabled: area is QuestReady,
+              ),
+            );
+            final chips = _TraderChips(controller: q);
+            return MediaQuery.sizeOf(context).width <= 960 ||
+                    constraints.maxWidth < 610
+                ? Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (q.traders.isNotEmpty) ...[
+                        chips,
+                        const SizedBox(height: 8),
                       ],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(child: chips),
-                        const SizedBox(width: 12),
-                        search,
-                      ],
-                    );
-            },
-          ),
-          if (q.rewardItemId case final item?) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: _RewardChip(
-                name: q.itemName(item),
-                clear: q.clearRewardFilter,
-              ),
-            ),
-          ],
-          const SizedBox(height: 10),
-          if ((area is QuestReady ? q.progress.progressUnavailableReason : null)
-              case final reason?) ...[
-            _QuestBanner(
-              title: "Progress can't be read for ${modeLabel(q.mode)}",
-              message: reason,
-            ),
-            const SizedBox(height: 10),
-          ],
-          Expanded(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.panel,
-                borderRadius: BorderRadius.circular(EmberRadius.l),
-                border: Border.all(color: colors.hairline),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(1),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(EmberRadius.l - 1),
-                  child: switch (area) {
-                    QuestReady() => _ready(q.view!, q.currentTrader!),
-                    QuestNoMode() => const Center(
-                      child: Text('Choose a game mode'),
-                    ),
-                    QuestLoading() => const Center(
-                      child: Text('Loading quest data'),
-                    ),
-                    QuestNoData() => Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'No quest data for ${modeLabel(q.mode)} yet',
-                            style: EmberType.title,
-                          ),
-                          OutlinedButton(
-                            onPressed: widget.onOpenItemData,
-                            child: const Text('Open item data in Settings'),
-                          ),
-                        ],
-                      ),
-                    ),
-                    QuestInvalid(:final cause) => Align(
-                      alignment: Alignment.topCenter,
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: _QuestBanner(
-                          title:
-                              "Quest prerequisites in this data can't be drawn",
-                          message:
-                              '$cause Prices, item advice and quest progress are not affected. Refreshing item data may fix it.',
-                          action: widget.onOpenItemData,
-                        ),
-                      ),
-                    ),
-                  },
-                ),
-              ),
+                      search,
+                    ],
+                  )
+                : Row(
+                    children: [
+                      Expanded(child: chips),
+                      const SizedBox(width: 12),
+                      search,
+                    ],
+                  );
+          },
+        ),
+        if (q.rewardItemId case final item?) ...[
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: _RewardChip(
+              name: q.itemName(item),
+              clear: q.clearRewardFilter,
             ),
           ),
         ],
-      ),
+        const SizedBox(height: 10),
+        if ((area is QuestReady ? q.progress.progressUnavailableReason : null)
+            case final reason?) ...[
+          _QuestBanner(
+            title: "Progress can't be read for ${modeLabel(q.mode)}",
+            message: reason,
+          ),
+          const SizedBox(height: 10),
+        ],
+        Expanded(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.panel,
+              borderRadius: BorderRadius.circular(EmberRadius.l),
+              border: Border.all(color: colors.hairline),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(1),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(EmberRadius.l - 1),
+                child: switch (area) {
+                  QuestReady() => _ready(q.view!, q.currentTrader!),
+                  QuestNoMode() => const Center(
+                    child: Text('Choose a game mode'),
+                  ),
+                  QuestLoading() => const Center(
+                    child: Text('Loading quest data'),
+                  ),
+                  QuestNoData() => Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'No quest data for ${modeLabel(q.mode)} yet',
+                          style: EmberType.title,
+                        ),
+                        OutlinedButton(
+                          onPressed: widget.onOpenItemData,
+                          child: const Text('Open item data in Settings'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  QuestInvalid(:final cause) => Align(
+                    alignment: Alignment.topCenter,
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: _QuestBanner(
+                        title:
+                            "Quest prerequisites in this data can't be drawn",
+                        message:
+                            '$cause Prices, item advice and quest progress are not affected. Refreshing item data may fix it.',
+                        action: widget.onOpenItemData,
+                      ),
+                    ),
+                  ),
+                },
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
