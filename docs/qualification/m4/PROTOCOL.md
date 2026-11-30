@@ -36,7 +36,7 @@ Before the first scan, record the setup as an `environment` block with the field
 }
 ```
 
-Use the same setup for the Blackgrid session (step 2) and the reference baseline (step 4). A field you cannot read stays `null` with a reason.
+Use the same setup for the Targrid session (step 2) and the reference baseline (step 4). A field you cannot read stays `null` with a reason.
 
 ## 2. Live session, recording off
 

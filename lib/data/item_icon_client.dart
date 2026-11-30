@@ -94,7 +94,7 @@ class ItemIconClient {
   ItemIconClient({
     required this._client,
     this.timeout = const Duration(seconds: 15),
-    this.userAgent = 'Blackgrid/0.1.0',
+    this.userAgent = 'Targrid/0.1.0',
   });
   final http.Client _client;
 

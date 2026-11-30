@@ -25,6 +25,9 @@ import 'package:targrid/maps/prepared_map.dart'
 
 import 'svg.dart';
 
+/// User-Agent shared by input acquisition and artwork refresh requests.
+const mapPreparationUserAgent = 'Targrid/1 independent offline map preparation';
+
 File packFile(Directory root, String relative) {
   if (relative.isEmpty ||
       relative.contains('\\') ||
@@ -779,10 +782,7 @@ Future<void> acquireInputs(Directory root) async {
   Future<Uint8List> fetch(String path, String url) async {
     final response = await client.get(
       Uri.parse(url),
-      headers: {
-        'User-Agent': 'Blackgrid/1 independent offline map preparation',
-        'Accept': '*/*',
-      },
+      headers: {'User-Agent': mapPreparationUserAgent, 'Accept': '*/*'},
     );
     if (response.statusCode != 200) {
       throw HttpException(

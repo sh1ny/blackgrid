@@ -317,10 +317,7 @@ Future<void> runPrepare(
           fetch: (uri) async {
             final response = await client.get(
               uri,
-              headers: {
-                'User-Agent': 'Blackgrid/1 independent offline map preparation',
-                'Accept': '*/*',
-              },
+              headers: {'User-Agent': mapPreparationUserAgent, 'Accept': '*/*'},
             );
             if (response.statusCode != 200) {
               throw HttpException(
