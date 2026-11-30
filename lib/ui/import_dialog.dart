@@ -105,8 +105,8 @@ class _ImportDialogState extends State<ImportDialog> {
           setState(() {
             preview = null;
             error =
-                'The import was saved, but Blackgrid could not reload it. '
-                'Restart Blackgrid to see the imported data.';
+                'The import was saved, but Targrid could not reload it. '
+                'Restart Targrid to see the imported data.';
           });
         }
         return;
@@ -131,7 +131,7 @@ class _ImportDialogState extends State<ImportDialog> {
     final candidate = preview;
     return [
       (_) => Text(
-        'Enter the paths of the files you want to import. Blackgrid only reads them and never changes them. It does not look for files on its own and does not import tokens.',
+        'Enter the paths of the files you want to import. Targrid only reads them and never changes them. It does not look for files on its own and does not import tokens.',
         style: secondary,
       ),
       (_) => const SizedBox(height: EmberSpace.md),

@@ -1,8 +1,8 @@
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/progress_facts.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
-import 'package:blackgrid/domain/raid_timers.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/progress_facts.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
+import 'package:targrid/domain/raid_timers.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _id = LogRecordId('folder', LogFile.backend, 0);

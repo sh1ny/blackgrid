@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_logo.dart';
 
-/// The Blackgrid brand lockup: the hex logo, the `BLACKGRID` wordmark and the
+/// The Targrid brand lockup: the hex logo, the `TARGRID` wordmark and the
 /// `TRACK. PLAN. SURVIVE.` tagline.
 ///
 /// This is the only place where Ember's no-capitals rule is lifted (DESIGN.md
@@ -24,7 +24,7 @@ class BrandLockup extends StatelessWidget {
 
   final bool _startup;
 
-  static const _wordmark = 'BLACKGRID';
+  static const _wordmark = 'TARGRID';
   static const _tagline = 'TRACK. PLAN. SURVIVE.';
 
   @override

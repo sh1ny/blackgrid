@@ -1,4 +1,4 @@
-import 'package:blackgrid/domain/alerts.dart';
+import 'package:targrid/domain/alerts.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

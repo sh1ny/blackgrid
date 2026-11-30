@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/settings.dart';
 
 /// A database whose settings writes can be held at [saveGate].
 class GatedDatabase extends BlackgridDatabase {

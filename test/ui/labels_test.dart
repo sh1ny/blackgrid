@@ -1,11 +1,11 @@
-import 'package:blackgrid/application/catalog_controller.dart';
-import 'package:blackgrid/application/progress_authority.dart';
-import 'package:blackgrid/application/scan_coordinator.dart';
-import 'package:blackgrid/domain/inspection_context.dart';
-import 'package:blackgrid/domain/map_session.dart';
-import 'package:blackgrid/domain/raid_panel_text_parser.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/ui/labels.dart';
+import 'package:targrid/application/catalog_controller.dart';
+import 'package:targrid/application/progress_authority.dart';
+import 'package:targrid/application/scan_coordinator.dart';
+import 'package:targrid/domain/inspection_context.dart';
+import 'package:targrid/domain/map_session.dart';
+import 'package:targrid/domain/raid_panel_text_parser.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/ui/labels.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void _expectPlain<T extends Enum>(List<T> values, String Function(T) label) {

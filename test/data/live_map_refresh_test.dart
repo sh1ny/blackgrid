@@ -2,9 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/live_map_refresh.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/maps/live_map_snapshot.dart';
+import 'package:targrid/data/live_map_refresh.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/maps/live_map_snapshot.dart';
 import 'package:http/http.dart' as http;
 import 'package:test/test.dart';
 

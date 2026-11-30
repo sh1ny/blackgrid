@@ -6,12 +6,12 @@ import 'dart:ui' show Size;
 
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:blackgrid/application/map_controller.dart';
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/domain/map_floors.dart';
-import 'package:blackgrid/maps/native_map_scene.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
-import 'package:blackgrid/maps/prepared_map_loader.dart';
+import 'package:targrid/application/map_controller.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/domain/map_floors.dart';
+import 'package:targrid/maps/native_map_scene.dart';
+import 'package:targrid/maps/prepared_map.dart';
+import 'package:targrid/maps/prepared_map_loader.dart';
 
 import '../support/prepared_pack_manifest.dart';
 

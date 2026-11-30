@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/app_services.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/ui/app.dart';
-import 'package:blackgrid/ui/app_logo.dart';
-import 'package:blackgrid/ui/brand_lockup.dart';
-import 'package:blackgrid/ui/ember/ember_tokens.dart';
+import 'package:targrid/application/app_services.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/ui/app.dart';
+import 'package:targrid/ui/app_logo.dart';
+import 'package:targrid/ui/brand_lockup.dart';
+import 'package:targrid/ui/ember/ember_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,10 +41,10 @@ void main() {
       expect(find.byType(BrandLockup), findsOneWidget);
       expectStartupLogo(tester);
       final logo = tester.getTopLeft(find.byType(AppLogo)).dy;
-      final name = tester.getTopLeft(find.text('BLACKGRID')).dy;
+      final name = tester.getTopLeft(find.text('TARGRID')).dy;
       final tagline = tester.getTopLeft(find.text('TRACK. PLAN. SURVIVE.')).dy;
-      expect(logo, lessThan(name), reason: 'logo above BLACKGRID');
-      expect(name, lessThan(tagline), reason: 'tagline below BLACKGRID');
+      expect(logo, lessThan(name), reason: 'logo above TARGRID');
+      expect(name, lessThan(tagline), reason: 'tagline below TARGRID');
       expect(
         tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
         ember.canvas,
@@ -109,7 +109,7 @@ void main() {
   );
 
   const newer =
-      'Your data was saved by a newer version of Blackgrid. Install that version or a later one to open it. Your data has not been changed.';
+      'Your data was saved by a newer version of Targrid. Install that version or a later one to open it. Your data has not been changed.';
   const generic =
       'Local storage or current-user protection could not be opened. Existing data is not reset, downgraded or deleted.';
 
@@ -125,6 +125,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text(newer), findsOneWidget);
+    expect(find.text('TARGRID'), findsOneWidget);
     expect(find.text(generic), findsNothing);
     expect(find.text('Retry opening local storage'), findsOneWidget);
   });

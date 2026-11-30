@@ -3,9 +3,9 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/maps/map_marker_icons.dart';
-import 'package:blackgrid/ui/map_workspace.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/maps/map_marker_icons.dart';
+import 'package:targrid/ui/map_workspace.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

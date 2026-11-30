@@ -1,5 +1,5 @@
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Map<String, Object?> _record({Object? raidTimers = _absent}) {

@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 import 'calibration.dart';
 import 'pack.dart';
 
-import 'package:blackgrid/maps/live_map_normalizer.dart' show canonicalJson;
+import 'package:targrid/maps/live_map_normalizer.dart' show canonicalJson;
 
 const usage = '''Independent offline map preparation (standalone Dart)
   dart run tool/maps/prepare.dart acquire --raw <fresh-directory>
@@ -317,10 +317,7 @@ Future<void> runPrepare(
           fetch: (uri) async {
             final response = await client.get(
               uri,
-              headers: {
-                'User-Agent': 'Blackgrid/1 independent offline map preparation',
-                'Accept': '*/*',
-              },
+              headers: {'User-Agent': mapPreparationUserAgent, 'Accept': '*/*'},
             );
             if (response.statusCode != 200) {
               throw HttpException(

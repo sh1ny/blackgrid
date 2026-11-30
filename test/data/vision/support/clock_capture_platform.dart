@@ -1,4 +1,4 @@
-import 'package:blackgrid/data/capture/capture_native.dart';
+import 'package:targrid/data/capture/capture_native.dart';
 
 import 'holdable_vision_native.dart';
 

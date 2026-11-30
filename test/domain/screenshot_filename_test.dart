@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/domain/map_geometry.dart';
-import 'package:blackgrid/domain/screenshot_filename.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/domain/map_geometry.dart';
+import 'package:targrid/domain/screenshot_filename.dart';
 
 void main() {
   test('supplied filename structure supports synthetic signed XYZ and rounded XYZW', () {

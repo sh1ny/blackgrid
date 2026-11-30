@@ -1,4 +1,4 @@
-import 'package:blackgrid/domain/map_marker_query.dart';
+import 'package:targrid/domain/map_marker_query.dart';
 import 'package:test/test.dart';
 
 void main() {

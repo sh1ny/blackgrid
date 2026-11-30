@@ -1,9 +1,9 @@
-import 'package:blackgrid/application/accepted_scan.dart';
-import 'package:blackgrid/application/scan_epoch.dart';
-import 'package:blackgrid/application/session_scan_state.dart';
-import 'package:blackgrid/data/vision/inspection_fir.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/decision.dart';
+import 'package:targrid/application/accepted_scan.dart';
+import 'package:targrid/application/scan_epoch.dart';
+import 'package:targrid/application/session_scan_state.dart';
+import 'package:targrid/data/vision/inspection_fir.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/decision.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 AcceptedScan scan(int reportId, {String itemId = 'b'}) => AcceptedScan(

@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/maps/prepared_map_loader.dart';
+import 'package:targrid/maps/prepared_map_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 // The codec is the runtime's own transitive dependency; a direct pin would
 // reintroduce the toolchain pin this change removes.

@@ -1,10 +1,10 @@
 import 'dart:ui' as ui;
 
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/domain/marker_categories.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/ui/app.dart';
-import 'package:blackgrid/ui/map_workspace.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/domain/marker_categories.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/ui/app.dart';
+import 'package:targrid/ui/map_workspace.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';

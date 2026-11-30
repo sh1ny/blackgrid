@@ -1,15 +1,15 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/application/app_services.dart';
-import 'package:blackgrid/application/scan_coordinator.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/data/vision/marker_template.dart';
-import 'package:blackgrid/data/vision/vision_image.dart';
-import 'package:blackgrid/data/vision/vision_job.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/inspection_context.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/application/app_services.dart';
+import 'package:targrid/application/scan_coordinator.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/data/vision/marker_template.dart';
+import 'package:targrid/data/vision/vision_image.dart';
+import 'package:targrid/data/vision/vision_job.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/inspection_context.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

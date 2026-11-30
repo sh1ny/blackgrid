@@ -1,5 +1,5 @@
-import 'package:blackgrid/maps/map_palette.dart';
-import 'package:blackgrid/ui/ember/ember_tokens.dart';
+import 'package:targrid/maps/map_palette.dart';
+import 'package:targrid/ui/ember/ember_tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

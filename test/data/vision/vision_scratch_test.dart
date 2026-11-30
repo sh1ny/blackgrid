@@ -1,11 +1,11 @@
 import 'dart:ffi';
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/vision/tesseract_binding.dart';
-import 'package:blackgrid/data/vision/vision_image.dart';
-import 'package:blackgrid/data/vision/vision_native.dart' show OcrText;
-import 'package:blackgrid/data/vision/vision_primitives.dart';
-import 'package:blackgrid/data/vision/vision_scratch.dart';
+import 'package:targrid/data/vision/tesseract_binding.dart';
+import 'package:targrid/data/vision/vision_image.dart';
+import 'package:targrid/data/vision/vision_native.dart' show OcrText;
+import 'package:targrid/data/vision/vision_primitives.dart';
+import 'package:targrid/data/vision/vision_scratch.dart';
 import 'package:ffi/ffi.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,12 +1,12 @@
 import 'dart:convert';
 
-import 'package:blackgrid/application/map_controller.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
-import 'package:blackgrid/ui/map_workspace.dart';
-import 'package:blackgrid/ui/pin_editor.dart';
+import 'package:targrid/application/map_controller.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/maps/prepared_map.dart';
+import 'package:targrid/ui/map_workspace.dart';
+import 'package:targrid/ui/pin_editor.dart';
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';

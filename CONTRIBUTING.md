@@ -1,8 +1,8 @@
-# Contributing to Blackgrid
+# Contributing to Targrid
 
-Thanks for helping. Blackgrid is a helper app for Escape from Tarkov that runs next to the game on Windows. It shows where you are on the map, which extracts you have this raid, and whether an item is worth keeping or selling. It reads only game logs and your screen, and never touches the game.
+Thanks for helping. Targrid is a helper app for Escape from Tarkov that runs next to the game on Windows. It shows where you are on the map, which extracts you have this raid, and whether an item is worth keeping or selling. It reads only game logs and your screen, and never touches the game.
 
-Blackgrid has public releases. Bug reports from players are the most useful thing you can send.
+Targrid has public releases. Bug reports from players are the most useful thing you can send.
 
 ## Ways to help
 
@@ -19,7 +19,7 @@ Much of the maintainers' own work is done with AI coding agents, and an automate
 
 ## Setup
 
-Blackgrid builds on Windows only. Install [mise](https://mise.jdx.dev/); it provides the pinned Flutter. Don't use a `flutter` from elsewhere on your `PATH`.
+Targrid builds on Windows only. Install [mise](https://mise.jdx.dev/); it provides the pinned Flutter. Don't use a `flutter` from elsewhere on your `PATH`.
 
 ```sh
 mise install
@@ -37,9 +37,9 @@ Tests tagged `qualification` need a built bundle and native DLLs and take much l
 - **Commit messages** follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, for example `fix(map): show transits on Reserve`. If you get it wrong, a maintainer will fix it when merging.
 - **Write it yourself.** Don't copy code from other projects, including translating it from another language. Adding a dependency is fine when its licence is compatible, but mention it in the pull request.
 
-### Rules specific to Blackgrid
+### Rules specific to Targrid
 
-- **Never touch the game.** Blackgrid must not read, scan or attach to the game's process memory, send input to it, or control its window. Anti-cheat can ban players for that, so a change that does any of it can't be accepted.
+- **Never touch the game.** Targrid must not read, scan or attach to the game's process memory, send input to it, or control its window. Anti-cheat can ban players for that, so a change that does any of it can't be accepted.
 - Anything that needs the game running is tested by the maintainer, by hand. In your PR, say what you couldn't test; that's expected, not a problem.
 - Price, quest and item data come from [tarkov.dev](https://tarkov.dev) and TarkovTracker. If that data is wrong at the source, it needs fixing there.
 - If `pubspec.lock` changes the resolved version of `vector_graphics`, `vector_graphics_compiler`, `vector_graphics_codec`, `image` or `xml`, run `mise run maps:check`. If it fails, run `mise run maps:rebuild` and commit the regenerated maps with the lockfile change.

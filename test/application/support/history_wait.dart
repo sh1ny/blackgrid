@@ -1,7 +1,7 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/history_controller.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/application/history_controller.dart';
+import 'package:targrid/domain/settings.dart';
 
 /// Completes once [history] holds a row for which [matches] is true.
 Future<void> untilRow(

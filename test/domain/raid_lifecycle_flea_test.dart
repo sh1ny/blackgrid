@@ -1,5 +1,5 @@
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 DateTime _t(String hms) {

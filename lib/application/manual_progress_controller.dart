@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:flutter/foundation.dart';
 
 import '../domain/catalog.dart';

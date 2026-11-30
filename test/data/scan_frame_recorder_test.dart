@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:blackgrid/data/scan_frame_recorder.dart';
+import 'package:targrid/data/scan_frame_recorder.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 RecordedScan _scan(String id) => RecordedScan(

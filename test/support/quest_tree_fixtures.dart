@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 
-import '../../packages/blackgrid_progress/test/support/quest_graph_fixture.dart'
+import '../../packages/targrid_progress/test/support/quest_graph_fixture.dart'
     show questFixtureRoot, questFixtureRoutes, verifyQuestProjection;
 
 /// Loads all three hash-verified quest projections from the app test root.
@@ -11,7 +11,7 @@ import '../../packages/blackgrid_progress/test/support/quest_graph_fixture.dart'
 /// The frozen projections contain trader IDs but no trader dictionary, so the
 /// fixture supplies the display names used to measure labels.
 Map<String, ProgressCatalog> questTreeFixtures() {
-  const root = 'packages/blackgrid_progress/$questFixtureRoot';
+  const root = 'packages/targrid_progress/$questFixtureRoot';
   final manifest = jsonDecode(
     File('$root/manifest.json').readAsStringSync(),
   ) as Map<String, dynamic>;

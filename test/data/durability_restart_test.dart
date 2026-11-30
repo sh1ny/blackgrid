@@ -1,8 +1,8 @@
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/data/legacy_import.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/import_preview.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/data/legacy_import.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/import_preview.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:test/test.dart';
 
 import '../fixtures/m1/catalog/fixture.dart';

@@ -1,4 +1,4 @@
-import 'package:blackgrid/domain/map_place_labels.dart';
+import 'package:targrid/domain/map_place_labels.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _viewport = PlaceLabelViewport(width: 800, height: 600);

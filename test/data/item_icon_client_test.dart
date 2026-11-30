@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:blackgrid/data/item_icon_client.dart';
+import 'package:targrid/data/item_icon_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -89,17 +89,28 @@ void main() {
       expect(IconFormat.jpg.extension, 'jpg');
     });
 
-    test('sends the User-Agent, GET, and If-None-Match', () async {
+    test('sends the Targrid User-Agent, GET, and If-None-Match', () async {
       final seen = _RecordingClient(
         (_) => _streamed(const Stream.empty(), 304),
       );
-      final client = ItemIconClient(client: seen, userAgent: 'Blackgrid/9.9.9');
+      final client = ItemIconClient(client: seen);
       final result = await client.fetch(_link, etag: '"v1"');
       expect(result, isA<IconNotModified>());
       final request = seen.requests.single;
       expect(request.method, 'GET');
-      expect(request.headers['User-Agent'], 'Blackgrid/9.9.9');
+      expect(request.headers['User-Agent'], 'Targrid/0.1.0');
       expect(request.headers['If-None-Match'], '"v1"');
+    });
+
+    test('sends a configured User-Agent without changing it', () async {
+      final seen = _RecordingClient(
+        (_) => _streamed(const Stream.empty(), 304),
+      );
+      await ItemIconClient(
+        client: seen,
+        userAgent: 'fixture/9.9.9',
+      ).fetch(_link);
+      expect(seen.requests.single.headers['User-Agent'], 'fixture/9.9.9');
     });
 
     test('a 302 is IconFailed and not followed', () async {

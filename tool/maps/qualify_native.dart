@@ -7,11 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:http/http.dart' as http;
 
-import 'package:blackgrid/application/app_services.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/ui/app.dart';
+import 'package:targrid/application/app_services.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/ui/app.dart';
 
 // Run explicitly with Flutter --profile or --release. This exercises the real
 // packaged map capability in the real shell, with isolated state and no HTTP.

@@ -1,7 +1,6 @@
-import 'package:blackgrid/domain/map_marker_query.dart';
-import 'package:blackgrid/maps/live_map_normalizer.dart'
-    show prepareQuestMarkers;
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/domain/map_marker_query.dart';
+import 'package:targrid/maps/live_map_normalizer.dart' show prepareQuestMarkers;
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:test/test.dart';
 
 /// One task with a zone objective and a quest-item objective on `source-customs`.

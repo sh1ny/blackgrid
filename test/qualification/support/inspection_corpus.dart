@@ -11,11 +11,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/application/output_path_guard.dart';
-import 'package:blackgrid/data/capture/capture_geometry.dart';
-import 'package:blackgrid/data/capture/capture_snapshot.dart';
-import 'package:blackgrid/data/vision/inspection_evidence.dart';
-import 'package:blackgrid/domain/title_matching.dart';
+import 'package:targrid/application/output_path_guard.dart';
+import 'package:targrid/data/capture/capture_geometry.dart';
+import 'package:targrid/data/capture/capture_snapshot.dart';
+import 'package:targrid/data/vision/inspection_evidence.dart';
+import 'package:targrid/domain/title_matching.dart';
 import 'package:image/image.dart' as img;
 
 /// The full-client job deadline the report is measured against.

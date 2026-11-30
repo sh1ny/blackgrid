@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/data/scan_timing_log.dart';
+import 'package:targrid/data/scan_timing_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// In-memory sink whose operations can be held or failed by the test.

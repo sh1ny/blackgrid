@@ -165,7 +165,7 @@ List<String> _forbiddenDependencies(YamlMap document) {
 
 void main() {
   test('package declares and imports nothing Flutter, Windows or IO', () {
-    final pubspec = File('packages/blackgrid_progress/pubspec.yaml');
+    final pubspec = File('packages/targrid_progress/pubspec.yaml');
     expect(pubspec.existsSync(), isTrue);
     final document = loadYaml(pubspec.readAsStringSync()) as YamlMap;
     final sdkDependencies = _forbiddenDependencies(document);
@@ -177,7 +177,7 @@ void main() {
 
     final offenders = <String>[];
     for (final file in _filesUnder(
-      Directory('packages/blackgrid_progress/lib'),
+      Directory('packages/targrid_progress/lib'),
       dartOnly: true,
     )) {
       for (final uri in _forbiddenImports(file.readAsStringSync())) {

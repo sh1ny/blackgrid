@@ -1,6 +1,6 @@
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/marker_categories.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/marker_categories.dart';
+import 'package:targrid/maps/prepared_map.dart';
 
 /// A human-readable summary derived from prepared marker facts.
 class MarkerPresentation {

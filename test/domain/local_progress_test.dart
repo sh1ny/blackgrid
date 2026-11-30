@@ -1,7 +1,7 @@
 import 'dart:convert';
 
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/local_progress.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/local_progress.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _scope = ProgressScope(mode: GameMode.pvp, cycleId: 'cycle');

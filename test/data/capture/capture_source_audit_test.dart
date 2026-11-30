@@ -253,7 +253,7 @@ void main() {
       () {
         const sources = <String>[
           "import '../data/capture/capture_service.dart';",
-          "import 'package:blackgrid/data/capture/capture_native.dart';",
+          "import 'package:targrid/data/capture/capture_native.dart';",
           'final s = InputTriggerSource(platform);',
         ];
         for (final path in const [

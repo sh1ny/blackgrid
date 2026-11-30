@@ -1,9 +1,9 @@
 import 'dart:ffi';
 import 'dart:io';
 
-import 'package:blackgrid/data/capture/capture_failure.dart';
-import 'package:blackgrid/data/capture/capture_native.dart';
-import 'package:blackgrid/data/capture/capture_snapshot.dart';
+import 'package:targrid/data/capture/capture_failure.dart';
+import 'package:targrid/data/capture/capture_native.dart';
+import 'package:targrid/data/capture/capture_snapshot.dart';
 import 'package:ffi/ffi.dart';
 
 import 'fake_capture_platform.dart';

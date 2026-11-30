@@ -1,11 +1,11 @@
-import 'package:blackgrid/application/scan_coordinator.dart';
-import 'package:blackgrid/data/capture/capture_failure.dart';
-import 'package:blackgrid/data/vision/inspection_evidence.dart';
-import 'package:blackgrid/domain/title_matching.dart';
-import 'package:blackgrid/ui/labels.dart';
-import 'package:blackgrid/ui/scan_evidence_panel.dart';
-import 'package:blackgrid/ui/scanner_sections.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
+import 'package:targrid/application/scan_coordinator.dart';
+import 'package:targrid/data/capture/capture_failure.dart';
+import 'package:targrid/data/vision/inspection_evidence.dart';
+import 'package:targrid/domain/title_matching.dart';
+import 'package:targrid/ui/labels.dart';
+import 'package:targrid/ui/scan_evidence_panel.dart';
+import 'package:targrid/ui/scanner_sections.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

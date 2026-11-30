@@ -2,8 +2,8 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blackgrid/data/raid_panel_ocr.dart';
-import 'package:blackgrid/domain/raid_panel_text_parser.dart';
+import 'package:targrid/data/raid_panel_ocr.dart';
+import 'package:targrid/domain/raid_panel_text_parser.dart';
 
 void main() {
   test(

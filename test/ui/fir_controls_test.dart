@@ -1,8 +1,8 @@
-import 'package:blackgrid/application/scan_epoch.dart';
-import 'package:blackgrid/application/selection_controller.dart';
-import 'package:blackgrid/data/vision/inspection_fir.dart';
-import 'package:blackgrid/domain/inspection_context.dart';
-import 'package:blackgrid/ui/answer_strip.dart';
+import 'package:targrid/application/scan_epoch.dart';
+import 'package:targrid/application/selection_controller.dart';
+import 'package:targrid/data/vision/inspection_fir.dart';
+import 'package:targrid/domain/inspection_context.dart';
+import 'package:targrid/ui/answer_strip.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

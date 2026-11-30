@@ -1,11 +1,11 @@
 import 'dart:convert';
 
-import 'package:blackgrid/data/game_log/game_log_parsers.dart';
-import 'package:blackgrid/data/game_log/game_locations.dart';
-import 'package:blackgrid/data/game_log/log_file_tail.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/data/game_log/game_log_parsers.dart';
+import 'package:targrid/data/game_log/game_locations.dart';
+import 'package:targrid/data/game_log/log_file_tail.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:test/test.dart';
 
 const _app = '2026-10-28 19:41:06.991|1.2.5.0.48146|Info|application|';

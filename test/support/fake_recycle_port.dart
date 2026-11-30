@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/recycle_port.dart';
+import 'package:targrid/application/recycle_port.dart';
 
 /// One pending call captured by [FakeRecyclePort].
 final class FakeRecycleCall {

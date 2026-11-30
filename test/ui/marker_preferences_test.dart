@@ -3,12 +3,12 @@ import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:blackgrid/application/settings_controller.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/maps/map_marker_icons.dart';
-import 'package:blackgrid/ui/ember/theme_access.dart';
-import 'package:blackgrid/ui/ember/ember_toggle_switch.dart';
-import 'package:blackgrid/ui/marker_preferences.dart';
+import 'package:targrid/application/settings_controller.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/maps/map_marker_icons.dart';
+import 'package:targrid/ui/ember/theme_access.dart';
+import 'package:targrid/ui/ember/ember_toggle_switch.dart';
+import 'package:targrid/ui/marker_preferences.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

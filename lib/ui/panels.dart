@@ -185,7 +185,7 @@ class CollapsibleGridPanel extends StatelessWidget {
   );
 }
 
-@Preview(name: 'Blackgrid panel in the dark room', size: Size(500, 280))
+@Preview(name: 'Targrid panel in the dark room', size: Size(500, 280))
 Widget panelPreview() => MaterialApp(
   theme: blackgridTheme(Brightness.dark),
   home: const Scaffold(

@@ -1,6 +1,6 @@
-import 'package:blackgrid/application/audio_port.dart';
-import 'package:blackgrid/domain/alerts.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
+import 'package:targrid/application/audio_port.dart';
+import 'package:targrid/domain/alerts.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/alerts_support.dart';

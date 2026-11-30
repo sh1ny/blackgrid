@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/vision/inspection_title_crop.dart';
-import 'package:blackgrid/data/vision/vision_image.dart';
+import 'package:targrid/data/vision/inspection_title_crop.dart';
+import 'package:targrid/data/vision/vision_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// A white one-channel image with black pixels at [ink], each `(x, y)`.

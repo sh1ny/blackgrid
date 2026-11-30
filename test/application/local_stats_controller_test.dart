@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/local_stats_controller.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/local_stats.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
+import 'package:targrid/application/local_stats_controller.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/local_stats.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 

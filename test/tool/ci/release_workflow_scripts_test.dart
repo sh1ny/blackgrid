@@ -169,15 +169,18 @@ void main() {
       final steps = ((gates['jobs'] as Map)['gates'] as Map)['steps'] as List;
       return (steps.singleWhere(
         (s) =>
-            (s as Map)['name'] == 'Refuse a tag from before release publishing',
+            (s as Map)['name'] ==
+            'Refuse tags from before Targrid or missing release tools',
       ) as Map).cast<String, dynamic>();
     }
 
-    ProcessResult runGuard(String miseToml) {
+    ProcessResult runGuard(String miseToml, {String package = 'targrid'}) {
       final probe = Process.runSync('pwsh', ['-NoProfile', '-Command', '1']);
       expect(probe.exitCode, 0, reason: 'the guard step needs pwsh on PATH');
       final dir = Directory('${h.root.path}/tree')..createSync();
       File('${dir.path}/mise.toml').writeAsStringSync(miseToml);
+      File('${dir.path}/pubspec.yaml')
+          .writeAsStringSync('name: $package\r\nversion: 0.5.0\r\n');
       final script = File('${h.root.path}/guard.ps1')
         ..writeAsStringSync('${guard()['run']}');
       return Process.runSync(
@@ -193,7 +196,10 @@ void main() {
         '[tasks."package:release"]\nrun = "x"\n[tasks.analyze]\nrun = "y"\n',
       );
       expect(result.exitCode, isNot(0));
-      expect('${result.stderr}${result.stdout}', contains('v0.5.0 predates'));
+      expect(
+        '${result.stderr}',
+        contains('v0.5.0 predates release publishing'),
+      );
     });
 
     test('the tooling guard refuses a tree without maps:check', () {
@@ -216,6 +222,20 @@ void main() {
       );
       expect(result.exitCode, 0, reason: '${result.stderr}');
     });
+
+    test(
+      'the tooling guard refuses Blackgrid despite complete release tasks',
+      () {
+        final result = runGuard(
+          '[tasks."release:verify-tag"]\nrun = "x"\n'
+          '[tasks."package:release"]\nrun = "y"\n'
+          '[tasks."maps:check"]\nrun = "z"\n',
+          package: 'blackgrid',
+        );
+        expect(result.exitCode, isNot(0));
+        expect('${result.stderr}', contains('v0.5.0 predates Targrid'));
+      },
+    );
   });
 
   group('publish', () {

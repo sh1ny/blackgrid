@@ -6,16 +6,16 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/capture/capture_frame.dart';
-import 'package:blackgrid/data/capture/capture_native.dart';
-import 'package:blackgrid/data/vision/inspection_geometry.dart';
-import 'package:blackgrid/data/vision/inspection_recognition.dart';
-import 'package:blackgrid/data/vision/marker_template.dart';
-import 'package:blackgrid/data/vision/vision_job.dart';
-import 'package:blackgrid/data/vision/vision_primitives.dart'
+import 'package:targrid/data/capture/capture_frame.dart';
+import 'package:targrid/data/capture/capture_native.dart';
+import 'package:targrid/data/vision/inspection_geometry.dart';
+import 'package:targrid/data/vision/inspection_recognition.dart';
+import 'package:targrid/data/vision/marker_template.dart';
+import 'package:targrid/data/vision/vision_job.dart';
+import 'package:targrid/data/vision/vision_primitives.dart'
     show visionInterCubic;
-import 'package:blackgrid/data/vision/vision_runtime.dart';
-import 'package:blackgrid/data/vision/vision_service.dart';
+import 'package:targrid/data/vision/vision_runtime.dart';
+import 'package:targrid/data/vision/vision_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// How long one stage may take before the test reports where it stuck.

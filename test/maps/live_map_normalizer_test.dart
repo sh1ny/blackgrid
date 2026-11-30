@@ -2,7 +2,7 @@ import 'package:test/test.dart';
 
 import '../../tool/maps/calibration.dart';
 
-import 'package:blackgrid/maps/live_map_normalizer.dart'
+import 'package:targrid/maps/live_map_normalizer.dart'
     show
         LiveMapBinding,
         LiveMapSourceBodies,

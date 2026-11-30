@@ -1,6 +1,6 @@
-import 'package:blackgrid/ui/panels.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
-import 'package:blackgrid/ui/ember/ember_tokens.dart';
+import 'package:targrid/ui/panels.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
+import 'package:targrid/ui/ember/ember_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

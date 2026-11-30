@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/local_progress.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/ui/app.dart' show isNewerDatabaseError;
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/local_progress.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/ui/app.dart' show isNewerDatabaseError;
 import 'package:drift/native.dart';
 // ignore: experimental_member_use
 import 'package:drift/remote.dart';

@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:blackgrid/data/local_paths.dart';
-import 'package:blackgrid/data/retired_tokens.dart';
+import 'package:targrid/data/local_paths.dart';
+import 'package:targrid/data/retired_tokens.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -11,7 +11,7 @@ void main() {
 
   setUp(() {
     temp = Directory.systemTemp.createTempSync('retired-tokens-');
-    paths = LocalPaths(Directory('${temp.path}${sep}Blackgrid')..createSync());
+    paths = LocalPaths(Directory('${temp.path}${sep}Targrid')..createSync());
   });
   tearDown(() => temp.deleteSync(recursive: true));
 
@@ -24,7 +24,7 @@ void main() {
   test('local-data-durability: Upgrade with saved tokens', () async {
     put('credentials${sep}pvp.dpapi');
     put('credentials${sep}pve.dpapi');
-    put('blackgrid.sqlite');
+    put('targrid.sqlite');
     put('logs${sep}scan-timings.jsonl');
     put('item-icons${sep}a.png');
 

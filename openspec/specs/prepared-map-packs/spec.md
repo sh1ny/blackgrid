@@ -501,3 +501,10 @@ Only rebuilding the verified v4 active generation SHALL translate legacy floor c
 #### Scenario: A v5 candidate retains a legacy floor band
 - **WHEN** a candidate's v5 floor record or calibration holds a legacy direct `heightBand`, even with internally consistent hashes
 - **THEN** validation rejects it naming the affected map and floor, without changing the active generation
+
+### Requirement: Offline map preparation requests identify Targrid
+When acquiring inputs or refreshing artwork, the map preparation tools SHALL identify their source requests with `User-Agent: Targrid/1 independent offline map preparation`. The product token SHALL NOT change source URLs, stored provenance, hashes, or the offline reproducibility check.
+
+#### Scenario: An offline map preparation fetch identifies Targrid
+- **WHEN** map preparation downloads a source for input acquisition or an artwork refresh
+- **THEN** its GET carries `User-Agent: Targrid/1 independent offline map preparation`

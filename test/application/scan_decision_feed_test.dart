@@ -1,12 +1,12 @@
-import 'package:blackgrid/application/scan_decision_feed.dart';
-import 'package:blackgrid/application/scan_epoch.dart';
-import 'package:blackgrid/application/selection_controller.dart';
-import 'package:blackgrid/application/session_scan_state.dart';
-import 'package:blackgrid/data/vision/inspection_fir.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/inspection_context.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/domain/title_matching.dart';
+import 'package:targrid/application/scan_decision_feed.dart';
+import 'package:targrid/application/scan_epoch.dart';
+import 'package:targrid/application/selection_controller.dart';
+import 'package:targrid/application/session_scan_state.dart';
+import 'package:targrid/data/vision/inspection_fir.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/inspection_context.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/domain/title_matching.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 

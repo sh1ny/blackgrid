@@ -1,18 +1,18 @@
 import 'dart:io';
 
-import 'package:blackgrid/application/selection_controller.dart';
-import 'package:blackgrid/data/scan_frame_recorder.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/decision.dart';
-import 'package:blackgrid/domain/settings.dart' show ActivitySource;
-import 'package:blackgrid/ui/ember/ember_theme.dart';
-import 'package:blackgrid/ui/ember/ember_tokens.dart';
-import 'package:blackgrid/ui/ember/theme_access.dart';
-import 'package:blackgrid/ui/evidence_panels.dart';
-import 'package:blackgrid/ui/freshness_tag.dart';
-import 'package:blackgrid/ui/panels.dart';
-import 'package:blackgrid/ui/scanner_screen.dart';
-import 'package:blackgrid/ui/scanner_sections.dart';
+import 'package:targrid/application/selection_controller.dart';
+import 'package:targrid/data/scan_frame_recorder.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/decision.dart';
+import 'package:targrid/domain/settings.dart' show ActivitySource;
+import 'package:targrid/ui/ember/ember_theme.dart';
+import 'package:targrid/ui/ember/ember_tokens.dart';
+import 'package:targrid/ui/ember/theme_access.dart';
+import 'package:targrid/ui/evidence_panels.dart';
+import 'package:targrid/ui/freshness_tag.dart';
+import 'package:targrid/ui/panels.dart';
+import 'package:targrid/ui/scanner_screen.dart';
+import 'package:targrid/ui/scanner_sections.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

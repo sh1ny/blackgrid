@@ -1,6 +1,6 @@
-import 'package:blackgrid/application/settings_controller.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/application/settings_controller.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 

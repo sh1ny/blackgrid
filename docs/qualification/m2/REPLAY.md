@@ -29,23 +29,23 @@ $env:BLACKGRID_REPLAY_OUT = 'D:\replay\run-1'
 mise exec -- flutter test --tags qualification test/qualification/targeted_region_replay_test.dart
 ```
 
-Copy the session folders out of `%LOCALAPPDATA%\Blackgrid\scan-frames\` first, so the run reads a stable copy.
+Copy the session folders out of `%LOCALAPPDATA%\Targrid\scan-frames\` first, so the run reads a stable copy.
 
 ## Exporting the catalog
 
-The app caches each mode's catalog in `%LOCALAPPDATA%\Blackgrid\blackgrid.sqlite`. The table `catalog_records` holds the payloads (column `payload`, the JSON of `CatalogSnapshot.toJson`), and `active_catalogs` points each `cache_key` at the active row through `record_id`. The keys are `json.tarkov.dev:pvp` and `json.tarkov.dev:seasonal`. Export the mode the sessions were recorded in: `frames.jsonl` does not record it, so list the cached keys first (`SELECT cache_key FROM active_catalogs;`) and, when both are cached, ask whoever recorded the sessions. The replay reads that payload unchanged with `CatalogSnapshot.fromJson`, and matches in the snapshot's own `mode`.
+The app caches each mode's catalog in `%LOCALAPPDATA%\Targrid\targrid.sqlite`. The table `catalog_records` holds the payloads (column `payload`, the JSON of `CatalogSnapshot.toJson`), and `active_catalogs` points each `cache_key` at the active row through `record_id`. The keys are `json.tarkov.dev:pvp` and `json.tarkov.dev:seasonal`. Export the mode the sessions were recorded in: `frames.jsonl` does not record it, so list the cached keys first (`SELECT cache_key FROM active_catalogs;`) and, when both are cached, ask whoever recorded the sessions. The replay reads that payload unchanged with `CatalogSnapshot.fromJson`, and matches in the snapshot's own `mode`.
 
 Export it from a copy, never from the live file:
 
-1. Close Blackgrid.
-2. Copy `blackgrid.sqlite` and any `blackgrid.sqlite-wal` and `blackgrid.sqlite-shm` beside it to a scratch folder outside the repository.
+1. Close Targrid.
+2. Copy `targrid.sqlite` and any `targrid.sqlite-wal` and `targrid.sqlite-shm` beside it to a scratch folder outside the repository.
 3. Write the payload with the `sqlite3` CLI, opened read-only. `writefile` writes the bytes as stored (UTF-8), so no shell redirection can re-encode them:
 
 ```powershell
 $scratch = 'D:\replay\db'
 New-Item -ItemType Directory -Force $scratch | Out-Null
-Copy-Item "$env:LOCALAPPDATA\Blackgrid\blackgrid.sqlite*" $scratch
-sqlite3 -readonly "$scratch\blackgrid.sqlite" "SELECT writefile('D:\replay\catalog.json', r.payload) FROM catalog_records r JOIN active_catalogs a ON a.record_id = r.id WHERE a.cache_key = 'json.tarkov.dev:<mode>';"
+Copy-Item "$env:LOCALAPPDATA\Targrid\targrid.sqlite*" $scratch
+sqlite3 -readonly "$scratch\targrid.sqlite" "SELECT writefile('D:\replay\catalog.json', r.payload) FROM catalog_records r JOIN active_catalogs a ON a.record_id = r.id WHERE a.cache_key = 'json.tarkov.dev:<mode>';"
 ```
 
 The command prints the number of bytes written; no output means no catalog is cached for that key. Keep `catalog.json` outside the repository.

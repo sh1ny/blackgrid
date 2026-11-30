@@ -1,9 +1,9 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/application/vision_self_check.dart';
-import 'package:blackgrid/data/vision/marker_template.dart';
-import 'package:blackgrid/data/vision/vision_runtime.dart'
+import 'package:targrid/application/vision_self_check.dart';
+import 'package:targrid/data/vision/marker_template.dart';
+import 'package:targrid/data/vision/vision_runtime.dart'
     show visionManifestPath;
 import 'package:flutter_test/flutter_test.dart';
 

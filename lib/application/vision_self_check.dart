@@ -27,20 +27,20 @@ const String visionSelfCheckSampleDirectory = 'data/vision/self_check';
 const double visionSelfCheckMinScore = 0.99;
 
 const String visionSelfCheckHelp = r'''
-Usage: blackgrid.exe --vision-self-check <report.json>
+Usage: targrid.exe --vision-self-check <report.json>
 
 Verifies and loads the bundled vision runtime (Tesseract, Leptonica,
 blackgrid_vision.dll), runs a template match and OCR on a bundled sample,
 disposes, and writes a JSON report to <report.json>. The directory of the
 report must already exist.
 
-blackgrid.exe is a GUI-subsystem app, so a shell does not wait for it. Use:
+targrid.exe is a GUI-subsystem app, so a shell does not wait for it. Use:
 
   PowerShell:
-    $p = Start-Process -Wait -PassThru .\blackgrid.exe -ArgumentList '--vision-self-check','C:\temp\vision.json'; $p.ExitCode
+    $p = Start-Process -Wait -PassThru .\targrid.exe -ArgumentList '--vision-self-check','C:\temp\vision.json'; $p.ExitCode
 
   cmd:
-    start /wait blackgrid.exe --vision-self-check C:\temp\vision.json
+    start /wait targrid.exe --vision-self-check C:\temp\vision.json
     echo %ERRORLEVEL%
 
 Exit codes:

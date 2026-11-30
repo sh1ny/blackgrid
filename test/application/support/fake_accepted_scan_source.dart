@@ -1,9 +1,9 @@
-import 'package:blackgrid/application/scan_coordinator.dart';
-import 'package:blackgrid/application/scan_epoch.dart';
-import 'package:blackgrid/data/vision/inspection_evidence.dart';
-import 'package:blackgrid/data/vision/inspection_geometry.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/title_matching.dart';
+import 'package:targrid/application/scan_coordinator.dart';
+import 'package:targrid/application/scan_epoch.dart';
+import 'package:targrid/data/vision/inspection_evidence.dart';
+import 'package:targrid/data/vision/inspection_geometry.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/title_matching.dart';
 import 'package:flutter/foundation.dart';
 
 /// A hand-written [AcceptedScanSource] the test publishes through.

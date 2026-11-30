@@ -2,12 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:blackgrid/application/live_map_data_controller.dart';
-import 'package:blackgrid/data/live_map_refresh.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/maps/live_map_snapshot.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
+import 'package:targrid/application/live_map_data_controller.dart';
+import 'package:targrid/data/live_map_refresh.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/maps/live_map_snapshot.dart';
+import 'package:targrid/maps/prepared_map.dart';
 import 'package:http/http.dart' as http;
 import 'package:test/test.dart';
 

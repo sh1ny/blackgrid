@@ -1,6 +1,6 @@
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
-import 'package:blackgrid/maps/quest_objective_refs.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/maps/prepared_map.dart';
+import 'package:targrid/maps/quest_objective_refs.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PreparedMarker _marker(String category, Map<String, dynamic> details) =>
