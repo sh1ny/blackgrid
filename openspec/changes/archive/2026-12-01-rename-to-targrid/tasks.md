@@ -104,3 +104,9 @@
 - Run the independent pre-ship review. Ship and watch the PR as KintsugiBot; review-bot requests after fix pushes use sh1ny. Require a passing hosted Windows job, including the Cyrillic-path self-check, release workflow scripts and compiled installer probe, before archiving or reporting ready. Report any unobserved desktop behavior as unverified.
 - Archive on the PR branch after the reviewed head is ready, sync the deltas, push the archive commit, and watch its checks. The owner reserved merge, so stop watch at readiness even though the repository default is `pr.merge: agent`. Do not merge.
 - PR feedback round 1: the owner approved the User-Agent change. Set the default icon header to `Targrid/0.1.0`, and test the actual GET, header and `If-None-Match` without an override. Share `Targrid/1 independent offline map preparation` between acquisition and artwork refresh. Test acquisition on a fresh temp root using the existing `http.runWithClient` seam: a fake records the first request, returns a non-200 response and exercises the normal `HttpException`. Assert the request URL, User-Agent and unchanged Accept header, without a network call. Wait for the gaming check before `pr.validate`. Hosted `maps:check` must still reproduce the pack byte for byte.
+
+## Verification
+
+- Local at the reviewed head: analysis reported no issues; 3,834 Flutter tests and 137 progress-package tests passed. The two User-Agent tests failed on the old token before the fix.
+- [Hosted Windows CI](https://github.com/sh1ny/blackgrid/actions/runs/46521080387) passed analysis, tests, map-pack reproduction, the Release build and bundle check, qualification, packaging and the compiled installer probe at `c137e174`.
+- No live-game or owner desktop check was run.
