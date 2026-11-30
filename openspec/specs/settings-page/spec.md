@@ -6,7 +6,7 @@ Defines the Settings page: one place where every Blackgrid setting lives, how it
 ## Requirements
 
 ### Requirement: Settings opens as a page
-The top bar's Settings action SHALL open Settings as a page in place of the answer strip, the main column and the inspector, while the top bar and the status bar stay. A "Back to Map" or "Back to Scanner" button, named for the area it came from, and Escape (once any open menu has closed) SHALL close it and show that area and the inspector as they were left. Choosing Map or Scanner in the top bar SHALL close it and show the chosen area.
+The top bar's Settings action SHALL open Settings as a page in place of the answer strip, the main column and the inspector, while the top bar and the status bar stay. A "Back to Map", "Back to Scanner" or "Back to Quests" button, named for the area it came from, and Escape (once any open menu has closed) SHALL close it and show that area and the inspector as they were left. Choosing Map, Scanner or Quests in the top bar SHALL close it and show the chosen area.
 
 #### Scenario: Open and go back
 - **WHEN** the player opens Settings from the Map with Woods selected and presses "Back to Map"
@@ -22,7 +22,7 @@ The top bar's Settings action SHALL open Settings as a page in place of the answ
 
 #### Scenario: Choose the area Settings was opened from
 - **WHEN** Settings was opened from the Scanner and the player chooses Scanner in the top bar's area switch
-- **THEN** Settings closes and the Scanner shows; while Settings is open, neither area is shown as selected in the switch
+- **THEN** Settings closes and the Scanner shows; while Settings is open, no area is shown as selected in the switch
 
 #### Scenario: Item search from Settings
 - **WHEN** Settings was opened from the Scanner and the player picks an item in the top bar's item search
@@ -47,6 +47,11 @@ The top bar's Settings action SHALL open Settings as a page in place of the answ
 #### Scenario: Settings action while open
 - **WHEN** Settings is open and the player activates Settings in the top bar again
 - **THEN** Settings stays open at the same scroll position and no second Settings opens
+
+#### Scenario: Back to Quests
+- **GIVEN** Mechanic is current in Quests with a quest selected
+- **WHEN** the player opens Settings, then presses "Back to Quests"
+- **THEN** Quests shows Mechanic with the same quest selected
 
 ### Requirement: Settings sections and their order
 The page SHALL list, in its sidebar and in its scrolling column, the sections General, Live scan, Item and map data, Local progress, Game files, Raid timers, Alerts, Map and Diagnostics, in that order. Choosing a section in the sidebar SHALL scroll it into view and move keyboard focus to it. Choosing Diagnostics SHALL also expand it.
