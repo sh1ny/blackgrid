@@ -329,6 +329,18 @@ void main() {
       await h.when(
         () => h.quests.recordedState('q') == ProgressTaskStatus.failed,
       );
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Failed · From game logs'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: _entry('Mark failed'),
+        matching: find.byIcon(Icons.check),
+      ),
+      findsOneWidget,
+    );
+    expect(_entry('Undo last change'), findsNothing);
+    await tester.runAsync(() async {
       press();
       await h.log.settled;
     });
@@ -338,6 +350,36 @@ void main() {
     await rightClick(tester, node('q'));
     expect(_entry('Undo last change'), findsNothing);
     expect(find.text('Failed · From game logs'), findsOneWidget);
+  });
+
+  testWidgets('a log update enables Clear while the Unknown menu stays open', (
+    tester,
+  ) async {
+    final (h, _) = await _mount(tester);
+    await tester.runAsync(h.newWipe);
+    await tester.runAsync(() => h.when(() => h.quests.projectionCurrent));
+    await rightClick(tester, node('q'));
+    expect(
+      tester.widget<MenuItemButton>(_entry('Clear state')).onPressed,
+      isNull,
+    );
+    await tester.runAsync(() async {
+      h.logState('q', ProgressTaskStatus.started, h.now, 1);
+      await h.when(
+        () => h.quests.recordedState('q') == ProgressTaskStatus.started,
+      );
+    });
+    await tester.pumpAndSettle();
+    expect(find.text('Started · From game logs'), findsOneWidget);
+    expect(
+      tester.widget<MenuItemButton>(_entry('Clear state')).onPressed,
+      isNotNull,
+    );
+    await _activate(tester, h, 'Clear state');
+    expect(
+      find.descendant(of: node('q'), matching: glyph('Unknown')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('quest-tree: Stale pick after a wipe change', (tester) async {

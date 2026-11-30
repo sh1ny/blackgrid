@@ -17,9 +17,6 @@ typedef _OpenQuestMenu = ({
   ProgressCatalog? catalog,
   QuestScrollRequest? request,
   ProgressWriteFence fence,
-  ProgressTaskStatus? state,
-  String? source,
-  ShownChange? shown,
 });
 
 /// One window-clamped menu anchor for both pointer and keyboard graph picks.
@@ -49,7 +46,7 @@ class QuestNodeMenu extends StatefulWidget {
   State<QuestNodeMenu> createState() => QuestNodeMenuState();
 }
 
-/// Captures a menu's catalog identity, write scope and displayed Undo or Redo.
+/// Keeps menu actions in the catalog and write scope where the menu opened.
 class QuestNodeMenuState extends State<QuestNodeMenu> {
   final _anchor = MenuController();
   final _first = FocusNode(debugLabel: 'First quest menu item');
@@ -95,9 +92,6 @@ class QuestNodeMenuState extends State<QuestNodeMenu> {
       catalog: _q.catalogIdentity,
       request: _q.scrollRequest,
       fence: fence,
-      state: _q.recordedState(id),
-      source: _q.sourceLabel(id),
-      shown: _q.shownChange(id, fence),
     );
     setState(() => _opened = next);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -177,9 +171,10 @@ class QuestNodeMenuState extends State<QuestNodeMenu> {
     final trader = opened.view.isExternal(id) ? q.owningTrader(quest) : null;
     final disabled = questEditDisabledReason(q, id);
     final failure = q.saveFailure(id);
-    final stateShown = q.projectionCurrent ? opened.state : null;
+    final stateShown = q.recordedState(id);
     final known = questStateWord(stateShown);
-    final source = q.projectionCurrent ? opened.source : null;
+    final source = q.sourceLabel(id);
+    final shown = q.shownChange(id, opened.fence);
     final editStyle = MenuItemButton.styleFrom(
       minimumSize: const Size(0, 30),
       padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -238,7 +233,7 @@ class QuestNodeMenuState extends State<QuestNodeMenu> {
         requestFocusOnHover: false,
         closeOnActivate: false,
         style: editStyle,
-        onPressed: disabled == null && opened.state != null
+        onPressed: disabled == null && stateShown != null
             ? _pick(opened, () => mark(null))
             : null,
         trailingIcon: Text(
@@ -247,7 +242,7 @@ class QuestNodeMenuState extends State<QuestNodeMenu> {
         ),
         child: const Text('Clear state'),
       ),
-      if (opened.shown case final change?)
+      if (shown case final change?)
         MenuItemButton(
           requestFocusOnHover: false,
           closeOnActivate: false,
