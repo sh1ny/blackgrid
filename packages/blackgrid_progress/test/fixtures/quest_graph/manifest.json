@@ -1,0 +1,23 @@
+{
+  "regular": {
+    "sourceUrl": "https://json.tarkov.dev/regular/tasks",
+    "fetchedAtUtc": "2026-11-30T07:52:20.644Z",
+    "sourceTaskCount": 506,
+    "sourceSha256": "7da65e9cd43a7438cc6f1082d48284fc66f9b5a616cbc198b0e54157dbc2a9cd",
+    "projectionSha256": "55e56a3640281bd52ac50aa278079961b6fcacf66f2d0747799a0cb5d3c562a0"
+  },
+  "pve": {
+    "sourceUrl": "https://json.tarkov.dev/pve/tasks",
+    "fetchedAtUtc": "2026-11-30T07:52:20.619Z",
+    "sourceTaskCount": 502,
+    "sourceSha256": "8f8d6af5812bd7a696323e8fe31a8c10d3069570cf404a038fb0e7b7237561db",
+    "projectionSha256": "3ab6636e0b389ca47c3f96c2db725ff07a99aa16d9dd0309ab566c833ce6a4bc"
+  },
+  "pvp-season": {
+    "sourceUrl": "https://json.tarkov.dev/pvp-season/tasks",
+    "fetchedAtUtc": "2026-11-30T07:52:20.634Z",
+    "sourceTaskCount": 465,
+    "sourceSha256": "09fa67e91f2feffc329b4b3e03a249e3c9d6e27c78a3ddcab06523790503f986",
+    "projectionSha256": "c3650b9ff3319e172970290a856888b4eb242a02acc060f64c0a8509c47a8bf4"
+  }
+}
