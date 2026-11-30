@@ -3,13 +3,13 @@ import 'dart:io';
 import 'dart:isolate';
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/capture/capture_frame.dart';
-import 'package:blackgrid/data/capture/capture_service.dart'
+import 'package:targrid/data/capture/capture_frame.dart';
+import 'package:targrid/data/capture/capture_service.dart'
     show FrameRegistryFactory;
-import 'package:blackgrid/data/capture/capture_snapshot.dart';
-import 'package:blackgrid/data/vision/vision_job.dart';
-import 'package:blackgrid/data/vision/vision_runtime.dart';
-import 'package:blackgrid/data/vision/vision_service.dart';
+import 'package:targrid/data/capture/capture_snapshot.dart';
+import 'package:targrid/data/vision/vision_job.dart';
+import 'package:targrid/data/vision/vision_runtime.dart';
+import 'package:targrid/data/vision/vision_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../capture/support/fake_capture_platform.dart';

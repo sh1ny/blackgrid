@@ -1,9 +1,9 @@
 ---
-name: Blackgrid
+name: Targrid
 last_updated: 2026-11-01
 ---
 
-# Blackgrid Strategy
+# Targrid Strategy
 
 ## Purpose
 
@@ -11,11 +11,11 @@ During a raid, a player looting under time and inventory pressure must decide wh
 
 ## Positioning
 
-Blackgrid puts the raid-time keep/check/sell decision first and biases toward preserving player options under uncertainty. A confirmed current need wins Keep; a known future need wins Keep for later, with unrelated uncertainty still visible. Otherwise, unknown FIR status, progression relevance, or market freshness means Check / May Need with an explicit reason, never a confident Sell.
+Targrid puts the raid-time keep/check/sell decision first and biases toward preserving player options under uncertainty. A confirmed current need wins Keep; a known future need wins Keep for later, with unrelated uncertainty still visible. Otherwise, unknown FIR status, progression relevance, or market freshness means Check / May Need with an explicit reason, never a confident Sell.
 
 ## Users
 
-**Primary:** Active Escape from Tarkov players looting during a raid — they hire Blackgrid to answer “is this worth keeping in my bag?” quickly, with quest/hideout relevance and eventual sale value supporting that decision.
+**Primary:** Active Escape from Tarkov players looting during a raid — they hire Targrid to answer “is this worth keeping in my bag?” quickly, with quest/hideout relevance and eventual sale value supporting that decision.
 
 Stash management is secondary.
 
@@ -23,16 +23,16 @@ Stash management is secondary.
 
 - Windows desktop releases only in this phase; no macOS or Linux parity. Web and mobile apps come late, after an optional sync service (roadmap M17–M19), and never get live map position or the scanner
 - Map and Scanner only as initial primary areas; configuration through supporting controls, no Database browsing yet. A local progress tracker (quests, objectives, hideout) arrives in M9
-- Blackgrid tracks quest and hideout progress itself, locally and offline, from the game's logs and the player's own input (user decision 2026-11-01; M9). The read-only tarkovtracker.org token integration was retired in M9, once local progress fed the advice. Blackgrid never writes to tarkovtracker.org; the 2026-10-30 plan for task-state writes is withdrawn
-- No overlay: nothing is drawn over the game, so no transparent, borderless or click-through map and no global in-game hotkeys that only drive one. "Stay on top" for Blackgrid's own opaque, bordered window is allowed (user decision 2026-11-01)
+- Targrid tracks quest and hideout progress itself, locally and offline, from the game's logs and the player's own input (user decision 2026-11-01; M9). The read-only tarkovtracker.org token integration was retired in M9, once local progress fed the advice. Targrid never writes to tarkovtracker.org; the 2026-10-30 plan for task-state writes is withdrawn
+- No overlay: nothing is drawn over the game, so no transparent, borderless or click-through map and no global in-game hotkeys that only drive one. "Stay on top" for Targrid's own opaque, bordered window is allowed (user decision 2026-11-01)
 - No squad features (shared positions, squad item needs, squad raid planning) and no phone or tablet map with live position (user decision 2026-11-01)
 - No WebView/WebView2 map renderer, or runtime/architectural dependency on the old application
 - Independently recreate useful behavior in Dart/Flutter; no copied reference code or old runtime shipped. The user maintains a private reference companion (a modified fork of a C# desktop program) and owns their contributions, not all upstream or third-party contents
 - Repository work targets only the user's own repositories, never the reference companion's original upstream project. The user's fork was intentionally detached from that upstream; do not restore the fork relationship or open PRs there
-- Blackgrid is open source: the source is released under the MIT License ([LICENSE](LICENSE)) and the repository is public
-- The desktop app needs no Blackgrid backend or account and sends no telemetry; everything works on one machine, offline once data is downloaded. An optional Blackgrid Service with accounts (roadmap M17) may later sync progress for the web and mobile apps; it holds only the progress event history, and the desktop app works fully without it. Existing third-party data/progression access is not a Blackgrid account system
+- Targrid is open source: the source is released under the MIT License ([LICENSE](LICENSE)) and the repository is public
+- The desktop app needs no Targrid backend or account and sends no telemetry; everything works on one machine, offline once data is downloaded. An optional Targrid Service with accounts (roadmap M17) may later sync progress for the web and mobile apps; it holds only the progress event history, and the desktop app works fully without it. Existing third-party data/progression access is not a Targrid account system
 - Proven OpenCV/Tesseract item-recognition approach retained until parity; no novelty-driven engine substitution
-- Blackgrid owns the scanner pipeline in Dart; no RatScanner/RatEye/RatStash code or C# bridge is integrated. Native bindings/FFI remain for selected OpenCV/Tesseract primitives and Windows APIs
+- Targrid owns the scanner pipeline in Dart; no RatScanner/RatEye/RatStash code or C# bridge is integrated. Native bindings/FFI remain for selected OpenCV/Tesseract primitives and Windows APIs
 - Map artwork comes from `tarkov.dev` downloads for local caching/rendering rather than repeated remote requests; retain applicable asset terms and include required notices with public or distributed material
 - Useful Map/Scanner behavioral and correctness parity, not visual, architectural, implementation, or bug-for-bug parity
 - Mockups guide style and arrangement, not functionality; no hidden feature commitments from screenshot controls or sample numbers
@@ -80,7 +80,7 @@ Technical choices, migration classification, validation gates, and replacement c
 
 **One-liner:** A desktop tactical companion for raid-time decisions.
 
-**Key message:** Blackgrid is the product name; the name and application branding must not contain “Tarkov”. Blackgrid uses Ember, the brand kit it shares with Mythspine (`brand/`, applied in [DESIGN.md](DESIGN.md); user decision 2026-11-06): layered near-black surfaces and a warm paper-light theme, one warm accent kept for what the player is touching, Geist for the tool and Literata for item and map names, and verdicts told apart at a glance — no military decoration or visual clutter.
+**Key message:** Targrid is the product name; the name and application branding must not contain “Tarkov”. Targrid uses Ember, the brand kit it shares with Mythspine (`brand/`, applied in [DESIGN.md](DESIGN.md); user decision 2026-11-06): layered near-black surfaces and a warm paper-light theme, one warm accent kept for what the player is touching, Geist for the tool and Literata for item and map names, and verdicts told apart at a glance — no military decoration or visual clutter.
 
 ## Decision summary
 

@@ -1,4 +1,4 @@
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 
 /// The target count of a counter objective, or `null` when it is not one.
 ///

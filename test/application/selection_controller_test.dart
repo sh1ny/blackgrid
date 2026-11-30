@@ -1,21 +1,21 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/accepted_scan.dart';
-import 'package:blackgrid/application/scan_epoch.dart';
-import 'package:blackgrid/application/scan_correction.dart';
-import 'package:blackgrid/application/selection_controller.dart';
-import 'package:blackgrid/data/vision/inspection_fir.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/decision.dart';
-import 'package:blackgrid/domain/inspection_context.dart';
-import 'package:blackgrid/domain/local_progress.dart';
-import 'package:blackgrid/domain/local_progress_store.dart';
+import 'package:targrid/application/accepted_scan.dart';
+import 'package:targrid/application/scan_epoch.dart';
+import 'package:targrid/application/scan_correction.dart';
+import 'package:targrid/application/selection_controller.dart';
+import 'package:targrid/data/vision/inspection_fir.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/decision.dart';
+import 'package:targrid/domain/inspection_context.dart';
+import 'package:targrid/domain/local_progress.dart';
+import 'package:targrid/domain/local_progress_store.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:blackgrid/data/database.dart';
+import 'package:targrid/data/database.dart';
 import 'package:fake_async/fake_async.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:drift/native.dart';
 
 import '../fixtures/m1/catalog/fixture.dart';

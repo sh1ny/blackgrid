@@ -1,6 +1,6 @@
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/ui/app.dart';
-import 'package:blackgrid/ui/ember/ember_toggle_switch.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/ui/app.dart';
+import 'package:targrid/ui/ember/ember_toggle_switch.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -8,12 +8,12 @@ import '../support/m1_widget_harness.dart';
 import '../support/raid_timer_support.dart';
 import 'support/scan_ui_support.dart';
 
-import 'package:blackgrid/application/scan_coordinator.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/ui/settings/settings_page.dart';
-import 'package:blackgrid/data/vision/marker_template.dart';
-import 'package:blackgrid/data/vision/vision_failure.dart';
-import 'package:blackgrid/data/scan_frame_recorder.dart';
+import 'package:targrid/application/scan_coordinator.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/ui/settings/settings_page.dart';
+import 'package:targrid/data/vision/marker_template.dart';
+import 'package:targrid/data/vision/vision_failure.dart';
+import 'package:targrid/data/scan_frame_recorder.dart';
 
 import 'dart:async';
 import 'dart:io';

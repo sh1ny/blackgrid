@@ -7,9 +7,9 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as image;
-import 'package:blackgrid/data/raid_panel_ocr.dart';
-import 'package:blackgrid/domain/raid_exfil_matcher.dart';
-import 'package:blackgrid/domain/raid_panel_text_parser.dart';
+import 'package:targrid/data/raid_panel_ocr.dart';
+import 'package:targrid/domain/raid_exfil_matcher.dart';
+import 'package:targrid/domain/raid_panel_text_parser.dart';
 
 void main() {
   // Directory holding the built blackgrid_panel_ocr.dll and its .sha256,

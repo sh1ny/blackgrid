@@ -2,9 +2,9 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/vision/marker_template.dart';
-import 'package:blackgrid/data/vision/vision_failure.dart';
-import 'package:blackgrid/data/vision/vision_job.dart';
+import 'package:targrid/data/vision/marker_template.dart';
+import 'package:targrid/data/vision/vision_failure.dart';
+import 'package:targrid/data/vision/vision_job.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 

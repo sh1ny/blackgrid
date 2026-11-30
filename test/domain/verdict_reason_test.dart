@@ -1,10 +1,10 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/decision.dart';
-import 'package:blackgrid/domain/need_title.dart';
-import 'package:blackgrid/domain/verdict_reason.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/decision.dart';
+import 'package:targrid/domain/need_title.dart';
+import 'package:targrid/domain/verdict_reason.dart';
 
 import '../ui/support/plain_language_check.dart';
 

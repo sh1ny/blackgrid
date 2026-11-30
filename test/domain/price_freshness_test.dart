@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blackgrid/domain/price_freshness.dart';
+import 'package:targrid/domain/price_freshness.dart';
 
 void main() {
   final now = DateTime.utc(2026, 11, 8, 11, 40);

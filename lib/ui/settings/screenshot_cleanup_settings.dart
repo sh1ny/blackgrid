@@ -41,7 +41,7 @@ class _ScreenshotCleanupSettingsState extends State<ScreenshotCleanupSettings> {
       final lines = [?_saveError, if (result != null) _resultLine(result)];
       return SettingsRow.toggle(
         name: "Delete a raid's screenshots after it ends",
-        explanation: 'Moves game screenshots to the Recycle Bin for raids Blackgrid saw start.',
+        explanation: 'Moves game screenshots to the Recycle Bin for raids Targrid saw start.',
         value: widget.settings.settings.cleanUpRaidScreenshots,
         enabled: !widget.settings.busy,
         onChanged: _save,
@@ -74,7 +74,7 @@ String _resultLine(ScreenshotCleanupResult result) {
   }
   if (result.unavailable) {
     lines.add(
-      'Cleanup is unavailable for this run. Restart Blackgrid to try again.',
+      'Cleanup is unavailable for this run. Restart Targrid to try again.',
     );
   }
   if (result.skippedRaids > 0) {

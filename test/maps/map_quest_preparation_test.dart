@@ -1,11 +1,10 @@
 import 'dart:convert';
 
-import 'package:blackgrid/domain/map_marker_query.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
+import 'package:targrid/domain/map_marker_query.dart';
+import 'package:targrid/maps/prepared_map.dart';
 import 'package:test/test.dart';
 
-import 'package:blackgrid/maps/live_map_normalizer.dart'
-    show prepareQuestMarkers;
+import 'package:targrid/maps/live_map_normalizer.dart' show prepareQuestMarkers;
 
 const _map = '56f40101d2720b2a4d8b45d6';
 const _otherMap = '5714dbc024597771384a510d';

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/vision/vision_runtime.dart';
+import 'package:targrid/data/vision/vision_runtime.dart';
 import 'package:crypto/crypto.dart';
 import 'package:image/image.dart' as image;
 

@@ -406,7 +406,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
       SettingsRow(
         name: 'Version',
-        explanation: 'The version of Blackgrid you are running.',
+        explanation: 'The version of Targrid you are running.',
         trailing: Text(
           widget.version,
           style: EmberType.body.copyWith(color: context.ember.ink),
@@ -607,7 +607,7 @@ class _SettingsPageState extends State<SettingsPage> {
       SettingsRow.toggle(
         name: 'Save marker filters',
         explanation:
-            'Keep which marker types are shown the next time Blackgrid starts.',
+            'Keep which marker types are shown the next time Targrid starts.',
         value: settings.settings.saveMarkerFilters,
         enabled: !settings.busy,
         onChanged: (value) => unawaited(

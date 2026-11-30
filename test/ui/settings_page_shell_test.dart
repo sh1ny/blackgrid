@@ -1,10 +1,10 @@
-import 'package:blackgrid/ui/app.dart';
-import 'package:blackgrid/ui/scanner_screen.dart';
-import 'package:blackgrid/ui/quests/quests_screen.dart';
-import 'package:blackgrid/ui/settings/settings_page.dart';
-import 'package:blackgrid/ui/settings/settings_section.dart';
-import 'package:blackgrid/ui/map_workspace.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/ui/app.dart';
+import 'package:targrid/ui/scanner_screen.dart';
+import 'package:targrid/ui/quests/quests_screen.dart';
+import 'package:targrid/ui/settings/settings_page.dart';
+import 'package:targrid/ui/settings/settings_section.dart';
+import 'package:targrid/ui/map_workspace.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,6 +89,23 @@ Future<void> _expandDiagnostics(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets('Settings version and Flutter title name Targrid', (
+    tester,
+  ) async {
+    await pumpMapFixture(tester);
+    expect(
+      tester.widget<MaterialApp>(find.byType(MaterialApp)).title,
+      'Targrid',
+    );
+    expect(find.text('TARGRID'), findsOneWidget);
+
+    await _open(tester);
+    expect(
+      find.text('The version of Targrid you are running.'),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('settings-page: Open and go back', (tester) async {
     final h = await pumpMapFixture(tester);
     await tester.runAsync(() => h.services.settings.setMap('thelab'));

@@ -1,14 +1,14 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/quest_tree_controller.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/local_progress.dart';
-import 'package:blackgrid/domain/local_progress_store.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
-import 'package:blackgrid/ui/quests/quest_inspector.dart';
-import 'package:blackgrid/ui/quests/quests_screen.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/application/quest_tree_controller.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/local_progress.dart';
+import 'package:targrid/domain/local_progress_store.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
+import 'package:targrid/ui/quests/quest_inspector.dart';
+import 'package:targrid/ui/quests/quests_screen.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/gestures.dart'
     show kDoubleTapTimeout, kSecondaryMouseButton;

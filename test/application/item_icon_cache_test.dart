@@ -4,9 +4,9 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:blackgrid/application/item_icon_cache.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/data/item_icon_client.dart';
+import 'package:targrid/application/item_icon_cache.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/data/item_icon_client.dart';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';

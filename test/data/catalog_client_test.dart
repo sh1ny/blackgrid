@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:blackgrid/data/catalog_client.dart';
-import 'package:blackgrid/domain/catalog.dart';
+import 'package:targrid/data/catalog_client.dart';
+import 'package:targrid/domain/catalog.dart';
 
 import '../fixtures/m1/catalog/fixture.dart';
 import '../support/stalling_http_client.dart';

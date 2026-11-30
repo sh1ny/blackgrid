@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/decision.dart';
-import 'package:blackgrid/ui/requirement_rows.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/decision.dart';
+import 'package:targrid/ui/requirement_rows.dart';
 
 const _productId = '5a0000000000000000000001';
 const _traderId = '5a0000000000000000000002';

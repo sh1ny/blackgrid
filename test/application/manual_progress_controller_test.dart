@@ -1,16 +1,16 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/local_progress_access.dart';
-import 'package:blackgrid/application/manual_progress_controller.dart';
-import 'package:blackgrid/application/raid_timers_controller.dart';
-import 'package:blackgrid/application/task_log_progress_controller.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/local_progress.dart';
-import 'package:blackgrid/domain/local_progress_store.dart';
-import 'package:blackgrid/domain/progress_wipe_store.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/application/local_progress_access.dart';
+import 'package:targrid/application/manual_progress_controller.dart';
+import 'package:targrid/application/raid_timers_controller.dart';
+import 'package:targrid/application/task_log_progress_controller.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/local_progress.dart';
+import 'package:targrid/domain/local_progress_store.dart';
+import 'package:targrid/domain/progress_wipe_store.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:drift/native.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';

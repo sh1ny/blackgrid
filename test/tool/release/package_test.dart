@@ -197,7 +197,7 @@ void main() {
     _git(work, ['init', '-b', 'main']);
     write('.gitignore', '/build/\n/.dart_tool/\n');
     write('THIRD_PARTY_NOTICES.md', '# Notices\n');
-    write('windows/installer/blackgrid.iss', '; fake script\n');
+    write('windows/installer/targrid.iss', '; fake script\n');
     write(
       'windows/installer/packaging.lock.json',
       jsonEncode({
@@ -217,7 +217,7 @@ void main() {
       }),
     );
     setVersion('0.6.0');
-    write('build/windows/x64/runner/Release/blackgrid.exe', 'exe');
+    write('build/windows/x64/runner/Release/targrid.exe', 'exe');
     write('build/windows/x64/runner/Release/flutter_windows.dll', 'dll');
     write('build/windows/x64/runner/Release/data/app.so', 'so');
     stampHead();
@@ -426,7 +426,7 @@ void main() {
       await runPackage();
 
       final zip = File(
-        '${releaseDir().path}/Blackgrid-0.6.0-beta.1-windows-x64.zip',
+        '${releaseDir().path}/Targrid-0.6.0-beta.1-windows-x64.zip',
       );
       final archive = ZipDecoder().decodeBytes(zip.readAsBytesSync());
       final names = [
@@ -434,14 +434,14 @@ void main() {
           if (f.isFile) f.name,
       ]..sort();
       expect(names, [
-        'Blackgrid-0.6.0-beta.1/THIRD_PARTY_NOTICES.md',
-        'Blackgrid-0.6.0-beta.1/blackgrid.exe',
-        'Blackgrid-0.6.0-beta.1/data/app.so',
-        'Blackgrid-0.6.0-beta.1/flutter_windows.dll',
+        'Targrid-0.6.0-beta.1/THIRD_PARTY_NOTICES.md',
+        'Targrid-0.6.0-beta.1/data/app.so',
+        'Targrid-0.6.0-beta.1/flutter_windows.dll',
+        'Targrid-0.6.0-beta.1/targrid.exe',
       ]);
       expect(
         utf8.decode(
-          archive.findFile('Blackgrid-0.6.0-beta.1/data/app.so')!.content,
+          archive.findFile('Targrid-0.6.0-beta.1/data/app.so')!.content,
         ),
         'so',
       );
@@ -474,8 +474,8 @@ void main() {
         '/DSourceDir=$abs\\build\\windows\\x64\\runner\\Release',
         '/DNoticesFile=$abs\\THIRD_PARTY_NOTICES.md',
         '/DOutputDir=$abs\\build\\release',
-        '/DOutputBaseFilename=Blackgrid-0.6.0-windows-x64-setup',
-        '$abs\\windows\\installer\\blackgrid.iss',
+        '/DOutputBaseFilename=Targrid-0.6.0-windows-x64-setup',
+        '$abs\\windows\\installer\\targrid.iss',
       ]);
       expect(iscc.timeout, const Duration(minutes: 20));
       expect(iscc.stream, isTrue);
@@ -492,9 +492,7 @@ void main() {
       expect(args, contains('/DFileVersion=0.6.0.415'));
       expect(
         args,
-        contains(
-          '/DOutputBaseFilename=Blackgrid-0.6.0-beta.2-windows-x64-setup',
-        ),
+        contains('/DOutputBaseFilename=Targrid-0.6.0-beta.2-windows-x64-setup'),
       );
     });
   });
@@ -509,19 +507,19 @@ void main() {
         for (final f in releaseDir().listSync()) f.uri.pathSegments.last,
       ]..sort();
       expect(names, [
-        'Blackgrid-0.6.0-windows-x64-setup.exe',
-        'Blackgrid-0.6.0-windows-x64.zip',
         'SHA256SUMS.txt',
+        'Targrid-0.6.0-windows-x64-setup.exe',
+        'Targrid-0.6.0-windows-x64.zip',
       ]);
       String hash(String name) => sha256
           .convert(File('${releaseDir().path}/$name').readAsBytesSync())
           .toString();
       expect(
         File('${releaseDir().path}/SHA256SUMS.txt').readAsStringSync(),
-        '${hash('Blackgrid-0.6.0-windows-x64-setup.exe')}  '
-        'Blackgrid-0.6.0-windows-x64-setup.exe\n'
-        '${hash('Blackgrid-0.6.0-windows-x64.zip')}  '
-        'Blackgrid-0.6.0-windows-x64.zip\n',
+        '${hash('Targrid-0.6.0-windows-x64-setup.exe')}  '
+        'Targrid-0.6.0-windows-x64-setup.exe\n'
+        '${hash('Targrid-0.6.0-windows-x64.zip')}  '
+        'Targrid-0.6.0-windows-x64.zip\n',
       );
     });
 

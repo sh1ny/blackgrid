@@ -1,4 +1,4 @@
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:test/test.dart';
 
 void main() {

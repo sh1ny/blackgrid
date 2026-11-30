@@ -20,7 +20,7 @@ library;
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:blackgrid/application/output_path_guard.dart';
+import 'package:targrid/application/output_path_guard.dart';
 
 import 'icon_set.dart';
 

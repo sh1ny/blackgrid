@@ -1,5 +1,5 @@
-import 'package:blackgrid/domain/raid_lifecycle.dart';
-import 'package:blackgrid/domain/screenshot_cleanup.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
+import 'package:targrid/domain/screenshot_cleanup.dart';
 import 'package:test/test.dart';
 
 const _base =

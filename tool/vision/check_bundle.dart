@@ -10,8 +10,8 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 
-import 'package:blackgrid/application/output_path_guard.dart';
-import 'package:blackgrid/data/vision/marker_template.dart'
+import 'package:targrid/application/output_path_guard.dart';
+import 'package:targrid/data/vision/marker_template.dart'
     show markerMetadataPath, firMetadataPath;
 
 import '../markers/icon_set.dart';
@@ -30,7 +30,7 @@ const defaultAppIconPath = 'windows/runner/resources/app_icon.ico';
 const defaultAppLogoPath = 'assets/app_icon/app_icon.vec';
 
 /// The bundle-relative path of the executable whose icon group is checked.
-const appExecutablePath = 'blackgrid.exe';
+const appExecutablePath = 'targrid.exe';
 
 /// Where the Flutter build places the compiled header logo in a bundle.
 const bundledAppLogoPath = 'data/flutter_assets/assets/app_icon/app_icon.vec';
@@ -110,7 +110,7 @@ const gameArtwork = 'game-artwork';
 
 /// Sentence a game-artwork notices entry must contain, compared without case.
 const gameArtworkStatement =
-    "game UI artwork captured by the user, not covered by Blackgrid's licence";
+    "game UI artwork captured by the user, not covered by Targrid's licence";
 
 String _sha(List<int> bytes) => sha256.convert(bytes).toString();
 
@@ -190,7 +190,7 @@ BundleReport checkBundle({
     final lower = rel.toLowerCase();
     final isDll = lower.endsWith('.dll');
     if (isDll) bundleDlls.add(lower.split('/').last);
-    if ((isDll || lower.endsWith('.traineddata')) &&
+    if ((isDll || lower.endsWith('.exe') || lower.endsWith('.traineddata')) &&
         !expectedLower.contains(lower)) {
       inv.add('$rel is unexpected');
     }
@@ -497,7 +497,7 @@ List<String> _duplicateIconFailures(
 }
 
 /// The `app-icon` step: compares the icon group of [exe] (the bundle's
-/// `blackgrid.exe` bytes, or null when missing) with the `.ico` at
+/// `targrid.exe` bytes, or null when missing) with the `.ico` at
 /// [icoPath], and the bundled header logo [bundledVec] (null when missing)
 /// with the committed `.vec` at [vecPath].
 ///

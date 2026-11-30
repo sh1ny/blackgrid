@@ -2,16 +2,16 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:blackgrid/application/app_services.dart';
-import 'package:blackgrid/application/live_map_data_controller.dart';
-import 'package:blackgrid/application/map_controller.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/data/live_map_refresh.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/maps/live_map_snapshot.dart';
-import 'package:blackgrid/maps/native_map_scene.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
-import 'package:blackgrid/maps/prepared_map_loader.dart';
+import 'package:targrid/application/app_services.dart';
+import 'package:targrid/application/live_map_data_controller.dart';
+import 'package:targrid/application/map_controller.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/data/live_map_refresh.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/maps/live_map_snapshot.dart';
+import 'package:targrid/maps/native_map_scene.dart';
+import 'package:targrid/maps/prepared_map.dart';
+import 'package:targrid/maps/prepared_map_loader.dart';
 import 'package:drift/native.dart';
 import 'package:http/http.dart' as http;
 

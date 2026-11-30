@@ -1,6 +1,6 @@
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/import_preview.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/import_preview.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

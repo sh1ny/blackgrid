@@ -1,12 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/data/catalog_normalizer.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/local_progress.dart' show ProgressTaskStatus;
-import 'package:blackgrid/domain/progress_facts.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart'
-    show ProgressCatalog;
+import 'package:targrid/data/catalog_normalizer.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/local_progress.dart' show ProgressTaskStatus;
+import 'package:targrid/domain/progress_facts.dart';
+import 'package:targrid_progress/targrid_progress.dart' show ProgressCatalog;
 
 final fixtureNow = DateTime.utc(2026, 10, 6);
 // Live wire shape (observed 2026-10-18): dataset envelopes carry only data and

@@ -16,7 +16,7 @@ const releaseDirPath = 'build/release';
 const packagingLockPath = 'windows/installer/packaging.lock.json';
 
 /// The installer script, relative to the repository root.
-const installerScriptPath = 'windows/installer/blackgrid.iss';
+const installerScriptPath = 'windows/installer/targrid.iss';
 
 /// The tool cache holding the compiler download and its unpacked form.
 const packagingCachePath = '.dart_tool/blackgrid_packaging';
@@ -81,16 +81,16 @@ Future<void> package({
 
     stage = 'zip';
     final version = stamp.version;
-    final base = 'Blackgrid-$version-windows-x64';
+    final base = 'Targrid-$version-windows-x64';
     releaseDir.createSync(recursive: true);
     final bundle = Directory('$root\\${_win(bundleDir)}');
     final zipFile = File('${releaseDir.path}\\$base.zip');
     sink.writeln('Writing ${zipFile.path}');
     zip = ZipFileEncoder()..create(zipFile.path);
     for (final (file, relative) in _bundleFiles(bundle)) {
-      await zip.addFile(file, 'Blackgrid-$version/$relative');
+      await zip.addFile(file, 'Targrid-$version/$relative');
     }
-    await zip.addFile(notices, 'Blackgrid-$version/$_noticesName');
+    await zip.addFile(notices, 'Targrid-$version/$_noticesName');
     await zip.close();
     zip = null;
 

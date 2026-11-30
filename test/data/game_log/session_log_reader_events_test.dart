@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/data/game_log/session_folder_read.dart';
-import 'package:blackgrid/data/session_log_reader.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/map_session.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
+import 'package:targrid/data/game_log/session_folder_read.dart';
+import 'package:targrid/data/session_log_reader.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/map_session.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:test/test.dart';
 
 const _older = 'log_2026.10.30_20-27-43_1.3.0.0.48484';

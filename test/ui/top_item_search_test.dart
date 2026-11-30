@@ -1,8 +1,8 @@
 import 'dart:ui' show PointerDeviceKind;
 
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
-import 'package:blackgrid/ui/top_item_search.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
+import 'package:targrid/ui/top_item_search.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';

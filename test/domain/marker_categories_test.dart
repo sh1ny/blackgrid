@@ -1,5 +1,5 @@
-import 'package:blackgrid/domain/marker_categories.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/domain/marker_categories.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

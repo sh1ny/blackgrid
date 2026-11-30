@@ -4,11 +4,11 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/testing.dart';
 import 'package:http/http.dart' as http;
-import 'package:blackgrid/application/catalog_controller.dart';
-import 'package:blackgrid/data/catalog_client.dart';
-import 'package:blackgrid/data/catalog_normalizer.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/catalog_store.dart';
+import 'package:targrid/application/catalog_controller.dart';
+import 'package:targrid/data/catalog_client.dart';
+import 'package:targrid/data/catalog_normalizer.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/catalog_store.dart';
 
 import '../fixtures/m1/catalog/fixture.dart';
 import '../support/stalling_http_client.dart';

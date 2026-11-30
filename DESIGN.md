@@ -1,6 +1,6 @@
 ---
-name: Blackgrid
-description: "Blackgrid on Ember, the system it shares with Mythspine: a dark-first desktop companion for raid-time keep/sell decisions and the map, with layered near-black surfaces, hairline dividers and one warm accent. The answer comes first and is readable at a glance."
+name: Targrid
+description: "Targrid on Ember, the system it shares with Mythspine: a dark-first desktop companion for raid-time keep/sell decisions and the map, with layered near-black surfaces, hairline dividers and one warm accent. The answer comes first and is readable at a glance."
 colors:
   accent: "#e9a14b"
   accent-text: "#eeab5c"
@@ -312,9 +312,9 @@ components:
     padding: "0 8px"
 ---
 
-# Design System: Blackgrid
+# Design System: Targrid
 
-<!-- Started on 2026-11-06 from brand/BRAND.md (Ember), the system Blackgrid shares with Mythspine. Everything above "Blackgrid extensions" is the shared Ember system, unchanged apart from this file's name, description and the Mythspine paragraph in the Overview. Blackgrid's additions are listed with their reasons under "Blackgrid extensions". The owner approved some widenings of shared rules for Blackgrid on 2026-11-06 (see "Owner decisions"). They are recorded only here, as approved family extensions; the shared kit in `brand/` and in Mythspine is not changed. Any further change to a shared token or rule goes to the owner first. -->
+<!-- Started on 2026-11-06 from brand/BRAND.md (Ember), the system Targrid shares with Mythspine. Everything above "Targrid extensions" is the shared Ember system, unchanged apart from this file's name, description and the Mythspine paragraph in the Overview. Targrid's additions are listed with their reasons under "Targrid extensions". The owner approved some widenings of shared rules for Targrid on 2026-11-06 (see "Owner decisions"). They are recorded only here, as approved family extensions; the shared kit in `brand/` and in Mythspine is not changed. Any further change to a shared token or rule goes to the owner first. -->
 
 ## Overview
 
@@ -324,7 +324,7 @@ A dark room, one warm lamp, and the work in the middle of the bench. Ember is fo
 
 Density is deliberate. The chrome uses compact Geist at 13px with tabular figures, so lists, counts and metadata stay legible at a glance. Long-form content switches to Literata at 17px with a 1.75 line height, so reading stays comfortable. Information is shown rather than hidden behind drill-downs, but every surface stays calm: monochrome one-stroke icons, pill controls, soft 8–12px corners, no decorative art.
 
-Ember was first built for Mythspine, a desktop writing app. Blackgrid is its sibling: a desktop companion that sits beside a game and answers "keep this item or sell it?" and "where am I, and where are my extracts?". Someone who uses both apps should recognise one family. The owner confirmed this reading of Ember's two voices for Blackgrid (2026-11-06, Q4). The subject on screen is the item being judged or the map being read, so its name takes the serif title roles. Everything Blackgrid computes or reports is the tool speaking, in Geist. The player's own words are pin labels and notes, in Literata.
+Ember was first built for Mythspine, a desktop writing app. Targrid is its sibling: a desktop companion that sits beside a game and answers "keep this item or sell it?" and "where am I, and where are my extracts?". Someone who uses both apps should recognise one family. The owner confirmed this reading of Ember's two voices for Targrid (2026-11-06, Q4). The subject on screen is the item being judged or the map being read, so its name takes the serif title roles. Everything Targrid computes or reports is the tool speaking, in Geist. The player's own words are pin labels and notes, in Literata.
 
 **Key Characteristics:**
 - Dark-first; a warm paper-light theme mirrors the same structure under the same token names.
@@ -488,9 +488,9 @@ A 352px Shelf panel at the right with a tabbed segmented header, stretch and clo
 - **Don't** imply something saved, synced or exported when it did not.
 
 
-## Blackgrid extensions
+## Targrid extensions
 
-Each extension builds on Ember and changes none of its existing token values. New tokens carry a dark and a light value. Where an extension widens a shared rule (X1, X6, X9), the owner approved it for Blackgrid only (see "Owner decisions"). Each entry says what Blackgrid needs that the shared system does not cover, and why.
+Each extension builds on Ember and changes none of its existing token values. New tokens carry a dark and a light value. Where an extension widens a shared rule (X1, X6, X9), the owner approved it for Targrid only (see "Owner decisions"). Each entry says what Targrid needs that the shared system does not cover, and why.
 
 ### X1. Verdict plates (`verdict-keep`, `verdict-keep-later`, `verdict-check`, `verdict-sell`, `verdict-unavailable`)
 **Need.** The verdict (Keep, Keep for later, Check / May Need, Flea, Trader, Price unavailable) is the answer the product exists to give. Today all six look the same (`.impeccable/review/current/10-scanner-history-item.png`). A player glancing away from the game has to tell them apart before reading the word.
@@ -510,7 +510,7 @@ No verdict uses Ember: Ember stays on what the player is touching (the One Lamp 
 **In Ember's idiom.** A 24px row (`spacing.xs` vertical rhythm, 8px side padding, 6px corners, Body type with tabular figures). Numbers are right-aligned in their own column, and trailing meta is Ink Tertiary. Hover and current states are the same as Ember's Row. Use it only for tabular data. Navigation and pickable lists keep the 30px Row.
 
 ### X3. Freshness tag (`freshness-tag`, `freshness-tag-stale`)
-**Need.** Blackgrid's advice depends on how old its inputs are ("Prices: 11:08", "price time unknown", "Tracker up to date"). Stale data is the most common reason for Check, and it has to sit next to the number it qualifies, not in a separate panel.
+**Need.** Targrid's advice depends on how old its inputs are ("Prices: 11:08", "price time unknown", "Tracker up to date"). Stale data is the most common reason for Check, and it has to sit next to the number it qualifies, not in a separate panel.
 
 **In Ember's idiom.** A 20px read-only tag with 6px corners (Ember's tag radius) in Label type and Ink Tertiary, with no border. Once a value is older than its freshness limit (one hour for prices), it takes `warn-bg` and `warn-ink` and says so in words ("price 3 h old").
 
@@ -529,7 +529,7 @@ No verdict uses Ember: Ember stays on what the player is touching (the One Lamp 
 
 **In Ember's idiom.** One token with the same value in both rooms (`#0c0c0e`, Night Desk's dark value). Following the Same Room Rule, the map branches on theme only through this token, as the scrim does. Everything around the map follows the room. The map canvas is subject content, but selection on it follows the family (Q3): the selected marker, extract or pin is drawn in Ember, not in ADR-0023's cyan band, and it wins over that highlight. Hue 25° to 60° is reserved, so the only amber on the map means "selected". ADR-0039 records the chosen values: quest `#c5e063` (lime), loot `#7ed9c6` (teal), and the Scav extract label `#f59ab8` (rose) in the extract label palette (`lib/domain/map_zone_style.dart`: PMC `#7be495`, shared `#8cb4ff`, transit `#d29bf2`). The other role colours, the badge background and the at-least-3:1 contrast check stay. The fallback badge is the neutral `#c9cdbf`. Markers keep the project's own glyphs from ADR-0023 on the map and in every marker list (X13).
 
-### X7. The Answer First Rule (Blackgrid's layout rule)
+### X7. The Answer First Rule (Targrid's layout rule)
 **Need.** At narrow widths today, settings panels come before the verdict (`.impeccable/review/current/16-scanner-narrow-960.png`).
 
 **In Ember's idiom.** It adds to the Centre Holds Rule.
@@ -537,17 +537,17 @@ No verdict uses Ember: Ember stays on what the player is touching (the One Lamp 
 **The Answer First Rule.** At every width, the current item's verdict and its reason are the first thing in the main column, above the fold. Settings, evidence and history may collapse, move into the inspector, or drop below; they never go above the answer.
 
 ### X8. Theme switch (System, Dark, Light)
-**Need.** Ember designs both rooms, but Blackgrid has shipped only the dark one. The owner chose to ship both (Q6).
+**Need.** Ember designs both rooms, but Targrid has shipped only the dark one. The owner chose to ship both (Q6).
 
 **In Ember's idiom.** A three-option segmented control in Settings: System (the default, following Windows), Dark and Light. The switch changes rooms instantly, with no animation (the One Motion Rule). Both rooms use the same token names; only `map-ground` keeps its dark value in the light room (X6).
 
 ### X9. Brand lockup exemption
-**Need.** The header's "BLACKGRID" wordmark and "TRACK. PLAN. SURVIVE." tagline are set in tracked capitals, which Ember forbids in the chrome.
+**Need.** The header's "TARGRID" wordmark and "TRACK. PLAN. SURVIVE." tagline are set in tracked capitals, which Ember forbids in the chrome.
 
 **In Ember's idiom.** The hex logo, wordmark and tagline form one brand asset. It is exempt from the no-uppercase rule and the Flat Chrome Scale Rule (Q5). The exemption covers only that lockup, in the top bar and on the startup screen. Every other label stays in sentence case.
 
 ### X10. The answer strip (Direction B shell)
-**Need.** Players glance at Blackgrid for a few seconds at a time. The answer stays above the area they are using.
+**Need.** Players glance at Targrid for a few seconds at a time. The answer stays above the area they are using.
 
 **In Ember's idiom.** The shell keeps its top bar, main column and status bar. The top bar switches between Map, Scanner and Quests. One full-width strip (`answer-strip`) sits below it in all three areas and holds:
 - the item frame (X5) at 48px;
@@ -590,7 +590,7 @@ Two controls stay on the work screens because they belong to what is in front of
 **Need.** The player has to switch maps by hand, pick a floor, and turn each marker type on or off. They also search markers and quests. Direction B's first mock-up dropped all of these, and its colour dots lost the marker icons (owner feedback 2026-11-06).
 
 **In Ember's idiom.**
-- **Map picker.** The map name, in Literata Title, is a button at the top left of the map that opens an Ember Menu listing every map, with a check on the current one. Following the logs picks the map when a raid starts; choosing a map by hand turns following off until it is turned back on in Settings, as today. The menu says so in a footnote. Below the footnote, a "Read latest screenshot" item keeps today's Read Latest action: it applies the newest saved screenshot to the selected map as assumed evidence. This is the only way to use a screenshot when the detected map differs from the selected one, or when the screenshot was saved before Blackgrid started watching. It is disabled while no screenshot folder is set and reads "Reading latest…" while it works.
+- **Map picker.** The map name, in Literata Title, is a button at the top left of the map that opens an Ember Menu listing every map, with a check on the current one. Following the logs picks the map when a raid starts; choosing a map by hand turns following off until it is turned back on in Settings, as today. The menu says so in a footnote. Below the footnote, a "Read latest screenshot" item keeps today's Read Latest action: it applies the newest saved screenshot to the selected map as assumed evidence. This is the only way to use a screenshot when the detected map differs from the selected one, or when the screenshot was saved before Targrid started watching. It is disabled while no screenshot folder is set and reads "Reading latest…" while it works.
 - **Floor deck rail.** A dark floating card under the map picker, clear of credit and pin actions. The header shows the floor count, adjacent-floor arrows, and Collapse; the compact line shows the current floor, the arrows, an Auto tag when on, and Expand. List floors from top to bottom. Use a check for every visible floor and a neutral Segment On fill, semibold ink and a leading ink edge for the current one. Icebreaker has one checked deck; additive maps keep the checked `base` in position, with a dashed Below ground divider beneath it when needed. Clipped list edges fade and show how many more floors are above or below. Focused rail controls take priority over an overlapping marker bubble; otherwise the bubble is on top.
 - If the map pane cannot fit the header, one row and the overflow cues, show the stepper until there is room. Keep the player's collapse choice unchanged.
 - If scrolling would hide the focused floor, move focus to a row still in view without selecting it. When an explicitly collapsed rail grows tall enough to enable Expand, move focus from the stepper to Expand.
@@ -619,7 +619,7 @@ Two controls stay on the work screens because they belong to what is in front of
 
 ## Owner decisions (2026-11-06)
 
-The owner answered the questions raised when this file was started. Q1, Q2, Q3 and Q5 widen shared Ember rules. They apply to Blackgrid only, as approved family extensions; the shared kit in `brand/` and the Mythspine repository are not changed.
+The owner answered the questions raised when this file was started. Q1, Q2, Q3 and Q5 widen shared Ember rules. They apply to Targrid only, as approved family extensions; the shared kit in `brand/` and the Mythspine repository are not changed.
 
 | # | Question | Decision |
 |---|---|---|
@@ -647,8 +647,8 @@ The owner answered the questions raised when this file was started. Q1, Q2, Q3 a
 | C3 | Marker and quest search | Its own filters in the Map inspector; the top search stays for items |
 | C4 | What Settings opens as | A full page with a section list (not a larger dialog) |
 
-## Adopting the kit in Blackgrid
+## Adopting the kit in Targrid
 
 - The Flutter token and theme files stay in `brand/flutter/` until the first M8.5 implementation change. They have never been compiled; the first implementation change moves them into `lib/` and runs `mise run analyze`.
 - Flutter needs Geist and Literata as `.ttf` font assets (from the google/fonts repository, OFL). The `.woff2` files in `brand/fonts/` are for the web only. Bundling them adds their OFL texts to `THIRD_PARTY_NOTICES.md`.
-- Token values come from `brand/tokens.json`. Regenerate with `node brand/tools/build.mjs` and keep this file's frontmatter in step. Blackgrid's extensions (X1–X15) stay here, outside the shared kit.
+- Token values come from `brand/tokens.json`. Regenerate with `node brand/tools/build.mjs` and keep this file's frontmatter in step. Targrid's extensions (X1–X15) stay here, outside the shared kit.

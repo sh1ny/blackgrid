@@ -6,11 +6,11 @@ import 'package:crypto/crypto.dart';
 import 'package:test/test.dart';
 import 'package:xml/xml.dart';
 
-import 'package:blackgrid/domain/settings.dart' show supportedMaps;
+import 'package:targrid/domain/settings.dart' show supportedMaps;
 
 import '../../tool/maps/pack.dart';
 
-import 'package:blackgrid/maps/live_map_normalizer.dart'
+import 'package:targrid/maps/live_map_normalizer.dart'
     show canonicalJson, prepareMarkers;
 
 import '../../tool/maps/svg.dart';

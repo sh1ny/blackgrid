@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:drift/native.dart';
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:test/test.dart';

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/data/capture/capture_snapshot.dart';
+import 'package:targrid/data/capture/capture_snapshot.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'support/targeted_region_replay.dart';

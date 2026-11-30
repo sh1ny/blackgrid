@@ -1,6 +1,6 @@
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/local_stats.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/local_stats.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 RaidStatRow _raid(

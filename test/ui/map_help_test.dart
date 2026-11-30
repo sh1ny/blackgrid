@@ -125,7 +125,7 @@ void main() {
     }
 
     testWidgets(
-      'the help explains the screenshot key, folder and no-position case',
+      'position help names Targrid, Settings and the game screenshot key',
       (tester) async {
         await open(tester);
         expect(text, contains('Your position'));
@@ -133,28 +133,33 @@ void main() {
         expect(text, contains('Screenshot folder'));
         expect(text, contains('Settings'));
         expect(text, contains('no position'));
+        expect(text, contains('Targrid reads them'));
+        expect(text, isNot(contains('Blackgrid')));
         // The key is set in the game, so the help names none.
         expect(text, isNot(contains('PrtSc')));
         expect(text, isNot(contains('Print Screen')));
       },
     );
 
-    testWidgets('the help text makes no screen-capture claim', (tester) async {
-      await open(tester);
-      expect(text, contains('never captures the screen'));
-      final lower = text.toLowerCase();
-      for (final claim in [
-        'captures the screen to',
-        'records the screen',
-        'records your screen',
-        'watches the screen',
-        'watches the game screen',
-        'watches your screen',
-        'reads the screen',
-      ]) {
-        expect(lower, isNot(contains(claim)), reason: claim);
-      }
-    });
+    testWidgets(
+      'position help says Targrid does not capture the screen for this',
+      (tester) async {
+        await open(tester);
+        expect(text, contains('Targrid never captures the screen'));
+        final lower = text.toLowerCase();
+        for (final claim in [
+          'captures the screen to',
+          'records the screen',
+          'records your screen',
+          'watches the screen',
+          'watches the game screen',
+          'watches your screen',
+          'reads the screen',
+        ]) {
+          expect(lower, isNot(contains(claim)), reason: claim);
+        }
+      },
+    );
 
     testWidgets('the help lists every map control', (tester) async {
       await open(tester);

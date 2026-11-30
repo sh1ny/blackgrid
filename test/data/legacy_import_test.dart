@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/data/legacy_import.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/decision.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/data/legacy_import.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/decision.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:drift/native.dart';
 import 'package:test/test.dart';
 

@@ -1,8 +1,8 @@
-import 'package:blackgrid/application/scan_correction.dart';
-import 'package:blackgrid/data/catalog_normalizer.dart';
-import 'package:blackgrid/application/scan_epoch.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/title_matching.dart';
+import 'package:targrid/application/scan_correction.dart';
+import 'package:targrid/data/catalog_normalizer.dart';
+import 'package:targrid/application/scan_epoch.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/title_matching.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

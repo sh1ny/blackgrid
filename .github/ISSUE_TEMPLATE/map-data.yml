@@ -37,7 +37,7 @@ body:
     id: subject
     attributes:
       label: Marker or item
-      description: Optional. The extract, transit, quest item or item name as Blackgrid shows it.
+      description: Optional. The extract, transit, quest item or item name as Targrid shows it.
   - type: textarea
     id: expected
     attributes:
@@ -47,7 +47,7 @@ body:
     id: version
     attributes:
       label: Version and environment
-      description: Optional. Blackgrid version.
+      description: Optional. Targrid version.
   - type: textarea
     id: logs
     attributes:

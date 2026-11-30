@@ -229,7 +229,7 @@ String collapseSummary(String text) => text.replaceAll(_anySpace, ' ').trim();
 /// Every other byte of [existing] is kept, except that a final [version] drops
 /// the sections of its own prereleases (`## v<version>-<pre> ...`, up to the
 /// next `## ` heading). With no `## v` section the new one goes after the
-/// existing text, and an empty [existing] gets the `# Blackgrid Changelog`
+/// existing text, and an empty [existing] gets the `# Targrid Changelog`
 /// title first. The section uses the line ending [existing] uses, `\n` when
 /// it has none.
 String insertChangelogSection({
@@ -239,7 +239,7 @@ String insertChangelogSection({
   required String body,
 }) {
   final eol = existing.contains('\r\n') ? '\r\n' : '\n';
-  var text = existing.isEmpty ? '# Blackgrid Changelog$eol$eol' : existing;
+  var text = existing.isEmpty ? '# Targrid Changelog$eol$eol' : existing;
 
   if (!version.contains('-')) {
     final headings = _anyHeading.allMatches(text).map((m) => m.start).toList();

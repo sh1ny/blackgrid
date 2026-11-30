@@ -14,6 +14,7 @@ void main() {
   const gatesPath = '$workflowsDir/gates.yml';
   const bundle = r'${{ github.workspace }}\build\windows\x64\runner\Release';
   const releaseOnly = "inputs.release_tag != ''";
+  const verifyInstaller = './tool/ci/verify_installer.ps1';
   const gates = [
     'mise run analyze',
     'mise run test',
@@ -21,6 +22,7 @@ void main() {
     'mise run build:release',
     'mise run ci:qualification',
     'mise run package:release',
+    verifyInstaller,
   ];
   const verifyTag =
       r'mise run release:verify-tag -- $env:RELEASE_TAG --out build/release-meta';
@@ -172,11 +174,14 @@ void main() {
   });
 
   test('gate steps run in order analyze, test, maps:check, build:release, '
-      'ci:qualification, package:release', () {
+      'ci:qualification, package:release and installer verification', () {
     final indexes = [for (final g in gates) gateIndex(g)];
     expect(indexes, everyElement(isNonNegative));
     expect(indexes, [...indexes]..sort());
     expect(indexes.toSet(), hasLength(gates.length));
+    for (final index in indexes) {
+      expect(steps[index], isNot(contains('continue-on-error')));
+    }
   });
 
   test('the map pack check runs after test and before the release build, '
@@ -200,7 +205,7 @@ void main() {
   });
 
   test('in release mode the checkout pins refs/tags/<tag> and the guard and '
-      'verify-tag steps follow the mise install', () {
+      'verify-tag steps precede the build', () {
     final checkout = steps.first;
     expect(usesAction(checkout, 'actions/checkout'), isTrue);
     final ref = '${asMap(checkout['with'])['ref']}';
@@ -211,8 +216,8 @@ void main() {
     final verify = gateIndex(verifyTag);
     expect(guard, isNonNegative, reason: 'tag-tooling guard step');
     expect(verify, isNonNegative, reason: 'verify-tag step');
-    expect(install, lessThan(guard));
-    expect(guard, lessThan(verify));
+    expect(guard, inInclusiveRange(1, install - 1));
+    expect(install, lessThan(verify));
     expect(verify, lessThan(gateIndex('mise run analyze')));
     final guardScript = run(steps[guard]);
     expect(guardScript, contains('release:verify-tag'));
@@ -240,14 +245,17 @@ void main() {
     }
   });
 
-  test('in release mode the upload step follows Package and no gate step has '
-      'a condition', () {
-    final package = gateIndex('mise run package:release');
+  test('in release mode upload follows installer verification and does not '
+      'override failure', () {
+    final installer = gateIndex(verifyInstaller);
     final upload = steps.indexWhere(
       (s) => usesAction(s, 'actions/upload-artifact'),
     );
     expect(upload, isNonNegative);
-    expect(upload, greaterThan(package));
+    expect(upload, greaterThan(installer));
+    expect(steps[installer]['shell'], 'pwsh');
+    expect(steps[installer], isNot(contains('if')));
+    expect(steps[installer], isNot(contains('continue-on-error')));
     expect(steps[upload]['if'], releaseOnly);
     final inputs = asMap(steps[upload]['with']);
     expect(inputs['name'], r'release-${{ inputs.release_tag }}');
@@ -257,7 +265,7 @@ void main() {
     final paths = '${inputs['path']}'.split(RegExp(r'\s+'))..remove('');
     expect(paths, ['build/release/*', 'build/release-meta/*']);
     final sums = steps.indexWhere((s) => s['id'] == 'sums');
-    expect(sums, inInclusiveRange(package + 1, upload - 1));
+    expect(sums, inInclusiveRange(installer + 1, upload - 1));
     expect(run(steps[sums]), contains('build/release/SHA256SUMS.txt'));
     expect(run(steps[sums]), contains('sums_sha256='));
     expect(steps[sums]['if'], releaseOnly);

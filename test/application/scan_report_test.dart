@@ -1,12 +1,12 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:blackgrid/application/scan_coordinator.dart';
-import 'package:blackgrid/data/capture/capture_snapshot.dart';
-import 'package:blackgrid/data/vision/inspection_evidence.dart';
-import 'package:blackgrid/data/vision/inspection_geometry.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/title_matching.dart';
+import 'package:targrid/application/scan_coordinator.dart';
+import 'package:targrid/data/capture/capture_snapshot.dart';
+import 'package:targrid/data/vision/inspection_evidence.dart';
+import 'package:targrid/data/vision/inspection_geometry.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/title_matching.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// 10,000 ticks per second: one tick is 0.1 ms.

@@ -1,5 +1,5 @@
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/ui/ember/ember_tokens.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/ui/ember/ember_tokens.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

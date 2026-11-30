@@ -1,4 +1,4 @@
-import 'package:blackgrid/data/vision/inspection_geometry.dart';
+import 'package:targrid/data/vision/inspection_geometry.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 PeakCandidate p(int x, int y, double score) =>

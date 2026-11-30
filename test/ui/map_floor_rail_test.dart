@@ -1,8 +1,8 @@
 import 'dart:ui' show CheckedState, Tristate;
 
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/ui/ember/ember_tokens.dart';
-import 'package:blackgrid/ui/map_floor_rail.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/ui/ember/ember_tokens.dart';
+import 'package:targrid/ui/map_floor_rail.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

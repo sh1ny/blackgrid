@@ -18,7 +18,7 @@ const _ocrReason =
 
 // The hosted windows-2025 runner is ANSI code page 1252.
 const _codePageReason =
-    'ANSI code page 1252 is not UTF-8; covered by the blackgrid.exe '
+    'ANSI code page 1252 is not UTF-8; covered by the targrid.exe '
     'self-check under a Cyrillic path (m2_vision_self_check_test).';
 
 // Verbatim from the app self-check test's launch guard.

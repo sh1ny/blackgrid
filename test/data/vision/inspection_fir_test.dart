@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
-import 'package:blackgrid/data/vision/inspection_fir.dart';
-import 'package:blackgrid/data/vision/inspection_geometry.dart';
-import 'package:blackgrid/data/vision/vision_runtime.dart';
-import 'package:blackgrid/domain/inspection_context.dart';
+import 'package:targrid/data/vision/inspection_fir.dart';
+import 'package:targrid/data/vision/inspection_geometry.dart';
+import 'package:targrid/data/vision/vision_runtime.dart';
+import 'package:targrid/domain/inspection_context.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // At scale one the whole required rectangle is exactly this small image.

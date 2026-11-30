@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/progress_authority.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/ui/evidence_panels.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
-import 'package:blackgrid/ui/scan_evidence_panel.dart';
-import 'package:blackgrid/ui/settings/commit_field.dart';
-import 'package:blackgrid/ui/settings/settings_page.dart';
+import 'package:targrid/application/progress_authority.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/ui/evidence_panels.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
+import 'package:targrid/ui/scan_evidence_panel.dart';
+import 'package:targrid/ui/settings/commit_field.dart';
+import 'package:targrid/ui/settings/settings_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -3,7 +3,7 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:blackgrid/application/output_path_guard.dart';
+import 'package:targrid/application/output_path_guard.dart';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as image;
@@ -14,13 +14,13 @@ import 'package:yaml/yaml.dart';
 import 'calibration.dart';
 import 'place_labels.dart';
 
-import 'package:blackgrid/maps/live_map_normalizer.dart'
+import 'package:targrid/maps/live_map_normalizer.dart'
     show
         canonicalJson,
         normalizeLiveMapData,
         LiveMapSourceBodies,
         LiveMapBinding;
-import 'package:blackgrid/maps/prepared_map.dart'
+import 'package:targrid/maps/prepared_map.dart'
     show preparedFloorExtents, preparedPackVersion, rasterPaintOrder;
 
 import 'svg.dart';

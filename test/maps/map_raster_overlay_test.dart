@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:blackgrid/domain/map_coordinates.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
+import 'package:targrid/domain/map_coordinates.dart';
+import 'package:targrid/maps/prepared_map.dart';
 import 'package:test/test.dart';
 
 // Reserve's published metadata: one affine/rotation shared by the SVG

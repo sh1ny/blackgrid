@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blackgrid/domain/raid_exfil_matcher.dart';
-import 'package:blackgrid/domain/raid_panel_text_parser.dart';
+import 'package:targrid/domain/raid_exfil_matcher.dart';
+import 'package:targrid/domain/raid_panel_text_parser.dart';
 
 final _matcher = RaidExfilMatcher([
   RaidExitIdentity(id: 'road', name: 'Road to Customs', transit: false),

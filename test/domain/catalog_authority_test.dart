@@ -1,5 +1,5 @@
-import 'package:blackgrid/data/catalog_normalizer.dart';
-import 'package:blackgrid/domain/catalog.dart';
+import 'package:targrid/data/catalog_normalizer.dart';
+import 'package:targrid/domain/catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../fixtures/m1/catalog/fixture.dart';

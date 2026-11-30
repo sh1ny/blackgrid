@@ -87,7 +87,7 @@ final class AudioFailure extends AudioResult {
   final String? message;
 }
 
-/// Blackgrid's own audio output: speech, sound files and the Windows file
+/// Targrid's own audio output: speech, sound files and the Windows file
 /// dialog.
 ///
 /// `ChannelAudioPort` is the real implementation. Calls to [speak] and

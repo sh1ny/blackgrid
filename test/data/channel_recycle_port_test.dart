@@ -1,5 +1,5 @@
-import 'package:blackgrid/application/recycle_port.dart';
-import 'package:blackgrid/data/channel_recycle_port.dart';
+import 'package:targrid/application/recycle_port.dart';
+import 'package:targrid/data/channel_recycle_port.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:blackgrid/application/output_path_guard.dart';
+import 'package:targrid/application/output_path_guard.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 /// Creates [link] as a hard link to [target] with `mklink /H`, which needs no

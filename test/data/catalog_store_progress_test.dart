@@ -1,9 +1,9 @@
 import 'dart:convert';
 
-import 'package:blackgrid/application/catalog_controller.dart';
-import 'package:blackgrid/data/catalog_client.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/domain/catalog.dart';
+import 'package:targrid/application/catalog_controller.dart';
+import 'package:targrid/data/catalog_client.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/catalog.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:http/http.dart' as http;

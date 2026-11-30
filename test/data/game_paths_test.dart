@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:blackgrid/data/game_paths.dart';
+import 'package:targrid/data/game_paths.dart';
 import 'package:test/test.dart';
 
 void main() {

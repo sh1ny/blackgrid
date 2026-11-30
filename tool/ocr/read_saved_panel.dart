@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/data/raid_panel_ocr.dart';
+import 'package:targrid/data/raid_panel_ocr.dart';
 
 /// Reads one saved screenshot with the built app-local OCR DLL and prints the
 /// panel names before current-map matching.

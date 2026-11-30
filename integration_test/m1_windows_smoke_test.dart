@@ -1,12 +1,12 @@
 import 'dart:io';
 
-import 'package:blackgrid/application/app_services.dart';
-import 'package:blackgrid/data/database.dart';
-import 'package:blackgrid/data/local_paths.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/inspection_context.dart';
-import 'package:blackgrid/domain/settings.dart';
-import 'package:blackgrid/ui/app.dart';
+import 'package:targrid/application/app_services.dart';
+import 'package:targrid/data/database.dart';
+import 'package:targrid/data/local_paths.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/inspection_context.dart';
+import 'package:targrid/domain/settings.dart';
+import 'package:targrid/ui/app.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

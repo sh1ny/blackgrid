@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest something Blackgrid should do.
+description: Suggest something Targrid should do.
 labels: [enhancement]
 body:
   - type: markdown
@@ -7,7 +7,7 @@ body:
       value: |
         Thanks for the idea. Only the first box is required.
 
-        Blackgrid only reads game logs and your screen, and never touches the game. Ideas that would need it to read game memory, send input or control the game can't be accepted.
+        Targrid only reads game logs and your screen, and never touches the game. Ideas that would need it to read game memory, send input or control the game can't be accepted.
   - type: textarea
     id: problem
     attributes:

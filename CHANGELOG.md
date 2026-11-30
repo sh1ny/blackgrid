@@ -1,4 +1,4 @@
-# Blackgrid Changelog
+# Targrid Changelog
 
 ## v0.10.0 - 2026-11-25
 

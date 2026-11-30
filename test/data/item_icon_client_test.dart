@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:blackgrid/data/item_icon_client.dart';
+import 'package:targrid/data/item_icon_client.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';

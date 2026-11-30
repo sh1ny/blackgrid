@@ -2,8 +2,8 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/application/item_icon_cache.dart';
-import 'package:blackgrid/ui/item_icon.dart';
+import 'package:targrid/application/item_icon_cache.dart';
+import 'package:targrid/ui/item_icon.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 

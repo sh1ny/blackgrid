@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/app_services.dart';
-import 'package:blackgrid/application/live_map_data_controller.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
-import 'package:blackgrid/ui/settings/commit_field.dart';
-import 'package:blackgrid/ui/settings/settings_page.dart';
+import 'package:targrid/application/app_services.dart';
+import 'package:targrid/application/live_map_data_controller.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
+import 'package:targrid/ui/settings/commit_field.dart';
+import 'package:targrid/ui/settings/settings_page.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;

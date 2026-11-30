@@ -3,9 +3,9 @@ import 'dart:typed_data';
 
 import 'package:test/test.dart';
 
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/maps/live_map_snapshot.dart';
-import 'package:blackgrid/maps/prepared_map.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/maps/live_map_snapshot.dart';
+import 'package:targrid/maps/prepared_map.dart';
 
 import '../support/prepared_pack_manifest.dart' show minimalPreparedMap;
 

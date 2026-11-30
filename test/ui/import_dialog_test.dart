@@ -4,8 +4,8 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:blackgrid/ui/import_dialog.dart';
-import 'package:blackgrid/ui/ember/ember_theme.dart';
+import 'package:targrid/ui/import_dialog.dart';
+import 'package:targrid/ui/ember/ember_theme.dart';
 
 import '../fixtures/m1/legacy/legacy_fixture.dart';
 import '../support/m1_harness.dart';
@@ -330,15 +330,15 @@ void main() {
         tester,
         find.text('Import now'),
         () => find
-            .textContaining('Restart Blackgrid to see the imported data')
+            .textContaining('Restart Targrid to see the imported data')
             .evaluate()
             .isNotEmpty,
       );
 
       expect(
         find.text(
-          'The import was saved, but Blackgrid could not reload it. '
-          'Restart Blackgrid to see the imported data.',
+          'The import was saved, but Targrid could not reload it. '
+          'Restart Targrid to see the imported data.',
         ),
         findsOneWidget,
       );

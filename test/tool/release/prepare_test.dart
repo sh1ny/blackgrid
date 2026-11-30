@@ -338,7 +338,7 @@ void main() {
   group('the changelog section', () {
     const dated = '## v0.6.0 - 2026-10-01\n\nold six\n\n';
     const older = '## v0.5.0 - 2026-09-01\n\nold five\n\n';
-    const title = '# Blackgrid Changelog\n\n';
+    const title = '# Targrid Changelog\n\n';
     const added = 'Added:\n- Raid timers (#5)\n\n';
 
     String changelog() => File('${work.path}/CHANGELOG.md').readAsStringSync();
@@ -406,7 +406,7 @@ void main() {
       commitChangelog('$title$dated'.replaceAll('\n', '\r\n'));
       await prepareRelease('0.7.0');
       final text = changelog();
-      expect(text, startsWith('# Blackgrid Changelog\r\n\r\n## v0.7.0 - '));
+      expect(text, startsWith('# Targrid Changelog\r\n\r\n## v0.7.0 - '));
       expect(text.replaceAll('\r\n', ''), isNot(contains('\n')));
       expect(text, endsWith('old six\r\n\r\n'));
     });

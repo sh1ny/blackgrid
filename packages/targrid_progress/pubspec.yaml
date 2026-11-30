@@ -1,4 +1,4 @@
-name: blackgrid_progress
+name: targrid_progress
 description: Pure Dart task and hideout progress catalog models.
 publish_to: 'none'
 resolution: workspace

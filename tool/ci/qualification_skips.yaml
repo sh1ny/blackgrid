@@ -34,7 +34,7 @@
 - kind: host_platform
   file: test/qualification/m2_vision_runtime_test.dart
   reason: >-
-    ANSI code page 1252 is not UTF-8; covered by the blackgrid.exe self-check
+    ANSI code page 1252 is not UTF-8; covered by the targrid.exe self-check
     under a Cyrillic path (m2_vision_self_check_test).
   why: The hosted runner is code page 1252; the exe manifest sets UTF-8 for the covering test.
   covered_by:

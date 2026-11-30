@@ -1,11 +1,11 @@
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/decision.dart';
-import 'package:blackgrid/domain/decision_engine.dart';
-import 'package:blackgrid/domain/inspection_context.dart';
-import 'package:blackgrid/domain/local_progress.dart' show ProgressTaskStatus;
-import 'package:blackgrid/domain/price_freshness.dart';
-import 'package:blackgrid/domain/progress_facts.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart'
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/decision.dart';
+import 'package:targrid/domain/decision_engine.dart';
+import 'package:targrid/domain/inspection_context.dart';
+import 'package:targrid/domain/local_progress.dart' show ProgressTaskStatus;
+import 'package:targrid/domain/price_freshness.dart';
+import 'package:targrid/domain/progress_facts.dart';
+import 'package:targrid_progress/targrid_progress.dart'
     show CatalogTask, ProgressCatalog;
 import 'package:flutter_test/flutter_test.dart';
 

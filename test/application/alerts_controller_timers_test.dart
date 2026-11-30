@@ -1,9 +1,9 @@
-import 'package:blackgrid/application/audio_port.dart';
-import 'package:blackgrid/domain/alerts.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/progress_facts.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
-import 'package:blackgrid/domain/settings.dart';
+import 'package:targrid/application/audio_port.dart';
+import 'package:targrid/domain/alerts.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/progress_facts.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
+import 'package:targrid/domain/settings.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/alerts_support.dart';

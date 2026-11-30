@@ -1,6 +1,6 @@
 # Third-party notices
 
-This records inputs selected for the independently authored Blackgrid implementation, not a blanket clearance of the reference inventory. Blackgrid's own source code is licensed under the [MIT License](LICENSE). That license does not cover the third-party inputs recorded here; each keeps its own terms below. No reference runtime/source or screenshots are shipped. M5 saved-panel OCR uses the installed Windows engine, and the M2 item vision runtime ships the pinned third-party binaries and OCR model; both are described below. Synthetic test fixtures were independently authored. M3 map artwork is independently acquired and bundled with the source-specific notices below; Blackgrid claims no ownership of that artwork.
+This records inputs selected for the independently authored Targrid implementation, not a blanket clearance of the reference inventory. Targrid's own source code is licensed under the [MIT License](LICENSE). That license does not cover the third-party inputs recorded here; each keeps its own terms below. No reference runtime/source or screenshots are shipped. M5 saved-panel OCR uses the installed Windows engine, and the M2 item vision runtime ships the pinned third-party binaries and OCR model; both are described below. Synthetic test fixtures were independently authored. M3 map artwork is independently acquired and bundled with the source-specific notices below; Targrid claims no ownership of that artwork.
 
 ## M3 map artwork and preparation
 
@@ -8,7 +8,7 @@ This records inputs selected for the independently authored Blackgrid implementa
 - **Labs interactive — Tarkov.dev**: [creator/source](https://tarkov.dev/), tiles at `https://assets.tarkov.dev/maps/labs_v4/`. Preparation changes: decoded z4 tile validation and one shared display crop; original 2800-unit artwork frame and persisted pin revision are unchanged.
 - **Icebreaker interactive — TarkovBOT.eu**: [creator](https://tarkovbot.eu/), tiles at `https://assets.tarkov.dev/maps/icebreaker/`. Attribution follows the interactive primary metadata, not its separate re3mr 2D map. Preparation changes: all 16 decoded tile families and shared display crop; source spelling `05_storage_ecurity` is retained.
 - **Metadata and markers — Tarkov.dev**: [primary map metadata](https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json), [source-position dataset](https://json.tarkov.dev/regular/maps). Independently frozen source URLs, bytes and SHA-256 hashes accompany the pack.
-- **Place labels — Tarkov.dev**: the map place names and their positions, sizes and rotations come from `src/data/maps.json` in [the-hideout/tarkov-dev](https://github.com/the-hideout/tarkov-dev), MIT licence, Copyright (c) 2019 Oskar Risberg. The licence text is in the pack at `evidence/terms/tarkov-dev-software-LICENSE.txt`, and the frozen URL and SHA-256 hash are in the pack's `evidence/sources.json`. Blackgrid claims no ownership of the place names.
+- **Place labels — Tarkov.dev**: the map place names and their positions, sizes and rotations come from `src/data/maps.json` in [the-hideout/tarkov-dev](https://github.com/the-hideout/tarkov-dev), MIT licence, Copyright (c) 2019 Oskar Risberg. The licence text is in the pack at `evidence/terms/tarkov-dev-software-LICENSE.txt`, and the frozen URL and SHA-256 hash are in the pack's `evidence/sources.json`. Targrid claims no ownership of the place names.
 
 The representative vector's technical selection was corrected from Streets to Interchange because the frozen/current Streets source contains undefined `stairs-85`, `stairs-86` and `stairs-87` references. No missing artwork was repaired, stripped or fabricated. Static parsing of the current Interchange source found 70 unique IDs and 64 local-reference edges, with no missing targets. This establishes source dependency closure only, not successful compiler or Windows native-renderer qualification. Current authoritative metadata (SHA-256 `c53a327dcdcff67a49b9fe2d150731edb4c1611dfc2f75db2ce97444dee2ef77`, repository revision `ef62766bbd7ffb294c7184f9b8bfe8ed0f18320e`) supplies transform `[0.265,150.6,0.265,134.6]`, rotation 180 and bounds `[[598,-442],[-433,426]]`; source `First_Floor` is displayed as 2nd Floor, and `Second_Floor` as 3rd Floor.
 
@@ -18,7 +18,7 @@ Preparation dependencies are `xml` ([MIT](https://github.com/renggli/dart-xml)),
 
 ## M5 Map-owned saved-panel OCR
 
-Map reads exfil/transit panels from explicitly supplied saved screenshots through the Windows `Windows.Media.Ocr` engine, matching the reference companion's backend. The engine, its recognizer language data and WIC/COM are installed OS components; nothing is copied or redistributed. The independently authored boundary is [`windows/ocr/panel_ocr.cpp`](windows/ocr/panel_ocr.cpp), built with the app and bound to its installed SHA-256. It uses no item Scanner worker or reference runtime. Microsoft documents the namespace as supported for packaged desktop apps; Blackgrid calls it unpackaged, as the reference companion does. Private image bytes and original filenames are not repository fixtures or shipped inputs.
+Map reads exfil/transit panels from explicitly supplied saved screenshots through the Windows `Windows.Media.Ocr` engine, matching the reference companion's backend. The engine, its recognizer language data and WIC/COM are installed OS components; nothing is copied or redistributed. The independently authored boundary is [`windows/ocr/panel_ocr.cpp`](windows/ocr/panel_ocr.cpp), built with the app and bound to its installed SHA-256. It uses no item Scanner worker or reference runtime. Microsoft documents the namespace as supported for packaged desktop apps; Targrid calls it unpackaged, as the reference companion does. Private image bytes and original filenames are not repository fixtures or shipped inputs.
 
 The active all-map pack adds Factory, Customs, Woods, Shoreline, Reserve, Lighthouse, Streets of Tarkov, Ground Zero and Terminal artwork from the tarkov-dev SVG maps repository (each map's revision, SHA-256 and terms files are recorded in its manifest `attribution.artworkSource`; terms status `CC-BY-NC-SA-4.0-with-published-README-restrictions`), plus Labyrinth raster artwork from Tarkov.dev under the same no-owner-clearance status as the Labs and Icebreaker rasters. Customs and Reserve also use publisher raster overlays recorded with that status. `<use>` references to symbols the publisher deleted (Customs `path493`, two uses; Streets `stairs-85/86/87/90/92`, ten uses) render nothing, as in a browser and the reference WebView, and are dropped; nothing is invented, and any other missing symbol fails preparation. Private use is user-directed; no public redistribution right is asserted, and none is inferred from software licenses.
 
@@ -114,7 +114,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <a id="leptonica-1-82-0"></a>
 ### Leptonica 1.82.0
 
-- **Use:** `leptonica-1.82.0.dll`, extracted unmodified from `x64/leptonica-1.82.0.dll` in the charlesw `Tesseract` 5.2.0 package above. `tesseract50.dll` requires it; Blackgrid does not call it directly.
+- **Use:** `leptonica-1.82.0.dll`, extracted unmodified from `x64/leptonica-1.82.0.dll` in the charlesw `Tesseract` 5.2.0 package above. `tesseract50.dll` requires it; Targrid does not call it directly.
 - **Version:** 1.82.0
 - **Source:** <https://www.nuget.org/api/v2/package/Tesseract/5.2.0> (member `x64/leptonica-1.82.0.dll`; [upstream](https://github.com/DanBloomberg/leptonica/tree/1.82.0))
 - **SHA-256:** `dfcb3e6ed0b16bc55bfdbcf53543cfe42a354b87c3e35bd3a95eebf005d73e76` (4,168,192 bytes)
@@ -577,7 +577,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <a id="inspection-marker-template"></a>
 ### Inspection marker template (game UI artwork)
 
-- **Status:** game UI artwork captured by the user, not covered by Blackgrid's licence. It is a 28x28 grayscale crop of the inspect-window magnifier glyph from a screenshot the user took of the game client. Blackgrid claims no ownership of it, and no public redistribution right is asserted. Inclusion follows the user's direction for this private implementation, not a public-release clearance.
+- **Status:** game UI artwork captured by the user, not covered by Targrid's licence. It is a 28x28 grayscale crop of the inspect-window magnifier glyph from a screenshot the user took of the game client. Targrid claims no ownership of it, and no public redistribution right is asserted. Inclusion follows the user's direction for this private implementation, not a public-release clearance.
 - **Files:** `data/vision/marker/inspection_marker.gray` (SHA-256 `3b6771a1028cb438c14daf252e78fc9c1fe0cf8af79af5800b15681713c8e72f`); `data/vision/marker/inspection_marker.json` (SHA-256 `60321abd52ad2070508930b28c3c1c9b8fa724b3dc7af2fa260db2497ee162e3`). Source copies are under `assets/vision/marker/`.
 - **Source screenshot SHA-256:** `4c46ea322d14fb28285a79c4fe74b46c37f28f5cd2138858ff6a8a5dcc0d3eb3` (3440x1440 client, footprint origin 1198,277). The screenshot is not committed.
 - **Recipe:** `inspection-marker-v1`, produced by `tool/vision/make_marker_template.dart`: OpenCV-rounded BGR luma, a 21x21 footprint (trunc(16 x 4/3)) at the origin, deterministic cubic resize to 28x28.
@@ -586,7 +586,7 @@ THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 <a id="inspection-fir-template"></a>
 ### Inspection found-in-raid check template
 
-- **Status:** game UI artwork captured by the user, not covered by Blackgrid's licence. Blackgrid claims no ownership or public redistribution right; inclusion follows the user's direction for this private implementation.
+- **Status:** game UI artwork captured by the user, not covered by Targrid's licence. Targrid claims no ownership or public redistribution right; inclusion follows the user's direction for this private implementation.
 - **Files:** `data/vision/fir/inspection_fir.gray` (SHA-256 `da803a9836846ede25ca471d693e66d7421397f8ae2517a2e38879f450ddb42a`); `data/vision/fir/inspection_fir.json` (SHA-256 `1d5666f0c966df1ea943ec72bf761fdcab57fead16e28db9d49a26bf1c8df23e`). Source copies are under `assets/vision/fir/`.
 - **Source screenshot SHA-256:** `0d5fbdccd97c07c5b9a82c97633059325c9142cbab27953c024c868c93e2169b` (3440x1440 image and client); the screenshot remains private.
 - **Recipe:** `inspection-fir-v1`, produced by `tool/vision/make_fir_template.dart`: crop (1199,732,28,28), without resampling, using OpenCV-rounded BGR luma.
@@ -1104,11 +1104,11 @@ Versions come from the committed `pubspec.lock` and the pinned Flutter 3.50.1 / 
 
 **Flutter engine:** the pinned SDK supplies aggregate native third-party notices in `sky_engine/LICENSE`; preserve those framework/engine notices when distributing a complete Flutter bundle. The aggregate is not duplicated here. This dependency-selection record is not a clean-machine release or public-publication qualification.
 
-**Windows APIs:** Blackgrid asks the installed Windows known-folder API for the LocalAppData path through a narrowly authored runner channel. No Win32 wrapper package or reference protection code is selected.
+**Windows APIs:** Targrid asks the installed Windows known-folder API for the LocalAppData path through a narrowly authored runner channel. No Win32 wrapper package or reference protection code is selected.
 
-**Remote data:** production GETs use [json.tarkov.dev](https://json.tarkov.dev/endpoints). Earlier versions also read the TarkovTracker API; Blackgrid no longer calls it. Hosting and API availability are not blanket redistribution licenses for game data or artwork. Personal progress are not included in repository fixtures, local history, notices or diagnostics. Future asset selection and public distribution retain their own rights gates.
+**Remote data:** production GETs use [json.tarkov.dev](https://json.tarkov.dev/endpoints). Earlier versions also read the TarkovTracker API; Targrid does not call it. Hosting and API availability are not blanket redistribution licenses for game data or artwork. Personal progress is not included in repository fixtures, local history, notices or diagnostics. Future asset selection and public distribution retain their own rights gates.
 
-**Item icons:** item icons are Battlestate Games renders hosted by tarkov.dev (`assets.tarkov.dev`). Blackgrid downloads an item's icon at runtime, at the user's direction, only when the item is shown, into the user's local cache (`%LOCALAPPDATA%\Blackgrid\item-icons\`; [ADR-0022](docs/adr/0022-item-icons-runtime-cache.md)). The icons are not shipped with Blackgrid, not committed to this repository, and not covered by Blackgrid's licence.
+**Item icons:** item icons are Battlestate Games renders hosted by tarkov.dev (`assets.tarkov.dev`). Targrid downloads an item's icon at runtime, at the user's direction, only when the item is shown, into the user's local cache (`%LOCALAPPDATA%\Targrid\item-icons\`; [ADR-0022](docs/adr/0022-item-icons-runtime-cache.md)). The icons are not shipped with Targrid, not committed to this repository, and not covered by Targrid's licence.
 
 ## Verbatim selected package licenses
 

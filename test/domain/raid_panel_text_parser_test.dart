@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:blackgrid/domain/raid_panel_text_parser.dart';
+import 'package:targrid/domain/raid_panel_text_parser.dart';
 
 import '../fixtures/raid_panel/header_samples.dart';
 

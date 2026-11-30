@@ -14,9 +14,9 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/application/output_path_guard.dart';
-import 'package:blackgrid/data/capture/capture_geometry.dart';
-import 'package:blackgrid/data/capture/capture_snapshot.dart';
+import 'package:targrid/application/output_path_guard.dart';
+import 'package:targrid/data/capture/capture_geometry.dart';
+import 'package:targrid/data/capture/capture_snapshot.dart';
 
 /// Most lines one session's `frames.jsonl` may hold: a recording session
 /// stops at 500 hand-offs, so a longer file is not a recording.

@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:blackgrid/data/local_paths.dart';
+import 'package:targrid/data/local_paths.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

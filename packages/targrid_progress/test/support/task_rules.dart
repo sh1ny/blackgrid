@@ -1,4 +1,4 @@
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 
 /// A small edition vocabulary with both kinds of rule.
 const testEditionTable = EditionTable(

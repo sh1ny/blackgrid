@@ -1,13 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:blackgrid/application/raid_lifecycle_controller.dart';
-import 'package:blackgrid/data/game_log/game_log_parsers.dart';
-import 'package:blackgrid/data/session_log_reader.dart';
-import 'package:blackgrid/domain/alert_rules.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid/domain/local_progress.dart';
-import 'package:blackgrid/domain/raid_lifecycle.dart';
+import 'package:targrid/application/raid_lifecycle_controller.dart';
+import 'package:targrid/data/game_log/game_log_parsers.dart';
+import 'package:targrid/data/session_log_reader.dart';
+import 'package:targrid/domain/alert_rules.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid/domain/local_progress.dart';
+import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _folder = 'log_2026.10.31_22-00-00_1.3.0.0.48484';

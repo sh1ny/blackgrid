@@ -61,7 +61,7 @@ The user picked `vector/hex_sweep.svg`, one of the two original vector designs, 
 
 `assets/app_icon/app_icon.vec` is `app_icon.svg` compiled with the map marker flags. It is the only icon file that ships as a Flutter asset, for the app header (ADR-0028).
 
-The source folder is not a Flutter asset and is not bundled. `Runner.rc` embeds the `.ico` in `blackgrid.exe`, and the installer takes its setup icon from the same file and its uninstall icon from the installed `blackgrid.exe`.
+The source folder is not a Flutter asset and is not bundled. `Runner.rc` embeds the `.ico` in `targrid.exe`, and the installer takes its setup icon from the same file and its uninstall icon from the installed `targrid.exe`.
 
 ## Regenerating the icon
 
@@ -71,7 +71,7 @@ After editing `app_icon.svg` (or adding or editing `app_icon_small.svg`), or aft
 mise run icon:build
 ```
 
-Then commit `windows/runner/resources/app_icon.ico`, `assets/app_icon/app_icon.vec` and `windows/runner/resources/app_icon/provenance.json` together. The command compiles every source before it renders, then writes the `.ico`, then the `.vec`, then the record's hashes. A failed run changes none of them. `mise run test` fails while a source, the `.ico` or the `.vec` differs from its recorded hash, or while the `.vec` differs from the compiled `app_icon.svg`, and the release bundle check (`app-icon` step) fails while a built `blackgrid.exe` embeds a different icon, so rebuild the bundle too. For a new pick, update `pickedCandidate`, `pickDate` and `concept` in the record by hand first; old candidates stay here as the record.
+Then commit `windows/runner/resources/app_icon.ico`, `assets/app_icon/app_icon.vec` and `windows/runner/resources/app_icon/provenance.json` together. The command compiles every source before it renders, then writes the `.ico`, then the `.vec`, then the record's hashes. A failed run changes none of them. `mise run test` fails while a source, the `.ico` or the `.vec` differs from its recorded hash, or while the `.vec` differs from the compiled `app_icon.svg`, and the release bundle check (`app-icon` step) fails while a built `targrid.exe` embeds a different icon, so rebuild the bundle too. For a new pick, update `pickedCandidate`, `pickDate` and `concept` in the record by hand first; old candidates stay here as the record.
 
 ## Windows icon cache
 

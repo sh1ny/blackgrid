@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:blackgrid/data/game_log/session_folders.dart';
+import 'package:targrid/data/game_log/session_folders.dart';
 import 'package:test/test.dart';
 
 const _older = 'log_2026.10.30_20-27-43_1.3.0.0.48484';

@@ -2,8 +2,9 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-const _scriptPath = 'windows/installer/blackgrid.iss';
-const _adrPath = 'docs/adr/0025-release-packaging.md';
+const _scriptPath = 'windows/installer/targrid.iss';
+const _adrPath = 'docs/adr/0054-targrid-installs-and-stores-data-separately.md';
+const _oldAdrPath = 'docs/adr/0025-release-packaging.md';
 
 /// One `[Section]` of an Inno Setup script, with its entries in order.
 class _Section {
@@ -17,6 +18,8 @@ class _Section {
   /// The `Name: value; Name: value` entries (`[Files]`, `[Icons]`, ...),
   /// each keyed by lowercase parameter name.
   final List<Map<String, String>> entries = [];
+
+  final List<String> code = [];
 }
 
 /// Parses [source] into sections, skipping comments and preprocessor lines.
@@ -35,6 +38,10 @@ Map<String, _Section> _parse(String source) {
       continue;
     }
     if (current == null) fail('content before any section: $line');
+    if (current.name == 'code') {
+      current.code.add(line);
+      continue;
+    }
     if (current.name == 'setup') {
       final eq = line.indexOf('=');
       if (eq < 0) fail('[Setup] line without "=": $line');
@@ -88,12 +95,54 @@ List<String> _iconWiringFailures(Map<String, String> setup) {
     );
   }
   final uninstallIcon = setup['uninstalldisplayicon'];
-  if (uninstallIcon != r'{app}\blackgrid.exe') {
+  if (uninstallIcon != r'{app}\targrid.exe') {
     failures.add(
       r'UninstallDisplayIcon is '
       '${uninstallIcon ?? 'missing'}, '
-      r'not {app}\blackgrid.exe',
+      r'not {app}\targrid.exe',
     );
+  }
+  return failures;
+}
+
+List<String> _unsafeInstallerCode(List<String> code) {
+  final source = code
+      .join('\n')
+      .replaceAll(
+        RegExp(r"'(?:''|[^'])*'|//[^\n]*|\{[^}]*\}|\(\*[\s\S]*?\*\)"),
+        ' ',
+      );
+  final declarations = RegExp(
+    r'\b(?:function|procedure)\s+(\w+)',
+    caseSensitive: false,
+  ).allMatches(source).map((match) => match[1]!.toLowerCase()).toList();
+  final failures = [
+    if (!declarations.contains('preparetoinstall')) 'PrepareToInstall missing',
+    for (final name in declarations)
+      if (name != 'preparetoinstall') 'unexpected installer function $name',
+  ];
+  const allowed = {
+    'preparetoinstall',
+    'addbackslash',
+    'expandconstant',
+    'expandfilename',
+    'fileexists',
+    'getshortname',
+    'log',
+    'pathnormalizeslashes',
+    'pathstartswith',
+    'removebackslashunlessroot',
+    'sametext',
+    'if',
+  };
+  for (final match in RegExp(r'\b(\w+)\s*\(').allMatches(source)) {
+    final call = match[1]!;
+    if (!allowed.contains(call.toLowerCase())) {
+      failures.add('unexpected installer call $call');
+    }
+  }
+  if (RegExp(r'\bexternal\b', caseSensitive: false).hasMatch(source)) {
+    failures.add('unexpected external installer call');
   }
   return failures;
 }
@@ -108,31 +157,69 @@ void main() {
   });
 
   test('the script requests lowest privileges, the per-user folder and the committed AppId', () {
-    final adr = File(_adrPath).readAsStringSync();
-    final guid = RegExp(
+    final appId = RegExp(
       r'`AppId` is `\{([0-9A-F]{8}(?:-[0-9A-F]{4}){3}-[0-9A-F]{12})\}`',
-    ).firstMatch(adr)?.group(1);
-    expect(guid, isNotNull, reason: 'ADR-0025 must record the AppId');
+    );
+    final guid = appId.firstMatch(File(_adrPath).readAsStringSync())?.group(1);
+    final oldGuid = appId
+        .firstMatch(File(_oldAdrPath).readAsStringSync())
+        ?.group(1);
+    expect(guid, isNotNull, reason: 'ADR-0054 must record the AppId');
+    expect(
+      oldGuid,
+      isNotNull,
+      reason: 'ADR-0025 must record the previous AppId',
+    );
+    expect(guid, isNot(oldGuid));
 
     expect(setup['privilegesrequired'], 'lowest');
     expect(setup.containsKey('privilegesrequiredoverridesallowed'), isFalse);
-    expect(setup['defaultdirname'], r'{autopf}\Blackgrid');
+    expect(setup['defaultdirname'], r'{autopf}\Targrid');
+    expect(setup['appname'], 'Targrid');
+    expect(setup['uninstalldisplayname'], 'Targrid');
+    final shortcuts = sections['icons']!.entries;
+    expect(shortcuts.map((entry) => entry['name']), [
+      r'"{autoprograms}\Targrid"',
+      r'"{autodesktop}\Targrid"',
+    ]);
+    expect(
+      shortcuts.map((entry) => entry['filename']),
+      everyElement(r'"{app}\targrid.exe"'),
+    );
+    expect(shortcuts.last['tasks'], 'desktopicon');
+    expect(
+      sections['run']!.entries.single['flags']!.split(' '),
+      containsAll(['postinstall', 'skipifsilent', 'unchecked']),
+    );
     // `{{` is Inno Setup's escape for a literal `{`.
     expect(setup['appid'], '{{$guid}');
     expect(setup['versioninfoversion'], '{#FileVersion}');
     expect(setup['appversion'], '{#AppVersion}');
   });
 
-  test('the script has no install-delete, uninstall-delete, uninstall-run or code section', () {
+  test('the installer has only the read-only destination hook', () {
     // Section names are case-insensitive in Inno Setup; _parse lowercases.
     for (final forbidden in [
       'installdelete',
       'uninstalldelete',
       'uninstallrun',
-      'code',
     ]) {
       expect(sections.keys, isNot(contains(forbidden)));
     }
+    expect(_unsafeInstallerCode(sections['code']!.code), isEmpty);
+  });
+
+  test('adding a deletion call or another event names the violation', () {
+    const guard =
+        'function PrepareToInstall(var NeedsRestart: Boolean): String;';
+    expect(
+      _unsafeInstallerCode([guard, "DelTree('directory', True, True, True);"]),
+      contains('unexpected installer call DelTree'),
+    );
+    expect(
+      _unsafeInstallerCode([guard, 'procedure CurUninstallStepChanged;']),
+      contains('unexpected installer function curuninstallstepchanged'),
+    );
   });
 
   test('every files entry carries ignoreversion', () {

@@ -181,9 +181,9 @@ class _Fixture {
     return '${dir.path}/manifest.json';
   }
 
-  /// Writes `blackgrid.exe` with [images] as its icon group.
+  /// Writes `targrid.exe` with [images] as its icon group.
   void writeExe(List<IcoImage> images) => write(
-    'blackgrid.exe',
+    'targrid.exe',
     _exeWithImages(images, ['KERNEL32.dll', 'MSVCP140.dll']),
   );
 
@@ -333,7 +333,7 @@ class _Fixture {
 - **Files:** `$_markerGray` (SHA-256 `$grayEntrySha`), `$_markerJson` (SHA-256 `${_sha(read(_markerJson))}`)
 - **Source screenshot SHA-256:** `$_screenshotSha`
 - **Recipe:** inspection-marker-v1
-- **Status:** game UI artwork captured by the user, not covered by Blackgrid's licence.
+- **Status:** game UI artwork captured by the user, not covered by Targrid's licence.
 
 <a id="inspection-fir-template"></a>
 ### Inspection FIR check template
@@ -341,7 +341,7 @@ class _Fixture {
 - **Files:** `$_firGray` (SHA-256 `${_sha(read(_firGray))}`), `$_firJson` (SHA-256 `${_sha(read(_firJson))}`)
 - **Source screenshot SHA-256:** `$_screenshotSha`
 - **Recipe:** inspection-fir-v1
-- **Status:** game UI artwork captured by the user, not covered by Blackgrid's licence.
+- **Status:** game UI artwork captured by the user, not covered by Targrid's licence.
 
 <a id="microsoft-visual-cpp-runtime"></a>
 ### Microsoft Visual C++ runtime (app-local)
@@ -433,6 +433,16 @@ void main() {
       contains('plugins/stray_helper.dll'),
     );
     expect(_failures(r.report!, 'inventory'), contains('unexpected'));
+  });
+
+  test('inventory fails naming the stale Blackgrid executable', () async {
+    fx.write('blackgrid.exe', [0]);
+    final result = await fx.run();
+    expect(result.code, isNot(0));
+    expect(
+      _failures(result.report!, 'inventory'),
+      contains('blackgrid.exe is unexpected'),
+    );
   });
 
   test('inventory fails naming missing model', () async {
@@ -602,8 +612,8 @@ void main() {
       final notices = File(fx.noticesPath);
       notices.writeAsStringSync(
         notices.readAsStringSync().replaceAll(
-          'not covered by Blackgrid',
-          'covered by Blackgrid',
+          'not covered by Targrid',
+          'covered by Targrid',
         ),
       );
       final r = await fx.run();
@@ -896,7 +906,7 @@ void main() {
         contains('app_icon.vec differs between the bundle and the checkout'),
       );
 
-      fx.write('blackgrid.exe', PeBuilder(imports: ['KERNEL32.dll']).build());
+      fx.write('targrid.exe', PeBuilder(imports: ['KERNEL32.dll']).build());
       final r2 = await fx.run();
       expect(r2.code, 1);
       final text = _failures(r2.report!, _iconStep);
@@ -977,7 +987,7 @@ void main() {
     test(
       'app-icon fails with the reason for an unreadable icon group',
       () async {
-        fx.write('blackgrid.exe', PeBuilder(imports: ['KERNEL32.dll']).build());
+        fx.write('targrid.exe', PeBuilder(imports: ['KERNEL32.dll']).build());
         final r = await fx.run();
         expect(r.code, 1);
         expect(
@@ -1007,13 +1017,13 @@ void main() {
       },
     );
 
-    test('app-icon fails when blackgrid.exe is missing', () async {
-      File('${fx.bundle.path}/blackgrid.exe').deleteSync();
+    test('app-icon fails when targrid.exe is missing', () async {
+      File('${fx.bundle.path}/targrid.exe').deleteSync();
       final r = await fx.run();
       expect(r.code, 1);
       expect(
         _failures(r.report!, _iconStep),
-        contains('blackgrid.exe is missing'),
+        contains('targrid.exe is missing'),
       );
     });
   });

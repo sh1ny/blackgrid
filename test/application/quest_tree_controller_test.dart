@@ -1,8 +1,8 @@
 import 'dart:async';
 
-import 'package:blackgrid/application/quest_tree_controller.dart';
-import 'package:blackgrid/domain/catalog.dart';
-import 'package:blackgrid_progress/blackgrid_progress.dart';
+import 'package:targrid/application/quest_tree_controller.dart';
+import 'package:targrid/domain/catalog.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../support/quest_test_rig.dart';
