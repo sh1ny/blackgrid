@@ -115,7 +115,7 @@ A prerequisite owned by another trader SHALL appear in the dependent trader's vi
 - **THEN** the label reads "Other trader" and the open action is absent
 
 ### Requirement: Selecting a quest traces its unlock path
-Selecting a quest SHALL mark it as selected, mark the members of its unlock path drawn in the current view and the edges between them in the selection colour, and dim the other quests and edges. The inspector SHALL list the full known path across traders. Only the selected quest and focus SHALL use an Ember fill or outline. Escape or a click on empty canvas SHALL clear the selection.
+Selecting a quest SHALL mark it as selected, mark the members of its unlock path drawn in the current view and the edges between them in the selection colour, and dim the other quests and edges. The inspector SHALL list the full known path across traders. Only the selected quest SHALL use Ember fill. Path nodes SHALL use a 1 px Ember Thread border, distinct from the 2 px offset Ember outline reserved for focus. Escape or a click on empty canvas SHALL clear the selection.
 
 #### Scenario: Path highlight
 - **WHEN** the player selects Gunsmith Part 13
