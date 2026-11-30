@@ -9,6 +9,7 @@ The owner chose Targrid on 2026-11-30 to avoid a conflict with the UK BLACKGRID 
 - Use Targrid in the Windows title and executable properties, the app header and startup screen, Settings, prompts, installer, shortcuts, release artifacts and current docs.
 - **BREAKING:** Targrid installs separately and starts with a new local data directory and database. It does not read, move, import or delete the Blackgrid profile. An existing Blackgrid installation, shortcuts and data remain in place.
 - **BREAKING:** The executable becomes `targrid.exe`. Rename the unpublished Dart packages to `targrid` and `targrid_progress` and update their callers. Keep the native DLLs, FFI names, method channels, environment variables and asset IDs.
+- Use Targrid in the HTTP User-Agent sent by item icon downloads and the offline map preparation tools. Keep their sources, caching and provenance unchanged.
 - Keep the hex icon, provenance, historical records and the existing image files, including the two README screenshots. Do not redesign the brand.
 - Refuse release runs for pre-rename tags. Published Blackgrid releases stay as they are.
 - Leave `sh1ny/blackgrid` links and the Git remote as they are. The owner will rename the repository separately after merge. Add no website and do not bump the version or publish a release.
@@ -32,6 +33,8 @@ None.
 - `release-bundle-integrity`: check the renamed executable without weakening bundle verification.
 - `release-publishing`: refuse pre-rename tags and verify the exact names produced by Targrid packages.
 - `continuous-integration`: qualify the renamed executable, including the non-ASCII path check.
+- `item-icons`: identify icon downloads to tarkov.dev as Targrid.
+- `prepared-map-packs`: identify offline input acquisition and artwork refresh requests as Targrid.
 
 ## Impact
 

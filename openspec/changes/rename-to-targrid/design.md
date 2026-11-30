@@ -26,7 +26,7 @@ The product scope and owner decisions are in `proposal.md`. Current code separat
 | Local data files | `lib/data/local_paths.dart:11-42` selects `%LOCALAPPDATA%\Blackgrid\blackgrid.sqlite`, `logs`, `scan-frames` and `item-icons`; `lib/application/app_services.dart:315-329` routes startup through that object and starts token cleanup. | Use `%LOCALAPPDATA%\Targrid\targrid.sqlite` and its SQLite sidecars. Preserve subdirectory names below the new root. Do not open the old root, including for retired credentials. Keep the database schema, JSON keys, legacy import fingerprint domain (`lib/data/legacy_import.dart:96-113`), and game log and screenshot paths unchanged. |
 | Dart workspace packages | `pubspec.yaml:1-14`, `packages/blackgrid_progress/pubspec.yaml:1`, `mise.toml:12,27` | Rename to `targrid` and `targrid_progress`, including the workspace directory, library entry point and package references across source, tests and tools. Regenerate local package resolution. No alias package or dependency version changes. Internal Dart class names, including the generated Drift database type and Ember types, do not change. |
 | Runner IPC, native libraries, and technical keys | `windows/runner/local_data_channel.cpp:9,28-39`, `windows/runner/audio_channel.cpp:34`, `windows/runner/recycle_channel.cpp:35`, `tool/vision/bundle_inventory.json:11-15`, `lib/application/app_version.dart:2-5`, `.github/workflows/gates.yml:39-43,92-100`, `windows/runner/win32_window.cpp:19`, `docs/adr/0025-release-packaging.md:21-22` | Retain `blackgrid/local_data`, `blackgrid/audio`, `blackgrid/recycle`, native DLL and ABI names, the Flutter template window class, version define, environment variables, tool caches and build stamp path. Retain hashed assets, calibration URIs and provenance. |
-| HTTP client identification | `lib/data/item_icon_client.dart:94-103,132-139`, `tool/maps/pack.dart:783`, `tool/maps/prepare.dart:321` | Retain the existing User-Agent strings. They identify requests to a data provider and are not app copy. Changing them is not needed to rename the UI and downloads. |
+| HTTP client identification | `lib/data/item_icon_client.dart:94-103,132-139`, `tool/maps/pack.dart:783`, `tool/maps/prepare.dart:321` | Replace only the product token in the outbound User-Agent with Targrid for icon downloads and offline map acquisition and artwork refresh. Keep the existing versions, purpose text, request behavior and source provenance. |
 | Distribution | `tool/release/src/package_step.dart:82-115`, `.github/workflows/release.yml:122,166`, `tool/vision/check_bundle.dart:33,175-197` | Use Targrid names for the setup script, ZIP, ZIP root, setup executable and publish verification. Keep `SHA256SUMS.txt`, numeric version rules and published releases. The release workflow refuses pre-rename tags. |
 | Public docs and images | `README.md:1-13,80,155,228-229`, `PRODUCT.md:55-66`, `windows/runner/resources/app_icon/app_icon.svg:1-6` | Update present-tense names, paths, current release title and install instructions. Leave old notes and ADRs, quoted provenance, both README images, and historical design images unchanged. Label the README images as previous-brand captures. Leave the `sh1ny/blackgrid` URLs, release badge and `origin` for the owner's separate repo rename. |
 
@@ -72,6 +72,14 @@ The product scope and owner decisions are in `proposal.md`. Current code separat
 - **Important:** Yes. It changes what can be published.
 - **Chosen by:** User ("Refuse old tags", 2026-11-30).
 
+### D6: Identify outbound icon and map preparation requests as Targrid
+
+- **Choice:** Send `Targrid/0.1.0` on item icon requests and `Targrid/1 independent offline map preparation` for both offline map acquisition and artwork refresh. Use the same map User-Agent in both entrypoints. Change no other request headers, source URLs, downloaded bytes, cache keys, or stored provenance.
+- **Rejected:** Retain the old product token as in the original proposal; it would still identify current requests to the provider as Blackgrid.
+- **Reversal cost:** Low. The header does not determine pack identity or user data paths.
+- **Important:** Yes. A third party sees the product token.
+- **Chosen by:** User ("Change to Targrid", 2026-11-30), after the PR review asked about the retained header.
+
 ### Decision summary
 
 | # | Decision | Choice | Rejected | Reversal cost | Important | Chosen by |
@@ -85,6 +93,7 @@ The product scope and owner decisions are in `proposal.md`. Current code separat
 | D3 | Stale executable | Reject unexpected executables; rebuild cleanly | Delete/filter it silently | Low | Yes | User |
 | D4 | Installer proof | Test refusal, install, reinstall and uninstall on hosted Windows | Source-only guard test | Low | Yes | User |
 | D5 | Release tags before the rename | Refuse before the build, naming the tag | Backfill old Blackgrid packages | Low | Yes | User |
+| D6 | HTTP User-Agent product token | Targrid on three outbound request paths | Keep the Blackgrid product token | Low | Yes | User |
 
 ## Assumptions
 
