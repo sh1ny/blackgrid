@@ -34,8 +34,8 @@ Test paths are relative to `packages/blackgrid_progress/`.
 
 ## 1. Record the quest planning contract
 
-- [ ] 1.1 Record accepted ADR-0053 and index it in `openspec/architecture.md`. Carry C3, C4 and C9: graph failure is local, reward fields are additive to format 1, and item reward IDs are not resolved against item stock. Verify the ADR and index agree on the scope and the two ADRs it extends.
-- [ ] 1.2 Record the owner's Claude CLI review route in `openspec/specwright.yaml`; confirm the pinned selector returns `claude` under OMP and does not select Codex.
+- [x] 1.1 Record accepted ADR-0053 and index it in `openspec/architecture.md`. Carry C3, C4 and C9: graph failure is local, reward fields are additive to format 1, and item reward IDs are not resolved against item stock. Verify the ADR and index agree on the scope and the two ADRs it extends.
+- [x] 1.2 Record the owner's Claude CLI review route in `openspec/specwright.yaml`; confirm the pinned selector returns `claude` under OMP and does not select Codex.
 
 ## 2. Retain start and finish item rewards
 
