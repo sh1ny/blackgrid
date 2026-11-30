@@ -20,7 +20,7 @@ Test names follow the repository's `<capability>: <scenario>` convention. Rows m
 | manual-progress → A fenced entry writes only to the wipe it was shown for | Entry finished after a mode round trip | `test/application/manual_progress_controller_test.dart` | manual-progress: Entry finished after a mode round trip | green |
 | manual-progress → A fenced entry writes only to the wipe it was shown for | Entry without a fence | `test/application/manual_progress_controller_test.dart` | manual-progress: Entry without a fence | green |
 | quest-tree → Quests area shows one trader's quests | Default trader on first show | `test/application/quest_tree_controller_test.dart` | quest-tree: Default trader on first show | green |
-| quest-tree → Quests area shows one trader's quests | Switching trader keeps the area | `test/ui/quests/quests_screen_test.dart` | quest-tree: Switching trader keeps the area | red |
+| quest-tree → Quests area shows one trader's quests | Switching trader keeps the area | `test/ui/quests/quests_screen_test.dart` | quest-tree: Switching trader keeps the area | green |
 | quest-tree → Every quest is under one trader chip | Quest with no trader | `test/application/quest_tree_controller_test.dart` | quest-tree: Quest with no trader | green |
 | quest-tree → Every quest is under one trader chip | Link between two groups under Other | `test/ui/quests/quest_tree_layout_test.dart` | quest-tree: Link between two groups under Other | green |
 | quest-tree → Every quest is under one trader chip | Search reaches an Other quest | `test/application/quest_tree_controller_test.dart` | quest-tree: Search reaches an Other quest | green |
@@ -35,16 +35,16 @@ Test names follow the repository's `<capability>: <scenario>` convention. Rows m
 | quest-tree → Nodes and edges never overlap | Every trader at both widths | `test/ui/quests/quest_tree_geometry_test.dart` | quest-tree: Every trader at both widths | red |
 | quest-tree → Nodes and edges never overlap | Edge spanning several columns | `test/ui/quests/quest_tree_layout_test.dart` | quest-tree: Edge spanning several columns | green |
 | quest-tree → Nodes and edges never overlap | Long quest name | `test/ui/quests/quest_tree_geometry_test.dart` | quest-tree: Long quest name | red |
-| quest-tree → Prerequisites from other traders appear in place | Cross-trader prerequisite | `test/ui/quests/quests_screen_test.dart` | quest-tree: Cross-trader prerequisite | red |
-| quest-tree → Prerequisites from other traders appear in place | Opening the owning trader | `test/ui/quests/quests_screen_test.dart` | quest-tree: Opening the owning trader | red |
-| quest-tree → Prerequisites from other traders appear in place | Owning trader not in the catalog | `test/ui/quests/quests_screen_test.dart` | quest-tree: Owning trader not in the catalog | red |
-| quest-tree → Selecting a quest traces its unlock path | Path highlight | `test/ui/quests/quests_screen_test.dart` | quest-tree: Path highlight | red |
+| quest-tree → Prerequisites from other traders appear in place | Cross-trader prerequisite | `test/ui/quests/quests_screen_test.dart` | quest-tree: Cross-trader prerequisite | green |
+| quest-tree → Prerequisites from other traders appear in place | Opening the owning trader | `test/ui/quests/quests_screen_test.dart` | quest-tree: Opening the owning trader | green |
+| quest-tree → Prerequisites from other traders appear in place | Owning trader not in the catalog | `test/ui/quests/quests_screen_test.dart` | quest-tree: Owning trader not in the catalog | green |
+| quest-tree → Selecting a quest traces its unlock path | Path highlight | `test/ui/quests/quests_screen_test.dart` | quest-tree: Path highlight | green |
 | quest-tree → Selecting a quest traces its unlock path | Path through another trader | `test/application/quest_tree_controller_test.dart` | quest-tree: Path through another trader | green |
-| quest-tree → Selecting a quest traces its unlock path | Unknown prerequisites on the path | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Unknown prerequisites on the path | red |
-| quest-tree → Selecting a quest traces its unlock path | Clearing the selection | `test/ui/quests/quests_screen_test.dart` | quest-tree: Clearing the selection | red |
+| quest-tree → Selecting a quest traces its unlock path | Unknown prerequisites on the path | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Unknown prerequisites on the path | green |
+| quest-tree → Selecting a quest traces its unlock path | Clearing the selection | `test/ui/quests/quests_screen_test.dart` | quest-tree: Clearing the selection | green |
 | quest-tree → Selecting a quest traces its unlock path | Selected quest leaves the data | `test/application/quest_tree_controller_test.dart` | quest-tree: Selected quest leaves the data | green |
-| quest-tree → Nodes show the recorded quest state | States from the store | `test/ui/quests/quests_screen_test.dart` | quest-tree: States from the store | red |
-| quest-tree → Nodes show the recorded quest state | Cleared state | `test/ui/quests/quests_screen_test.dart` | quest-tree: Cleared state | red |
+| quest-tree → Nodes show the recorded quest state | States from the store | `test/ui/quests/quests_screen_test.dart` | quest-tree: States from the store | green |
+| quest-tree → Nodes show the recorded quest state | Cleared state | `test/ui/quests/quests_screen_test.dart` | quest-tree: Cleared state | green |
 | quest-tree → Search finds quests and reward items | Quest result in another trader | `test/application/quest_tree_controller_test.dart` | quest-tree: Quest result in another trader | green |
 | quest-tree → Search finds quests and reward items | Item result | `test/application/quest_tree_controller_test.dart` | quest-tree: Item result | green |
 | quest-tree → Search finds quests and reward items | No match | `test/application/quest_tree_controller_test.dart` | quest-tree: No match | green |
@@ -52,44 +52,44 @@ Test names follow the repository's `<capability>: <scenario>` convention. Rows m
 | quest-tree → Search results work by keyboard | Picking by keyboard at 960 pixels | `test/ui/shell_quests_test.dart` | quest-tree: Picking by keyboard at 960 pixels | red |
 | quest-tree → Reward filter marks the quests that reward an item | Filter across traders | `test/application/quest_tree_controller_test.dart` | quest-tree: Filter across traders | green |
 | quest-tree → Reward filter marks the quests that reward an item | Quantity unknown | `test/application/quest_tree_controller_test.dart` | quest-tree: Quantity unknown | green |
-| quest-tree → Reward filter marks the quests that reward an item | Selection and filter together | `test/ui/quests/quests_screen_test.dart` | quest-tree: Selection and filter together | red |
-| quest-tree → Reward filter marks the quests that reward an item | Trader with no match | `test/ui/quests/quests_screen_test.dart` | quest-tree: Trader with no match | red |
+| quest-tree → Reward filter marks the quests that reward an item | Selection and filter together | `test/ui/quests/quests_screen_test.dart` | quest-tree: Selection and filter together | green |
+| quest-tree → Reward filter marks the quests that reward an item | Trader with no match | `test/ui/quests/quests_screen_test.dart` | quest-tree: Trader with no match | green |
 | quest-tree → Reward filter marks the quests that reward an item | Unknown reward phase | `test/application/quest_tree_controller_test.dart` | quest-tree: Unknown reward phase | green |
 | quest-tree → Reward filter marks the quests that reward an item | Clearing the filter | `test/application/quest_tree_controller_test.dart` | quest-tree: Clearing the filter | green |
-| quest-tree → The quest menu sets a quest's state by hand | Marking a quest finished | `test/ui/quests/quest_menu_test.dart` | quest-tree: Marking a quest finished | red |
-| quest-tree → The quest menu sets a quest's state by hand | Clear and undo | `test/ui/quests/quest_menu_test.dart` | quest-tree: Clear and undo | red |
-| quest-tree → The quest menu sets a quest's state by hand | Mark or Clear fails | `test/ui/quests/quest_menu_test.dart` | quest-tree: Mark or Clear fails | red |
-| quest-tree → The quest menu sets a quest's state by hand | Undo conflict | `test/ui/quests/quest_menu_test.dart` | quest-tree: Undo conflict | red |
-| quest-tree → The quest menu sets a quest's state by hand | Undo storage failure | `test/ui/quests/quest_menu_test.dart` | quest-tree: Undo storage failure | red |
-| quest-tree → The quest menu sets a quest's state by hand | First save creates the wipe, then fails | `test/ui/quests/quest_menu_test.dart` | quest-tree: First save creates the wipe, then fails | red |
-| quest-tree → The quest menu sets a quest's state by hand | Scope changes while the menu is open | `test/ui/quests/quest_menu_test.dart` | quest-tree: Scope changes while the menu is open | red |
-| quest-tree → The quest menu sets a quest's state by hand | Stale pick after a mode change | `test/ui/quests/quest_menu_test.dart` | quest-tree: Stale pick after a mode change | red |
-| quest-tree → The quest menu sets a quest's state by hand | Undo acts on the change the player saw | `test/ui/quests/quest_menu_test.dart` | quest-tree: Undo acts on the change the player saw | red |
-| quest-tree → The quest menu sets a quest's state by hand | Stale pick after a wipe change | `test/ui/quests/quest_menu_test.dart` | quest-tree: Stale pick after a wipe change | red |
-| quest-tree → The quest menu sets a quest's state by hand | Entries disabled | `test/ui/quests/quest_menu_test.dart` | quest-tree: Entries disabled | red |
-| quest-tree → The quest menu sets a quest's state by hand | Escape returns focus | `test/ui/quests/quest_menu_test.dart` | quest-tree: Escape returns focus | red |
+| quest-tree → The quest menu sets a quest's state by hand | Marking a quest finished | `test/ui/quests/quest_menu_test.dart` | quest-tree: Marking a quest finished | green |
+| quest-tree → The quest menu sets a quest's state by hand | Clear and undo | `test/ui/quests/quest_menu_test.dart` | quest-tree: Clear and undo | green |
+| quest-tree → The quest menu sets a quest's state by hand | Mark or Clear fails | `test/ui/quests/quest_menu_test.dart` | quest-tree: Mark or Clear fails | green |
+| quest-tree → The quest menu sets a quest's state by hand | Undo conflict | `test/ui/quests/quest_menu_test.dart` | quest-tree: Undo conflict | green |
+| quest-tree → The quest menu sets a quest's state by hand | Undo storage failure | `test/ui/quests/quest_menu_test.dart` | quest-tree: Undo storage failure | green |
+| quest-tree → The quest menu sets a quest's state by hand | First save creates the wipe, then fails | `test/ui/quests/quest_menu_test.dart` | quest-tree: First save creates the wipe, then fails | green |
+| quest-tree → The quest menu sets a quest's state by hand | Scope changes while the menu is open | `test/ui/quests/quest_menu_test.dart` | quest-tree: Scope changes while the menu is open | green |
+| quest-tree → The quest menu sets a quest's state by hand | Stale pick after a mode change | `test/ui/quests/quest_menu_test.dart` | quest-tree: Stale pick after a mode change | green |
+| quest-tree → The quest menu sets a quest's state by hand | Undo acts on the change the player saw | `test/ui/quests/quest_menu_test.dart` | quest-tree: Undo acts on the change the player saw | green |
+| quest-tree → The quest menu sets a quest's state by hand | Stale pick after a wipe change | `test/ui/quests/quest_menu_test.dart` | quest-tree: Stale pick after a wipe change | green |
+| quest-tree → The quest menu sets a quest's state by hand | Entries disabled | `test/ui/quests/quest_menu_test.dart` | quest-tree: Entries disabled | green |
+| quest-tree → The quest menu sets a quest's state by hand | Escape returns focus | `test/ui/quests/quest_menu_test.dart` | quest-tree: Escape returns focus | green |
 | quest-tree → Manual states persist and the newest change wins | Survives a restart | `test/application/quest_state_persistence_test.dart` | quest-tree: Survives a restart | green |
 | quest-tree → Manual states persist and the newest change wins | Newer log record wins | `test/application/quest_state_persistence_test.dart` | quest-tree: Newer log record wins | green |
 | quest-tree → Manual states persist and the newest change wins | Older log record loses | `test/application/quest_state_persistence_test.dart` | quest-tree: Older log record loses | green |
-| quest-tree → Inspector shows the selected quest | Full details | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Full details | red |
-| quest-tree → Inspector shows the selected quest | Unknown flags and rewards | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Unknown flags and rewards | red |
-| quest-tree → Inspector shows the selected quest | Reward item missing from item data | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Reward item missing from item data | red |
-| quest-tree → Inspector shows the selected quest | Prerequisite needing a status other than finished | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Prerequisite needing a status other than finished | red |
-| quest-tree → Unlock path rows show the status each quest needs | Path needs different statuses | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Path needs different statuses | red |
+| quest-tree → Inspector shows the selected quest | Full details | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Full details | green |
+| quest-tree → Inspector shows the selected quest | Unknown flags and rewards | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Unknown flags and rewards | green |
+| quest-tree → Inspector shows the selected quest | Reward item missing from item data | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Reward item missing from item data | green |
+| quest-tree → Inspector shows the selected quest | Prerequisite needing a status other than finished | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Prerequisite needing a status other than finished | green |
+| quest-tree → Unlock path rows show the status each quest needs | Path needs different statuses | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Path needs different statuses | green |
 | quest-tree → Area states explain missing data | No quest data | `test/application/quest_tree_controller_test.dart` | quest-tree: No quest data | green |
 | quest-tree → Area states explain missing data | Unknown mode | `test/application/quest_tree_controller_test.dart` | quest-tree: Unknown mode | green |
 | quest-tree → Area states explain missing data | Loading | `test/application/quest_tree_controller_test.dart` | quest-tree: Loading | green |
 | quest-tree → Area states explain missing data | Catalog with no quests | `test/application/quest_tree_controller_test.dart` | quest-tree: Catalog with no quests | green |
-| quest-tree → Area states explain missing data | Refresh in the same mode | `test/ui/quests/quests_screen_test.dart` | quest-tree: Refresh in the same mode | red |
-| quest-tree → An invalid graph is an error only in Quests | Cycle in the data | `test/ui/quests/quests_screen_test.dart` | quest-tree: Cycle in the data | red |
-| quest-tree → An invalid graph is an error only in Quests | Data fixed by a refresh | `test/ui/quests/quests_screen_test.dart` | quest-tree: Data fixed by a refresh | red |
-| quest-tree → Unreadable progress keeps the graph | Progress file locked | `test/ui/quests/quests_screen_test.dart` | quest-tree: Progress file locked | red |
-| quest-tree → Unreadable progress keeps the graph | Read fails after a known state | `test/ui/quests/quests_screen_test.dart` | quest-tree: Read fails after a known state | red |
-| quest-tree → Keyboard reaches every quest and action | Moving along a chain | `test/ui/quests/quest_keyboard_test.dart` | quest-tree: Moving along a chain | red |
-| quest-tree → Keyboard reaches every quest and action | Every quest reachable | `test/ui/quests/quest_keyboard_test.dart` | quest-tree: Every quest reachable | red |
-| quest-tree → Keyboard reaches every quest and action | No neighbour | `test/ui/quests/quest_keyboard_test.dart` | quest-tree: No neighbour | red |
-| quest-tree → Quest menu and labels work without a pointer | Picking by keyboard | `test/ui/quests/quest_menu_test.dart` | quest-tree: Picking by keyboard | red |
-| quest-tree → Quest menu and labels work without a pointer | Screen reader label | `test/ui/quests/quests_screen_test.dart` | quest-tree: Screen reader label | red |
+| quest-tree → Area states explain missing data | Refresh in the same mode | `test/ui/quests/quests_screen_test.dart` | quest-tree: Refresh in the same mode | green |
+| quest-tree → An invalid graph is an error only in Quests | Cycle in the data | `test/ui/quests/quests_screen_test.dart` | quest-tree: Cycle in the data | green |
+| quest-tree → An invalid graph is an error only in Quests | Data fixed by a refresh | `test/ui/quests/quests_screen_test.dart` | quest-tree: Data fixed by a refresh | green |
+| quest-tree → Unreadable progress keeps the graph | Progress file locked | `test/ui/quests/quests_screen_test.dart` | quest-tree: Progress file locked | green |
+| quest-tree → Unreadable progress keeps the graph | Read fails after a known state | `test/ui/quests/quests_screen_test.dart` | quest-tree: Read fails after a known state | green |
+| quest-tree → Keyboard reaches every quest and action | Moving along a chain | `test/ui/quests/quest_keyboard_test.dart` | quest-tree: Moving along a chain | green |
+| quest-tree → Keyboard reaches every quest and action | Every quest reachable | `test/ui/quests/quest_keyboard_test.dart` | quest-tree: Every quest reachable | green |
+| quest-tree → Keyboard reaches every quest and action | No neighbour | `test/ui/quests/quest_keyboard_test.dart` | quest-tree: No neighbour | green |
+| quest-tree → Quest menu and labels work without a pointer | Picking by keyboard | `test/ui/quests/quest_menu_test.dart` | quest-tree: Picking by keyboard | green |
+| quest-tree → Quest menu and labels work without a pointer | Screen reader label | `test/ui/quests/quests_screen_test.dart` | quest-tree: Screen reader label | green |
 | workspace-shell → Selection semantics survive the new layout | Selection changes across areas | `test/ui/shell_test.dart` | workspace-shell: Selection changes across areas | red |
 | workspace-shell → Selection semantics survive the new layout | History and later rejected scan | `test/ui/shell_test.dart` | workspace-shell: History and later rejected scan | green |
 | workspace-shell → Answer precedes the workspace | Answer first in both areas | `test/ui/shell_test.dart` | workspace-shell: Answer first in both areas | red |
@@ -162,12 +162,12 @@ Design: **Area states**, View-state transitions table (Flow & State Gaps), State
 
 Design: **Node and edge styles**, **Menu and inspector**, **Keyboard and focus**, D1–D4, and the mockup `mockup/quest-tree.html` for appearance. Ember tokens come from `DESIGN.md`.
 
-- [ ] 4.1 Builder note (round 8): before any appearance assertion, reconcile `specs/quest-tree/spec.md` ("Only the selected quest and focus SHALL use an Ember fill or outline") with the design's Path style ("Nodes on the path get the accent-line border"). Choose the reading that fits both, for example the path border uses the dimmer accent-line token and is not an Ember outline. If that holds and only wording changes, amend the spec under the drift rule as a clarification. If it would change behaviour, stop and ask the owner. Verify that the spec and design no longer contradict each other.
-- [ ] 4.2 Write failing widget tests in `test/ui/quests/quests_screen_test.dart`. Cover switching trader, cross-trader nodes with "Open in" and the unknown trader label, path highlight and dimming, clearing the selection, states from the store (four glyphs, Unknown when unset), selection and filter together, trader with no match, refresh in the same mode (a chain-height change moves the grid), cycle in the data and its refresh fix (Map unaffected), progress file locked, the three separate read-failure cases, and the screen reader label. Trader with no match also covers the builder note: the kept scroll offsets are clamped to the new canvas's scroll extents. Verify they fail.
-- [ ] 4.3 Implement `QuestsScreen`, the trader chip bar, the node and edge painters and the area-state banners under `lib/ui/quests/`. Verify that the 4.2 tests pass and flip their rows green.
-- [ ] 4.4 Write failing tests in `test/ui/quests/quest_menu_test.dart` over a real in-memory store. Opening by right-click, the Menu key and Shift F10 puts focus on the first item. Cover Down and Enter picking, the disabled reasons, Mark or Clear failure with the "Not saved" mark and a toast with Retry (8 s, injected clock), Undo conflict and Undo storage failure, the first save creating the wipe and then failing, a scope change closing the menu, stale picks after a mode change and after a wipe change, Undo acting on the change the player saw, and Escape returning focus. Then implement the menu and toast wiring. Verify that the tests pass and flip their rows green.
-- [ ] 4.5 Write failing tests in `test/ui/quests/quest_inspector_test.dart` for every inspector section, the unknown flags, the phase and quantity wordings, "Item not in item data", the unchecked-prerequisite note, and the path row naming two quests with different needed statuses and no unfinished count. Then implement `QuestInspector`. Verify that the tests pass and flip their rows green.
-- [ ] 4.6 Write failing tests in `test/ui/quests/quest_keyboard_test.dart`: pure column-major order and neighbour picks over a multicolumn standalone-only grid and a branching graph, and a widget test where Home followed by repeated Down visits every node once. Then implement focus traversal. Verify that the tests pass and flip their rows green.
+- [x] 4.1 Builder note (round 8): before any appearance assertion, reconcile `specs/quest-tree/spec.md` ("Only the selected quest and focus SHALL use an Ember fill or outline") with the design's Path style ("Nodes on the path get the accent-line border"). Choose the reading that fits both, for example the path border uses the dimmer accent-line token and is not an Ember outline. If that holds and only wording changes, amend the spec under the drift rule as a clarification. If it would change behaviour, stop and ask the owner. Verify that the spec and design no longer contradict each other.
+- [x] 4.2 Write failing widget tests in `test/ui/quests/quests_screen_test.dart`. Cover switching trader, cross-trader nodes with "Open in" and the unknown trader label, path highlight and dimming, clearing the selection, states from the store (four glyphs, Unknown when unset), selection and filter together, trader with no match, refresh in the same mode (a chain-height change moves the grid), cycle in the data and its refresh fix (Map unaffected), progress file locked, the three separate read-failure cases, and the screen reader label. Trader with no match also covers the builder note: the kept scroll offsets are clamped to the new canvas's scroll extents. Verify they fail.
+- [x] 4.3 Implement `QuestsScreen`, the trader chip bar, the node and edge painters and the area-state banners under `lib/ui/quests/`. Verify that the 4.2 tests pass and flip their rows green.
+- [x] 4.4 Write failing tests in `test/ui/quests/quest_menu_test.dart` over a real in-memory store. Opening by right-click, the Menu key and Shift F10 puts focus on the first item. Cover Down and Enter picking, the disabled reasons, Mark or Clear failure with the "Not saved" mark and a toast with Retry (8 s, injected clock), Undo conflict and Undo storage failure, the first save creating the wipe and then failing, a scope change closing the menu, stale picks after a mode change and after a wipe change, Undo acting on the change the player saw, and Escape returning focus. Then implement the menu and toast wiring. Verify that the tests pass and flip their rows green.
+- [x] 4.5 Write failing tests in `test/ui/quests/quest_inspector_test.dart` for every inspector section, the unknown flags, the phase and quantity wordings, "Item not in item data", the unchecked-prerequisite note, and the path row naming two quests with different needed statuses and no unfinished count. Then implement `QuestInspector`. Verify that the tests pass and flip their rows green.
+- [x] 4.6 Write failing tests in `test/ui/quests/quest_keyboard_test.dart`: pure column-major order and neighbour picks over a multicolumn standalone-only grid and a branching graph, and a widget test where Home followed by repeated Down visits every node once. Then implement focus traversal. Verify that the tests pass and flip their rows green.
 
 ## 5. Shell and Settings integration
 

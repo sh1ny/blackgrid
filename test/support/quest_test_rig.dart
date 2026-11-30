@@ -39,7 +39,7 @@ final class QuestTestRig {
     lifecycle: _lifecycle,
     logRoot: () => 'unused fixture root',
     folderLister: (_) async => const [],
-    clock: () => now,
+    clock: () => now = now.add(const Duration(milliseconds: 1)),
   );
   late final manual = ManualProgressController(
     access: log,

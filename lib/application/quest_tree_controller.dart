@@ -288,8 +288,9 @@ final class QuestTreeController extends ChangeNotifier {
   /// Remembers a drawn node as the graph's keyboard focus.
   void focusQuest(String id) {
     final state = _session;
-    if (state == null || id == state.focused || view?.contains(id) != true)
+    if (state == null || id == state.focused || view?.contains(id) != true) {
       return;
+    }
     state.focused = id;
     notifyListeners();
   }
@@ -487,8 +488,9 @@ final class QuestTreeController extends ChangeNotifier {
   );
 
   void _catalogChanged() {
-    if (identical(_snapshot, _catalog.snapshot) && _status == _catalog.status)
+    if (identical(_snapshot, _catalog.snapshot) && _status == _catalog.status) {
       return;
+    }
     _sync();
   }
 
