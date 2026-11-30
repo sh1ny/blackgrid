@@ -29,8 +29,8 @@ Test paths are relative to `packages/blackgrid_progress/`.
 | G15 · Item lookup finds all rewarding quests | Unknown phase or repeated item | `test/quest_rewards_and_flags_test.dart` | indexes usable phases and returns each rewarding quest once | red |
 | G16 · Unknown goal flags count as unchecked | Frozen counts match both flags | `test/quest_rewards_and_flags_test.dart` | both flag totals match the frozen source in each mode | red |
 | G17 · Unknown goal flags count as unchecked | Unchecked is not false | `test/quest_rewards_and_flags_test.dart` | counts true false and unknown independently for each goal | red |
-| G18 · Frozen quest proofs cover every supported mode | Complete source projection | `test/quest_graph_fixture_test.dart` | all supported projections match their source manifest | red |
-| G19 · Frozen quest proofs cover every supported mode | Fixture changed without a new capture | `test/quest_graph_fixture_test.dart` | rejects a changed projection against its recorded digest | red |
+| G18 · Frozen quest proofs cover every supported mode | Complete source projection | `test/quest_graph_fixture_test.dart` | all supported projections match their source manifest | green |
+| G19 · Frozen quest proofs cover every supported mode | Fixture changed without a new capture | `test/quest_graph_fixture_test.dart` | rejects a changed projection against its recorded digest | green |
 
 ## 1. Record the quest planning contract
 
@@ -44,8 +44,8 @@ Test paths are relative to `packages/blackgrid_progress/`.
 
 ## 3. Freeze all three source modes
 
-- [ ] 3.1 Write G18–G19 in `test/quest_graph_fixture_test.dart` before creating the fixtures. Run the file and record the missing proof. Use a package test helper to read and verify the files, including a digest mismatch supplied in memory.
-- [ ] 3.2 Capture the compact regular, PvE and seasonal projections, their provenance and hashes in `test/fixtures/quest_graph/`. Keep the old excerpts untouched. Verify G18–G19 pass and carry C7 to the quest-planning delta.
+- [x] 3.1 Write G18–G19 in `test/quest_graph_fixture_test.dart` before creating the fixtures. Run the file and record the missing proof. Use a package test helper to read and verify the files, including a digest mismatch supplied in memory.
+- [x] 3.2 Capture the compact regular, PvE and seasonal projections, their provenance and hashes in `test/fixtures/quest_graph/`. Keep the old excerpts untouched. Verify G18–G19 pass and carry C7 to the quest-planning delta.
 
 ## 4. Build and query prerequisites
 
