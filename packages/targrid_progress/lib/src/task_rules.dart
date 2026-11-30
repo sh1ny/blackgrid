@@ -7,18 +7,29 @@ import 'task_availability.dart';
 /// Evaluates each catalog task in source order using only the supplied facts.
 ///
 /// Recorded finished, nonrestartable failed and started states take precedence
-/// over gates. All failing checked gates lock a not-started task; unchecked
-/// reasons expose uncertainty but never lock it. Unknown progress IDs are ignored.
+/// over gates. Failed checks and unconfirmed known loyalty or dialogue gates
+/// lock a not-started task. Other unchecked reasons do not lock it. Progress
+/// for task IDs outside the catalog is ignored.
 List<TaskAvailability> evaluateTasks(
   ProgressCatalog catalog,
   ProgressMode mode,
   PlayerProgress progress, {
   EditionTable table = editionTable,
-}) => List<TaskAvailability>.unmodifiable(
-  catalog.tasks.map(
-    (task) => _evaluateTask(task, mode, progress, table, catalog.tasksById),
-  ),
-);
+}) {
+  final startedConflicts = _indexStartedConflicts(catalog, progress.taskStates);
+  return List<TaskAvailability>.unmodifiable(
+    catalog.tasks.map(
+      (task) => _evaluateTask(
+        task,
+        mode,
+        progress,
+        table,
+        catalog.tasksById,
+        startedConflicts,
+      ),
+    ),
+  );
+}
 
 TaskAvailability _evaluateTask(
   CatalogTask task,
@@ -26,6 +37,7 @@ TaskAvailability _evaluateTask(
   PlayerProgress progress,
   EditionTable table,
   Map<String, CatalogTask> tasksById,
+  Map<String, Map<String, _AcceptanceConflict>> startedConflicts,
 ) {
   final state = progress.taskStates[task.id];
   if (state == TaskProgressState.finished) {
@@ -86,7 +98,15 @@ TaskAvailability _evaluateTask(
       final trivial =
           (comparison == Comparison.atLeast && value <= 1) ||
           (comparison == Comparison.greaterThan && value < 1);
-      if (!trivial) unchecked.add(LoyaltyUnset(traderId: trader));
+      if (!trivial) {
+        unchecked.add(
+          LoyaltyUnset(
+            traderId: trader,
+            comparison: comparison,
+            required: value,
+          ),
+        );
+      }
     } else if (!_meets(loyalty, comparison, value)) {
       checked.add(
         LoyaltyTooLow(
@@ -138,14 +158,25 @@ TaskAvailability _evaluateTask(
     unchecked.add(const AlternativesUnknown());
   } else {
     for (final alternative in alternatives) {
-      final recorded = _status(
-        tasksById.containsKey(alternative.taskId)
-            ? progress.taskStates[alternative.taskId]
-            : null,
-      );
-      if (recorded != null &&
-          (alternative.statuses?.contains(recorded) ?? false)) {
-        checked.add(AlternativeTaken(taskId: alternative.taskId));
+      final peerId = alternative.taskId;
+      if (!tasksById.containsKey(peerId)) continue;
+      final recorded = _status(progress.taskStates[peerId]);
+      if (recorded == null) continue;
+      final statuses = alternative.statuses;
+      if (statuses?.contains(recorded) == true) {
+        checked.add(AlternativeTaken(taskId: peerId));
+        continue;
+      }
+      _AcceptanceConflict? inferred;
+      if (recorded == TaskStatus.active &&
+          statuses?.contains(TaskStatus.complete) == true) {
+        inferred = startedConflicts[peerId]?[task.id];
+      }
+      if (inferred == _AcceptanceConflict.blocks) {
+        checked.add(AlternativeAccepted(taskId: peerId));
+      } else if (inferred == _AcceptanceConflict.unchecked ||
+          _hasUnknownStatus(statuses)) {
+        unchecked.add(AlternativeStatusUnknown(taskId: peerId));
       }
     }
   }
@@ -213,13 +244,71 @@ TaskAvailability _evaluateTask(
 
   return TaskAvailability(
     taskId: task.id,
-    status: checked.isEmpty
-        ? AvailabilityStatus.available
-        : AvailabilityStatus.locked,
+    status:
+        checked.isNotEmpty ||
+            unchecked.any(
+              (reason) => reason is LoyaltyUnset || reason is TraderDialogue,
+            )
+        ? AvailabilityStatus.locked
+        : AvailabilityStatus.available,
     checked: checked,
     unchecked: unchecked,
   );
 }
+
+enum _AcceptanceConflict { blocks, unchecked }
+
+Map<String, Map<String, _AcceptanceConflict>> _indexStartedConflicts(
+  ProgressCatalog catalog,
+  Map<String, TaskProgressState> taskStates,
+) {
+  Map<String, Map<String, _AcceptanceConflict>>? conflicts;
+  for (final MapEntry(key: id, value: state) in taskStates.entries) {
+    if (state != TaskProgressState.started) continue;
+    final alternatives = catalog.tasksById[id]?.alternatives;
+    if (alternatives == null) continue;
+    for (final alternative in alternatives) {
+      if (alternative.statuses?.contains(TaskStatus.complete) == true) {
+        ((conflicts ??= {})[id] ??= {})[alternative.taskId] =
+            _AcceptanceConflict.blocks;
+      }
+    }
+  }
+  if (conflicts == null) return const {};
+
+  // An active prerequisite defeats an inference in either direction. A
+  // listed alternative status still takes precedence in the evaluator.
+  for (final task in catalog.tasks) {
+    final prerequisites = task.prerequisites;
+    if (prerequisites == null) continue;
+    final ownConflicts = conflicts[task.id];
+    for (final prerequisite in prerequisites) {
+      final peerId = prerequisite.taskId;
+      final statuses = prerequisite.statuses;
+      _considerPrerequisite(ownConflicts, peerId, statuses);
+      _considerPrerequisite(conflicts[peerId], task.id, statuses);
+    }
+  }
+  return conflicts;
+}
+
+void _considerPrerequisite(
+  Map<String, _AcceptanceConflict>? conflicts,
+  String peerId,
+  List<TaskStatus>? statuses,
+) {
+  if (conflicts == null || !conflicts.containsKey(peerId)) return;
+  if (statuses?.contains(TaskStatus.active) == true) {
+    conflicts.remove(peerId);
+  } else if (_hasUnknownStatus(statuses)) {
+    conflicts[peerId] = _AcceptanceConflict.unchecked;
+  }
+}
+
+bool _hasUnknownStatus(List<TaskStatus>? statuses) =>
+    statuses == null ||
+    statuses.isEmpty ||
+    statuses.contains(TaskStatus.unknown);
 
 TaskStatus? _status(TaskProgressState? state) => switch (state) {
   TaskProgressState.finished => TaskStatus.complete,

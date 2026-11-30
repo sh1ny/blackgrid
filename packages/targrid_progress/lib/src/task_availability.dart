@@ -5,10 +5,10 @@ enum AvailabilityStatus {
   /// The task is already finished or permanently failed.
   done,
 
-  /// No checked gate prevents the player from taking the task.
+  /// The task is started or no evaluated gate blocks taking it.
   available,
 
-  /// At least one checked gate prevents the player from taking the task.
+  /// A confirmed or inferred blocker, or an unconfirmed required gate, applies.
   locked,
 }
 
@@ -189,7 +189,7 @@ final class PrerequisiteNotMet extends CheckedReason {
       Object.hash(runtimeType, taskId, Object.hashAllUnordered(needed));
 }
 
-/// A conflicting alternative task has been taken.
+/// An alternative quest is in a catalog-listed blocking status.
 final class AlternativeTaken extends CheckedReason {
   /// Creates the reason with its source facts.
   const AlternativeTaken({required this.taskId});
@@ -201,6 +201,23 @@ final class AlternativeTaken extends CheckedReason {
   bool operator ==(Object other) =>
       identical(this, other) ||
       other is AlternativeTaken && taskId == other.taskId;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, taskId);
+}
+
+/// A started reciprocal peer blocks the task under the pick-one rule.
+final class AlternativeAccepted extends CheckedReason {
+  /// Creates the inferred lock reason for the started peer.
+  const AlternativeAccepted({required this.taskId});
+
+  /// The started peer's task ID.
+  final String taskId;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlternativeAccepted && taskId == other.taskId;
 
   @override
   int get hashCode => Object.hash(runtimeType, taskId);
@@ -291,18 +308,31 @@ final class LevelRequirementUnknown extends UncheckedReason {
 /// A required trader loyalty level is unset.
 final class LoyaltyUnset extends UncheckedReason {
   /// Creates the reason with its source facts.
-  const LoyaltyUnset({required this.traderId});
+  const LoyaltyUnset({
+    required this.traderId,
+    required this.comparison,
+    required this.required,
+  });
 
   /// The required trader ID.
   final String traderId;
 
+  /// The required comparison.
+  final Comparison comparison;
+
+  /// The required loyalty threshold.
+  final num required;
+
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
-      other is LoyaltyUnset && traderId == other.traderId;
+      other is LoyaltyUnset &&
+          traderId == other.traderId &&
+          comparison == other.comparison &&
+          required == other.required;
 
   @override
-  int get hashCode => Object.hash(runtimeType, traderId);
+  int get hashCode => Object.hash(runtimeType, traderId, comparison, required);
 }
 
 /// A trader loyalty requirement cannot be interpreted.
@@ -412,6 +442,23 @@ final class AlternativesUnknown extends UncheckedReason {
   int get hashCode => runtimeType.hashCode;
 }
 
+/// A recorded peer's alternative conflict cannot be confirmed.
+final class AlternativeStatusUnknown extends UncheckedReason {
+  /// Creates the unchecked reason for the recorded peer.
+  const AlternativeStatusUnknown({required this.taskId});
+
+  /// The alternative task ID.
+  final String taskId;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is AlternativeStatusUnknown && taskId == other.taskId;
+
+  @override
+  int get hashCode => Object.hash(runtimeType, taskId);
+}
+
 /// The player faction is unset for a restricted task.
 final class FactionUnset extends UncheckedReason {
   /// Creates the reason with its source facts.
@@ -489,7 +536,7 @@ final class GlobalVariable extends UncheckedReason {
   int get hashCode => Object.hash(runtimeType, variableId);
 }
 
-/// A trader-dialogue requirement cannot be evaluated.
+/// A required trader conversation has no recorded quest acceptance.
 final class TraderDialogue extends UncheckedReason {
   /// Creates the reason with its source facts.
   TraderDialogue({required List<String>? traderIds})
