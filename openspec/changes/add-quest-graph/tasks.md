@@ -23,12 +23,12 @@ Test paths are relative to `packages/blackgrid_progress/`.
 | G9 · Direct unlock lookup retains statuses | Direct dependents across traders | `test/quest_graph_test.dart` | returns only direct unlocks with their accepted statuses | green |
 | G10 · Direct unlock lookup retains statuses | No dependents | `test/quest_graph_test.dart` | returns no direct unlocks for a leaf or unknown task | green |
 | G11 · Invalid graphs fail only in planning | Every frozen mode is acyclic | `test/quest_graph_test.dart` | all frozen source graphs are acyclic | green |
-| G12 · Invalid graphs fail only in planning | Cycle does not discard other catalog facts | `test/quest_rewards_and_flags_test.dart` | a graph cycle leaves reward and flag queries usable | red |
+| G12 · Invalid graphs fail only in planning | Cycle does not discard other catalog facts | `test/quest_rewards_and_flags_test.dart` | a graph cycle leaves reward and flag queries usable | green |
 | G13 · Invalid graphs fail only in planning | Invalid graph identities | `test/quest_graph_test.dart` | rejects duplicate and dangling quest IDs | green |
-| G14 · Item lookup finds all rewarding quests | Every item lookup matches the frozen source | `test/quest_rewards_and_flags_test.dart` | finds every rewarding quest for every source item by mode | red |
-| G15 · Item lookup finds all rewarding quests | Unknown phase or repeated item | `test/quest_rewards_and_flags_test.dart` | indexes usable phases and returns each rewarding quest once | red |
-| G16 · Unknown goal flags count as unchecked | Frozen counts match both flags | `test/quest_rewards_and_flags_test.dart` | both flag totals match the frozen source in each mode | red |
-| G17 · Unknown goal flags count as unchecked | Unchecked is not false | `test/quest_rewards_and_flags_test.dart` | counts true false and unknown independently for each goal | red |
+| G14 · Item lookup finds all rewarding quests | Every item lookup matches the frozen source | `test/quest_rewards_and_flags_test.dart` | finds every rewarding quest for every source item by mode | green |
+| G15 · Item lookup finds all rewarding quests | Unknown phase or repeated item | `test/quest_rewards_and_flags_test.dart` | indexes usable phases and returns each rewarding quest once | green |
+| G16 · Unknown goal flags count as unchecked | Frozen counts match both flags | `test/quest_rewards_and_flags_test.dart` | both flag totals match the frozen source in each mode | green |
+| G17 · Unknown goal flags count as unchecked | Unchecked is not false | `test/quest_rewards_and_flags_test.dart` | counts true false and unknown independently for each goal | green |
 | G18 · Frozen quest proofs cover every supported mode | Complete source projection | `test/quest_graph_fixture_test.dart` | all supported projections match their source manifest | green |
 | G19 · Frozen quest proofs cover every supported mode | Fixture changed without a new capture | `test/quest_graph_fixture_test.dart` | rejects a changed projection against its recorded digest | green |
 
@@ -54,8 +54,8 @@ Test paths are relative to `packages/blackgrid_progress/`.
 
 ## 5. Index rewards and count flags
 
-- [ ] 5.1 Write G12 and G14–G17 in `test/quest_rewards_and_flags_test.dart`. Compare every rewarding quest and both flag totals to the frozen wire. Use synthetic catalogs to cover repeats, an unknown phase, mixed flag states and an invalid graph. Run the file and record the missing behavior.
-- [ ] 5.2 Implement the independent item index and flag counts. Verify G12 and G14–G17 pass; carry C5 and C6 to the quest-planning delta. Run the portable package audit with the scoped tests.
+- [x] 5.1 Write G12 and G14–G17 in `test/quest_rewards_and_flags_test.dart`. Compare every rewarding quest and both flag totals to the frozen wire. Use synthetic catalogs to cover repeats, an unknown phase, mixed flag states and an invalid graph. Run the file and record the missing behavior.
+- [x] 5.2 Implement the independent item index and flag counts. Verify G12 and G14–G17 pass; carry C5 and C6 to the quest-planning delta. Run the portable package audit with the scoped tests.
 
 ## Workflow follow-up
 
