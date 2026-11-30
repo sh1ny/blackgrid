@@ -1083,10 +1083,10 @@ Versions come from the committed `pubspec.lock` and the pinned Flutter 3.50.1 / 
 | string_scanner | 1.4.1 | Application dependency or native build hook | [pub.dev](https://pub.dev/packages/string_scanner/versions/1.4.1) |
 | term_glyph | 1.2.2 | Application dependency or native build hook | [pub.dev](https://pub.dev/packages/term_glyph/versions/1.2.2) |
 | typed_data | 1.4.0 | Application dependency or native build hook | [pub.dev](https://pub.dev/packages/typed_data/versions/1.4.0) |
-| unorm_dart | 0.3.3 | Item-title NFKC normalisation | [pub.dev](https://pub.dev/packages/unorm_dart/versions/0.3.3) |
+| unorm_dart | 0.3.4 | Item-title NFKC normalisation | [pub.dev](https://pub.dev/packages/unorm_dart/versions/0.3.4) |
 | vector_graphics | 1.3.1 | Native compiled-vector rendering| [pub.dev](https://pub.dev/packages/vector_graphics/versions/1.3.1) |
 | vector_graphics_codec | 1.2.0 | Compiled-vector decoding | [pub.dev](https://pub.dev/packages/vector_graphics_codec/versions/1.2.0) |
-| vector_graphics_compiler | 1.3.6 | Offline map preparation| [pub.dev](https://pub.dev/packages/vector_graphics_compiler/versions/1.3.6) |
+| vector_graphics_compiler | 1.3.7 | Offline map preparation| [pub.dev](https://pub.dev/packages/vector_graphics_compiler/versions/1.3.7) |
 | xml | 7.0.1 | Offline SVG dependency/style preparation | [pub.dev](https://pub.dev/packages/xml/versions/7.0.1) |
 | image | 4.13.1 | Offline PNG validation| [pub.dev](https://pub.dev/packages/image/versions/4.13.1) |
 | petitparser | 7.0.2 | Preparation parser dependency | [pub.dev](https://pub.dev/packages/petitparser/versions/7.0.2) |
