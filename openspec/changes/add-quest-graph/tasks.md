@@ -6,12 +6,12 @@ Test paths are relative to `packages/blackgrid_progress/`.
 
 | Requirement | Scenario | Test file | Test name | State |
 |---|---|---|---|---|
-| R1 · Task item rewards retain phase and quantity | Start and finish items from the existing dataset | `test/quest_item_rewards_test.dart` | parses ordered reward phases through shared objective rebuild | red |
-| R2 · Task item rewards retain phase and quantity | Bad reward data stays local to its phase or quantity | `test/quest_item_rewards_test.dart` | keeps malformed rewards local to their phase or quantity | red |
-| R3 · Task item rewards retain phase and quantity | Empty item list is known | `test/quest_item_rewards_test.dart` | distinguishes an empty reward phase from an absent phase | red |
-| R4 · Stored catalogs retain item rewards compatibly | Item grants survive a round trip | `test/quest_item_rewards_test.dart` | restores known and unknown quantities through shared objective rebuild | red |
-| R5 · Stored catalogs retain item rewards compatibly | Older catalog remains usable | `test/quest_item_rewards_test.dart` | restores older tasks with rewards unknown and other facts intact | red |
-| R6 · Stored catalogs retain item rewards compatibly | Malformed stored reward field | `test/quest_item_rewards_test.dart` | rejects wrong-typed stored reward lists | red |
+| R1 · Task item rewards retain phase and quantity | Start and finish items from the existing dataset | `test/quest_item_rewards_test.dart` | parses ordered reward phases through shared objective rebuild | green |
+| R2 · Task item rewards retain phase and quantity | Bad reward data stays local to its phase or quantity | `test/quest_item_rewards_test.dart` | keeps malformed rewards local to their phase or quantity | green |
+| R3 · Task item rewards retain phase and quantity | Empty item list is known | `test/quest_item_rewards_test.dart` | distinguishes an empty reward phase from an absent phase | green |
+| R4 · Stored catalogs retain item rewards compatibly | Item grants survive a round trip | `test/quest_item_rewards_test.dart` | restores known and unknown quantities through shared objective rebuild | green |
+| R5 · Stored catalogs retain item rewards compatibly | Older catalog remains usable | `test/quest_item_rewards_test.dart` | restores older tasks with rewards unknown and other facts intact | green |
+| R6 · Stored catalogs retain item rewards compatibly | Malformed stored reward field | `test/quest_item_rewards_test.dart` | rejects wrong-typed stored reward lists | green |
 | G1 · Trader views preserve prerequisite edges | Every edge in every frozen mode | `test/quest_graph_test.dart` | trader views preserve every source quest and prerequisite row | red |
 | G2 · Trader views preserve prerequisite edges | Cross-trader prerequisite | `test/quest_graph_test.dart` | keeps a cross-trader prerequisite in the dependent trader view | red |
 | G3 · Trader views preserve prerequisite edges | No quests for a trader | `test/quest_graph_test.dart` | returns an empty view for a trader without quests | red |
@@ -39,8 +39,8 @@ Test paths are relative to `packages/blackgrid_progress/`.
 
 ## 2. Retain start and finish item rewards
 
-- [ ] 2.1 Write the six tests R1–R6 in `test/quest_item_rewards_test.dart`. Exercise both wire and stored paths through a shared objective ID, an unknown quantity on a usable ID, all malformed/absent phase variants, and old format 1 JSON. Run the file and record the missing behavior.
-- [ ] 2.2 Add ordered nullable reward lists, wire parsing, the shared-objective copy and format 1 round trip in the progress package. Keep existing refresh validation and storage behavior. Verify R1–R6 pass and carry C8 to the task-catalog delta. Run the existing catalog model and parser tests that consume the result.
+- [x] 2.1 Write the six tests R1–R6 in `test/quest_item_rewards_test.dart`. Exercise both wire and stored paths through a shared objective ID, an unknown quantity on a usable ID, all malformed/absent phase variants, and old format 1 JSON. Run the file and record the missing behavior.
+- [x] 2.2 Add ordered nullable reward lists, wire parsing, the shared-objective copy and format 1 round trip in the progress package. Keep existing refresh validation and storage behavior. Verify R1–R6 pass and carry C8 to the task-catalog delta. Run the existing catalog model and parser tests that consume the result.
 
 ## 3. Freeze all three source modes
 
