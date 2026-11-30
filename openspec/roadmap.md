@@ -8,6 +8,12 @@ Milestone IDs keep the implementation strategy's numbering (M0–M6), so they ma
 
 A change that names a GitHub issue resolves it through its PR: the PR description links the issue with a closing keyword (`Closes #41`), so merging the PR closes the issue, and the PR's body says what of the issue it delivers. If the PR delivers only part of the issue, it links it with `Refs #N` instead, and the issue says what is left.
 
+**Rules for M9 and every milestone after it** (owner decisions 2026-11-01 and 2026-12-01):
+- Nothing is drawn over the game. "Stay on top" for Targrid's own opaque window is allowed; a transparent, borderless or click-through map is not. No global in-game hotkeys: every key in this plan works only while Targrid's window has focus.
+- No squad features (shared positions, item needs or raid planning) and no live position on a phone. Peer-to-peer party tracking was rejected on 2026-12-01 as a security risk; any sharing between players waits for the optional service (M23 to M25).
+- The desktop app needs no server and no account. Features use only the game's log files, the screenshot folder, the player's own input and public data from two hosts: tarkov.dev, and GitHub for the pinned map sources (M12) and the opt-in update check (M13).
+- No webview. Every screen is Flutter, and the Ember theme stays.
+
 ## Now: M11 - quest planning
 
 Promoted to Now at the M10 close on 2026-11-30 and planned with the owner the same day. The owner chose at the M9 close to split M11 when it became Now; the first change below was added before that split. On 2026-12-01 the owner moved the suggestion list view to M14: `add-quest-suggestions` stays here as rules only, with season 1 availability added.
@@ -48,7 +54,7 @@ Targrid stops shipping map art. On first run, one click downloads the pinned sou
 - CI is green on main, and `maps:check` reproduces the pack from the cached pinned sources. (agent)
 - THIRD_PARTY_NOTICES and the README describe the downloaded art. (agent)
 - On a clean profile with the game closed, the owner runs the first-run download, sees the hosts named, and finds all 13 maps drawn as before, including Labs, Icebreaker and Labyrinth. (user)
-- The art is gone from git history and the purge plan's checks pass. (user)
+- The art is gone from git history and the checks in the purge plan pass. (user)
 
 **Changes** (in order):
 1. `harden-catalog-download` (S) - a body size cap and ETag revalidation on the catalog client, the same approach the live map data client already uses (ADR-0035). First, because the map download reuses the same rules.
@@ -57,17 +63,11 @@ Targrid stops shipping map art. On first run, one click downloads the pinned sou
 
 Changes 2 and 3 ship in one release; no release goes out between them.
 
-**History purge** (run by the owner, not a Specwright change): after change 3 merges, remove the art from git history. It rewrites public history, so it needs a short plan first: a backup, a note for existing clones and forks, and a check that release tags still build.
+**History purge** (run by the owner, not a Specwright change): after change 3 merges, remove the art from git history. It rewrites public history, so it needs a short plan first, written as a doc under `docs/plans/` once change 3 merges: a backup, a note for existing clones and forks, and a check that release tags still build. The owner reviews the plan and runs the purge.
 
 ## Later
 
 The milestones below run in this order after M12. M13 to M25 were renumbered on 2026-12-01 when the owner approved this plan; see [Renumbering](#renumbering-on-2026-12-01).
-
-**Rules for everything below** (owner decisions 2026-11-01 and 2026-12-01):
-- Nothing is drawn over the game. "Stay on top" for Targrid's own opaque window is allowed; a transparent, borderless or click-through map is not. No global in-game hotkeys: every key in this plan works only while Targrid's window has focus.
-- No squad features (shared positions, item needs or raid planning) and no live position on a phone. Peer-to-peer party tracking was rejected on 2026-12-01 as a security risk; any sharing between players waits for the optional service (M23 to M25).
-- The desktop app needs no server and no account. Features use only the game's log files, the screenshot folder, the player's own input and public tarkov.dev data.
-- No webview. Every screen is Flutter, and the Ember theme stays.
 
 Exit criteria for M13 to M16 are drafts; each is confirmed when its milestone becomes Next. From M17 on, they are drafted then, as with every milestone so far.
 
