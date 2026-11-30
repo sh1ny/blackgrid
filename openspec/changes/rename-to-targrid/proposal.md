@@ -10,6 +10,7 @@ The owner chose Targrid on 2026-11-30 to avoid a conflict with the UK BLACKGRID 
 - **BREAKING:** Targrid installs separately and starts with a new local data directory and database. It does not read, move, import or delete the Blackgrid profile. An existing Blackgrid installation, shortcuts and data remain in place.
 - **BREAKING:** The executable becomes `targrid.exe`. Rename the unpublished Dart packages to `targrid` and `targrid_progress` and update their callers. Keep the native DLLs, FFI names, method channels, environment variables and asset IDs.
 - Keep the hex icon, provenance, historical records and the existing image files, including the two README screenshots. Do not redesign the brand.
+- Refuse release runs for pre-rename tags. Published Blackgrid releases stay as they are.
 - Leave `sh1ny/blackgrid` links and the Git remote as they are. The owner will rename the repository separately after merge. Add no website and do not bump the version or publish a release.
 
 ## Capabilities
@@ -29,7 +30,7 @@ None.
 - `release-packaging`: give the bundle and installer Targrid names and a separate Windows install identity.
 - `interface-theme`: keep the wordmark in capitals as `TARGRID`.
 - `release-bundle-integrity`: check the renamed executable without weakening bundle verification.
-- `release-publishing`: match the filenames produced by Targrid packages.
+- `release-publishing`: refuse pre-rename tags and verify the exact names produced by Targrid packages.
 - `continuous-integration`: qualify the renamed executable, including the non-ASCII path check.
 
 ## Impact
@@ -82,6 +83,7 @@ Blackgrid is now Targrid. Targrid starts fresh and does not copy your settings, 
 
 ### Changed
 
-- Targrid installs separately. If you no longer want the installed copy of Blackgrid, open Windows **Settings > Apps > Installed apps**, find **Blackgrid**, and choose **Uninstall**. This leaves your old data in place. If you used the Blackgrid ZIP, remove its extracted program folder instead.
+- Targrid installs separately and starts with no settings, pins, item history or progress copied from Blackgrid. Your old data remains in `%LOCALAPPDATA%\Blackgrid`.
 - The new executable is `targrid.exe`. Update scripts and shortcuts that should launch Targrid. The new ZIP and setup filenames start with `Targrid-`.
+- To remove the installed copy of Blackgrid, open Windows **Settings > Apps > Installed apps**, find **Blackgrid**, and choose **Uninstall**. If you used the Blackgrid ZIP, remove its extracted program folder instead.
 - Close Blackgrid before starting Targrid. Targrid leaves the old profile untouched, including any retired credential files it still contains.

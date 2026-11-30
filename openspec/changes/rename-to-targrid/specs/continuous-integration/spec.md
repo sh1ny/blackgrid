@@ -33,15 +33,15 @@ After packaging and before any release upload, the hosted Windows gates SHALL ex
 ## MODIFIED Requirements
 
 ### Requirement: CI runs the gates in order and stops at the first failure
-The CI run SHALL run, in this order: static analysis (`mise run analyze`), the fast test suite (`mise run test`), the Release build with its offline bundle check (`mise run build:release`), the qualification tier against that build, packaging of that build (`mise run package:release`), and the hosted installer probe. A failing step SHALL fail the run, and no later step SHALL run.
+The CI run SHALL run, in this order: static analysis (`mise run analyze`), the fast test suite (`mise run test`), the map pack check (`mise run maps:check`), the Release build with its offline bundle check (`mise run build:release`), the qualification tier against that build, packaging of that build (`mise run package:release`), and the hosted installer probe. A failing step SHALL fail the run, and no later step SHALL run.
 
 #### Scenario: All gates pass
-- **WHEN** analysis, the fast tests, the Release build, the bundle check, the qualification tier, packaging and the installer probe all succeed
+- **WHEN** analysis, the fast tests, the map pack check, the Release build, the bundle check, the qualification tier, packaging and the installer probe all succeed
 - **THEN** the run reports success
 
 #### Scenario: Analysis fails
 - **WHEN** `mise run analyze` reports an error or warning that fails it
-- **THEN** the run fails at the analysis step, and the tests, the build, the qualification tier, packaging and the installer probe do not run
+- **THEN** the run fails at the analysis step, and the tests, the map pack check, the build, the qualification tier, packaging and the installer probe do not run
 
 #### Scenario: The bundle check fails
 - **WHEN** the Release build finishes but `bundle:check` reports a failing step
