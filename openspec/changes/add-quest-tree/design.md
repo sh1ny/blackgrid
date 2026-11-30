@@ -383,7 +383,7 @@ Each invariant is proved at the cheapest layer that proves it completely (AGENTS
 | Keyboard reaches every quest and action; Quest menu and labels work without a pointer | Pure: column-major order and neighbour picks over a multicolumn standalone-only grid and a branching graph. Widget: Home, then Down repeatedly, visits every node once; the menu opened by Shift F10 picks an action by keyboard; labels for semantics | |
 | workspace-shell and settings-page deltas | Widget: `test/ui/shell_quests_test.dart` | The three segments at 960 and 1660, areas stay mounted, the inspector content per area, "Back to Quests", the selection continuity across all three areas. At 960×720: Shift F10 on a quest, Show details by keyboard, Escape closes the inspector and focus returns to that quest. Ctrl F does nothing while Settings is open over Quests |
 
-Only the owner can check that the tree matches their in-game quest state, so that is the one `[user]` task. Path and reward correctness against the data are proved by the fixture tests above.
+Only the owner can check that the tree matches their in-game quest state, so the two-trader check stays open under the M11 exit criteria in `openspec/roadmap.md`. Path and reward correctness against the data are proved by the fixture tests above.
 
 ## Diagrams (FULL)
 

@@ -8,7 +8,7 @@ It advances two agent-checked M11 exit criteria:
 - A right-click state change goes through the event store, survives a restart, and the newest change wins. A controller test over a real file-backed store proves this.
 - Layout tests with the real fonts show that tree nodes and edges don't overlap at 960 px wide and at full width.
 
-Fixture tests prove that tracing a path and the reward search give the right quests for the data. The user-checked criterion is judged at the M11 close, when suggestions and goals exist too. This change adds one `[user]` task for its part, so the owner can check while the change is fresh that the tree matches their in-game quest state.
+Fixture tests prove that tracing a path and the reward search give the right quests for the data. At the M11 close (`openspec/roadmap.md`, M11 exit criteria), the owner checks the tree against their in-game quest state alongside suggestions and goals. The in-game check has not been run.
 
 ## What Changes
 
@@ -60,6 +60,11 @@ The questions for S2, S3 and D1–D4 went to the owner through the coordinator, 
 ### Branch gate
 
 The pinned `sw` 0.39.1 reported interface 3. The dispatch authorized the manual check for this Orca worktree. `sw vcs state` reported `feat/add-quest-tree` clean and not on main. `sw vcs fetch-main --login KintsugiBot` returned `origin/main`. `HEAD`, `main` and `origin/main` all pointed to `55a102cf`. Neither the active changes nor the archive held a change of this name. The planning repo is this repo. No branch switch was needed.
+
+### Owner-approved plan amendments
+
+- Move the two-trader in-game check to the M11 close, without recording a pass (item 195: "Into M11's close check").
+- Run the real-shell geometry tests after Quests is mounted in the shell, with unchanged coverage (item 195: "Yes, move it").
 
 ## Release Notes
 
