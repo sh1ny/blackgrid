@@ -21,13 +21,9 @@ github:
     after_fixes: true
 
 review:
-  # Design reviews (FULL tier and the roadmap baseline) prefer a different
-  # model's CLI (Claude author -> codex, Codex author -> claude).
-  # false = always use the fresh-context specwright-reviewer agent instead.
-  cross_model: false
-  # Reviewer CLIs tried in order; the current harness is skipped, and the
-  # first one installed (OMP: whose model resolves) runs the review.
-  order: [codex, claude, omp]
+  # Use the independent Claude CLI for design and pre-ship reviews.
+  cross_model: true
+  order: [claude, omp]
   # A review still running after this is stopped and counts as failed (s/m/h).
   timeout: 20m
   # Pre-ship input bound, code and store diff together. Over it, no review
