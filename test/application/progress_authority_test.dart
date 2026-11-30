@@ -97,22 +97,25 @@ class _Access extends ChangeNotifier implements LocalProgressAccess {
   Future<ProgressResult<ProgressEvent>> appendManual(
     GameMode mode,
     ProgressTarget target,
-    ProgressValue value,
-  ) => throw UnimplementedError();
+    ProgressValue value, {
+    ProgressWriteFence? fence,
+  }) => throw UnimplementedError();
 
   @override
   Future<ProgressResult<ProgressEvent>> undo(
     GameMode mode,
     String cycleId,
-    String targetEventId,
-  ) => throw UnimplementedError();
+    String targetEventId, {
+    ProgressWriteFence? fence,
+  }) => throw UnimplementedError();
 
   @override
   Future<ProgressResult<ProgressEvent>> redo(
     GameMode mode,
     String cycleId,
-    String undoEventId,
-  ) => throw UnimplementedError();
+    String undoEventId, {
+    ProgressWriteFence? fence,
+  }) => throw UnimplementedError();
 }
 
 class _PendingRead {

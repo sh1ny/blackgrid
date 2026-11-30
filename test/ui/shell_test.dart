@@ -26,6 +26,7 @@ import 'package:blackgrid/ui/age_tick.dart';
 import 'package:blackgrid/ui/answer_strip.dart';
 import 'package:blackgrid/ui/item_icon.dart';
 import 'package:blackgrid/ui/map_workspace.dart';
+import 'package:blackgrid/ui/quests/quests_screen.dart';
 import 'package:blackgrid/ui/settings/settings_page.dart';
 import 'package:blackgrid/ui/shell.dart';
 import 'package:blackgrid/ui/evidence_panels.dart';
@@ -367,17 +368,27 @@ void main() {
     (tester) async {
       final h = await pumpM1(tester, size: const Size(960, 720));
       final search = find.widgetWithText(TextField, 'Search items…');
-      await tester.tap(search);
-      await tester.enterText(search, 'Synthetic');
-      await tester.pumpAndSettle();
-      expect(h.services.selection.selectedId, isNull);
-      expect(h.services.history.rows, isEmpty);
       final results = find.byKey(const Key('top-search-results'));
-      expect(results, findsOneWidget);
-      expect(
-        tester.getTopLeft(results).dy,
-        greaterThanOrEqualTo(tester.getBottomLeft(search).dy),
-      );
+      for (final area in ['nav-map', 'nav-scanner', 'nav-quests']) {
+        await tester.tap(find.byKey(Key(area)));
+        await tester.pumpAndSettle();
+        await tester.tap(search);
+        await tester.enterText(search, 'Synth');
+        await tester.enterText(search, 'Synthetic');
+        await tester.pumpAndSettle();
+        expect(h.services.selection.selectedId, isNull);
+        expect(h.services.history.rows, isEmpty);
+        expect(results, findsOneWidget);
+        expect(
+          tester.getTopLeft(results).dy,
+          greaterThanOrEqualTo(tester.getBottomLeft(search).dy),
+        );
+        if (area != 'nav-quests') {
+          await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+          await tester.pumpAndSettle();
+          expect(results, findsNothing);
+        }
+      }
       await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
       await tester.sendKeyEvent(LogicalKeyboardKey.enter);
       await tester.pumpAndSettle();
@@ -1530,7 +1541,7 @@ void main() {
         await tester.runAsync(() => h.services.selection.selectManual(item));
         await tester.pumpAndSettle();
         final expected = h.services.selection.decision!;
-        for (final area in ['nav-map', 'nav-scanner']) {
+        for (final area in ['nav-map', 'nav-scanner', 'nav-quests']) {
           await tester.tap(find.byKey(Key(area)));
           await tester.pumpAndSettle();
           final strip = find.byKey(const Key('answer-strip'));
@@ -1615,20 +1626,23 @@ void main() {
     await tester.tap(yes);
     await tester.pumpAndSettle();
     expect(h.services.selection.fir, FirState.yes);
-    await tester.tap(find.byKey(const Key('nav-scanner')));
-    await tester.pumpAndSettle();
-    expect(
-      tester
-          .widget<SegmentedButton<FirState>>(
-            find.descendant(
-              of: strip,
-              matching: find.byType(SegmentedButton<FirState>),
-            ),
-          )
-          .selected,
-      {FirState.yes},
-    );
-    expect(h.services.selection.fir, FirState.yes);
+    for (final area in ['nav-scanner', 'nav-quests', 'nav-map']) {
+      await tester.tap(find.byKey(Key(area)));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<SegmentedButton<FirState>>(
+              find.descendant(
+                of: strip,
+                matching: find.byType(SegmentedButton<FirState>),
+              ),
+            )
+            .selected,
+        {FirState.yes},
+      );
+      expect(h.services.selection.selectedId, 'item-a');
+      expect(h.services.selection.fir, FirState.yes);
+    }
   });
   testWidgets('workspace-shell: History and later rejected scan', (
     tester,
@@ -1737,6 +1751,7 @@ void main() {
     expect(find.byType(ScannerScreen), findsNothing);
     expect(selected('nav-map'), isTrue);
     expect(selected('nav-scanner'), isFalse);
+    expect(selected('nav-quests'), isFalse);
 
     await tester.tap(find.byKey(const Key('nav-scanner')));
     await tester.pumpAndSettle();
@@ -1744,6 +1759,16 @@ void main() {
     expect(find.byType(MapWorkspace), findsNothing);
     expect(selected('nav-scanner'), isTrue);
     expect(selected('nav-map'), isFalse);
+    expect(selected('nav-quests'), isFalse);
+
+    await tester.tap(find.byKey(const Key('nav-quests')));
+    await tester.pumpAndSettle();
+    expect(find.byType(QuestsScreen), findsOneWidget);
+    expect(find.byType(MapWorkspace), findsNothing);
+    expect(find.byType(ScannerScreen), findsNothing);
+    expect(selected('nav-quests'), isTrue);
+    expect(selected('nav-map'), isFalse);
+    expect(selected('nav-scanner'), isFalse);
     handle.dispose();
   });
 

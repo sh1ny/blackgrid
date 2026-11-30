@@ -9,6 +9,9 @@ import 'ember/theme_access.dart';
 
 /// The started quests of the effective mode with their objectives.
 ///
+/// This checklist stays in the Map inspector; the separate Quests area does
+/// not replace or move it.
+///
 /// Each task lists its objectives in catalog order with a tick, +/- controls
 /// for counters and Undo or Redo of the objective's last manual entry. Tasks
 /// and objectives on the current map are marked from [markerTaskIds] and

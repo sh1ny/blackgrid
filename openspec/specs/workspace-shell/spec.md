@@ -6,10 +6,10 @@ Makes the current item and keep/sell answer immediately visible on Map and Scann
 ## Requirements
 
 ### Requirement: Answer precedes the workspace
-Map and Scanner SHALL show the current item picture and name, verdict plate, full reason, per-item Found in raid and a price block directly below the top bar, before workspace or configuration content. Found in raid SHALL be one segmented control (Unknown, Yes, No) with a "Found in raid" label, beside the verdict plate, with the reason below both. Under the item name, a provenance line SHALL say where the shown item came from and, where known, its relative age: "Accepted scan · 12 s ago" (or "Accepted scan · just now"), "Corrected from a scan · 3 min ago · chosen by hand", "Chosen by hand" for a manual selection, and "Current advice · saved 3 min ago" for a history inspection, followed by " in PvE" when the saved mode differs from the current one. The line SHALL use the history rows' relative-age wording, move on with the same periodic age update, and never show a scan number. The price block SHALL show the Flea price with its per-slot price, the best trader's price and name, and the freshness tag, as aligned label and value rows. The strip SHALL use DESIGN.md X10 in both rooms and grow to fit wrapped content or text scaling. Missing prices SHALL be labelled honestly. Empty and ordinary single-line selected content SHALL share one normal height of at most 100 logical pixels. Raw item IDs SHALL NOT appear below item names.
+Map, Scanner and Quests SHALL show the current item picture and name, verdict plate, full reason, per-item Found in raid and a price block directly below the top bar, before workspace or configuration content. Found in raid SHALL be one segmented control (Unknown, Yes, No) with a "Found in raid" label, beside the verdict plate, with the reason below both. Under the item name, a provenance line SHALL say where the shown item came from and, where known, its relative age: "Accepted scan · 12 s ago" (or "Accepted scan · just now"), "Corrected from a scan · 3 min ago · chosen by hand", "Chosen by hand" for a manual selection, and "Current advice · saved 3 min ago" for a history inspection, followed by " in PvE" when the saved mode differs from the current one. The line SHALL use the history rows' relative-age wording, move on with the same periodic age update, and never show a scan number. The price block SHALL show the Flea price with its per-slot price, the best trader's price and name, and the freshness tag, as aligned label and value rows. The strip SHALL use DESIGN.md X10 in both rooms and in every area and grow to fit wrapped content or text scaling. Missing prices SHALL be labelled honestly. Empty and ordinary single-line selected content SHALL share one normal height of at most 100 logical pixels. Raw item IDs SHALL NOT appear below item names.
 
 #### Scenario: Answer first in both areas
-- **WHEN** each area is shown at 1660 by 870 and 960 by 720 logical pixels
+- **WHEN** Map, Scanner and Quests are each shown at 1660 by 870 and 960 by 720 logical pixels
 - **THEN** the strip is visible without scrolling directly below the top bar and above the workspace, with no configuration panel above it
 
 #### Scenario: Missing item and long reason
@@ -53,15 +53,15 @@ Map and Scanner SHALL show the current item picture and name, verdict plate, ful
 The strip and the Scanner's main column SHALL reflect the same current inspection. Existing manual selection, scan correction, history inspection, close-history and return-to-latest-scan actions SHALL remain available. Found in raid SHALL retain existing per-item reset, history and authority rules.
 
 #### Scenario: Selection changes across areas
-- **WHEN** an item is selected by search and the user switches between Map and Scanner
-- **THEN** both areas show the same inspection and Found in raid value
+- **WHEN** an item is selected by search and the user switches between Map, Scanner and Quests
+- **THEN** every area shows the same inspection and Found in raid value in the answer strip
 
 #### Scenario: History and later rejected scan
 - **WHEN** history is inspected or a later scan is rejected after an accepted scan
 - **THEN** existing history isolation and accepted-item retention still apply, with no rejected candidate presented as an accepted answer
 
 ### Requirement: Top bar keeps navigation and timers reachable
-The top bar SHALL contain, from left to right, the brand, the Map/Scanner switch as one segmented control, item search with Ctrl K, enabled raid timers, the inspector toggle, and Stats, Import and Settings as quiet buttons, Settings last. On a wide window the search field SHALL be no wider than 480 logical pixels, and the width it does not use SHALL lie between the search field and the timers, so Settings ends at the top bar's right edge at every wide window width. It SHALL follow DESIGN.md X11: narrow layouts use the hex logo and icon actions with accessible labels and tooltips. Timer visibility and calculations SHALL use existing settings and rules.
+The top bar SHALL contain, from left to right, the brand, the Map/Scanner/Quests switch as one segmented control, item search with Ctrl K, enabled raid timers, the inspector toggle, and Stats, Import and Settings as quiet buttons, Settings last. On a wide window the search field SHALL be no wider than 480 logical pixels, and the width it does not use SHALL lie between the search field and the timers, so Settings ends at the top bar's right edge at every wide window width. It SHALL follow DESIGN.md X11: narrow layouts use the hex logo and icon actions with accessible labels and tooltips. Timer visibility and calculations SHALL use existing settings and rules.
 
 #### Scenario: Wide navigation
 - **WHEN** the wide shell is shown with all timers enabled
@@ -73,7 +73,7 @@ The top bar SHALL contain, from left to right, the brand, the Map/Scanner switch
 
 #### Scenario: Anchored search results and explicit selection
 - **WHEN** the user types in top search, navigates results by keyboard and dismisses or confirms a result
-- **THEN** a height-bounded lazy list of at most 50 options appears at the field in both areas, more matches show a refine-search hint, typing or dismissal creates no selection or history, arrows change the active displayed result, Escape dismisses results and confirmation selects and records only the chosen item
+- **THEN** a height-bounded lazy list of at most 50 options appears at the field in every area, more matches show a refine-search hint, typing or dismissal creates no selection or history, arrows change the active displayed result, Escape dismisses results and confirmation selects and records only the chosen item
 
 #### Scenario: Wide tools alignment
 - **WHEN** the wide top bar is shown with enabled timers
@@ -84,11 +84,20 @@ The top bar SHALL contain, from left to right, the brand, the Map/Scanner switch
 - **THEN** in each case the search field is at most 480 logical pixels wide, it starts right after the area switch, and the gap between Settings' right edge and the top bar's right edge is the same as at 1660 logical pixels wide, at most 16 logical pixels
 
 #### Scenario: Segmented area switch
-- **WHEN** the user selects Map, then Scanner, in the top bar's segmented control
-- **THEN** the selected segment is marked selected for assistive technology, the other is not, and the area shown changes each time
+- **WHEN** the user selects Map, then Scanner, then Quests, in the top bar's segmented control
+- **THEN** the selected segment is marked selected for assistive technology, the others are not, and the area shown changes each time
+
+#### Scenario: Three segments at 960 pixels
+- **WHEN** the window is 960 by 720 logical pixels with the compact top bar
+- **THEN** Map, Scanner and Quests each show their icon and label, and every timer and action is still reachable without horizontal overflow
+
+#### Scenario: Areas stay mounted
+- **GIVEN** Woods is shown on Map and Mechanic's Gunsmith Part 13 is selected in Quests
+- **WHEN** the user switches Map, Quests, Scanner, Quests
+- **THEN** Woods, the map viewport, the selected quest and the graph's scroll position are as they were left
 
 ### Requirement: Inspector preserves the workspace
-On Scanner the inspector SHALL provide Recent items, which scrolls, and a Live scan note pinned below it, and no item details, requirements or data-sources panel; those details live in the Scanner's main column. On Map it SHALL provide This raid, Markers, Pins and Quests, and no item details. It SHALL start open above 1080px and closed otherwise, initialized once per shell session; later resizing SHALL preserve the user's open/closed state. At widths at most 1080px it SHALL float with a scrim. Closing or resizing SHALL retain the mounted workspace and return focus to the opener. Panel motion SHALL follow DESIGN.md and reduced-motion settings.
+On Scanner the inspector SHALL provide Recent items, which scrolls, and a Live scan note pinned below it, and no item details, requirements or data-sources panel; those details live in the Scanner's main column. On Map it SHALL provide This raid, Markers, Pins and Quests, and no item details. On Quests it SHALL provide the selected quest's details or the reward filter's matches, as specified by the quest-tree capability. It SHALL start open above 1080px and closed otherwise, initialized once per shell session; later resizing SHALL preserve the user's open/closed state. At widths at most 1080px it SHALL float with a scrim. Closing or resizing SHALL retain the mounted workspace and return focus to the opener. Panel motion SHALL follow DESIGN.md and reduced-motion settings.
 
 #### Scenario: Docked details
 - **WHEN** the inspector is opened in a wide window on Scanner
@@ -113,6 +122,10 @@ On Scanner the inspector SHALL provide Recent items, which scrolls, and a Live s
 #### Scenario: Quests without quest data
 - **WHEN** Map's inspector opens while the effective mode has no task catalog
 - **THEN** it still shows the Quests section, holding the reason, after Pins
+
+#### Scenario: Quests inspector follows the selection
+- **WHEN** the inspector is open on Quests and the user selects a quest, then clears the selection
+- **THEN** it shows that quest's details, then "No quest selected", and never Recent items or Map's lists
 
 ### Requirement: History rows show item pictures
 The inspector SHALL use DESIGN.md X14 history rows with picture, name, recorded-verdict indicator and a relative age, in one line with no source subtitle. A row whose game mode differs from the current mode SHALL also show that mode's name as a Label-type tag, and a row recorded from an imported scan SHALL show an "Imported scan" Label-type tag. Pictures SHALL follow existing icon fallback rules. Dots SHALL use saved verdicts, never current advice. Missing verdicts SHALL show a distinct unknown indicator labelled "Verdict not recorded". Opening a row SHALL preserve existing history-inspection semantics and label its current advice separately from the recorded verdict.

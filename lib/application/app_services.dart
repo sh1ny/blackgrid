@@ -36,6 +36,7 @@ import 'map_controller.dart';
 import 'map_session_controller.dart';
 import 'manual_progress_controller.dart';
 import 'progress_authority.dart';
+import 'quest_tree_controller.dart';
 import 'raid_lifecycle_controller.dart';
 import 'raid_timers_controller.dart';
 import 'recycle_port.dart';
@@ -179,6 +180,7 @@ class AppServices {
       modeChanges: mapSession,
       effectiveMode: () => mapSession.effectiveMode,
     );
+    questTree = QuestTreeController(catalog: catalog, progress: manualProgress);
     scanTimingLog = ScanTimingLog(
       scanLogDirectory ??
           Directory('${Directory.systemTemp.path}/blackgrid-scan-logs'),
@@ -259,6 +261,9 @@ class AppServices {
 
   /// Owns the mounted Settings projection and manual local-progress edits.
   late final ManualProgressController manualProgress;
+
+  /// Owns the Quests workspace's mode-scoped session and graph.
+  late final QuestTreeController questTree;
 
   /// Owns live scanning: the switch, the worker, the hook and the scan flow.
   late final ScanCoordinator scanner;
@@ -490,6 +495,7 @@ class AppServices {
     if (_disposed) return;
     _disposed = true;
     screenshotCleanup.dispose();
+    questTree.dispose();
     manualProgress.dispose();
     settings.removeListener(_syncMapSettings);
     maps.removeListener(_syncMapContext);

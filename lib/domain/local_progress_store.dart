@@ -18,11 +18,14 @@ final class ProgressSuccess<T> extends ProgressResult<T> {
 
 /// An operation that did not produce a successful result.
 final class ProgressFailure<T> extends ProgressResult<T> {
-  /// Creates a failed outcome containing [failure].
-  const ProgressFailure(this.failure);
+  /// Creates a failure and optionally names a wipe created before it failed.
+  const ProgressFailure(this.failure, {this.createdScope});
 
   /// The reason the operation could not succeed.
   final ProgressStoreFailure failure;
+
+  /// The wipe created by this operation before it failed, if any.
+  final ProgressScope? createdScope;
 }
 
 /// A caller-visible reason a progress operation failed.
@@ -89,6 +92,12 @@ final class ProgressUndoConflict extends ProgressStoreFailure {
 
   /// A description of the conflicting undo request.
   final String reason;
+}
+
+/// A fenced write's mode or active wipe changed before it could run.
+final class ProgressScopeChanged extends ProgressStoreFailure {
+  /// Creates a failure for an edit that was not attempted.
+  const ProgressScopeChanged();
 }
 
 /// A position in a scope's bounded, insertion-ordered history snapshot.

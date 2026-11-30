@@ -12,6 +12,8 @@ import 'import_dialog.dart';
 import 'labels.dart';
 import 'map_inspector.dart';
 import 'map_screen.dart';
+import 'quests/quest_inspector.dart';
+import 'quests/quests_screen.dart';
 import 'raid_timer_strip.dart';
 import 'scanner_inspector.dart';
 import 'scanner_screen.dart';
@@ -52,6 +54,10 @@ class _SettingsView {
 }
 
 class _BlackgridShellState extends State<BlackgridShell> {
+  static const _questsArea = 2;
+  final _questScreen = GlobalKey<QuestsScreenState>();
+  String? _questInspectorOpener;
+
   int selected = 0;
   bool inspectorOpen = false;
   bool inspectorVisible = false;
@@ -102,6 +108,11 @@ class _BlackgridShellState extends State<BlackgridShell> {
     super.dispose();
   }
 
+  void _showQuestDetails(String questId) {
+    _questInspectorOpener = questId;
+    _setInspectorOpen(true);
+  }
+
   void _setInspectorOpen(bool open) {
     setState(() {
       inspectorOpen = open;
@@ -115,7 +126,13 @@ class _BlackgridShellState extends State<BlackgridShell> {
         if (mounted && inspectorOpen) inspectorScope.requestFocus();
       });
     } else if (!open) {
-      inspectorFocus.requestFocus();
+      final opener = _questInspectorOpener;
+      _questInspectorOpener = null;
+      if (selected != _questsArea ||
+          opener == null ||
+          _questScreen.currentState?.restoreQuestFocus(opener) != true) {
+        inspectorFocus.requestFocus();
+      }
     }
   }
 
@@ -167,9 +184,14 @@ class _BlackgridShellState extends State<BlackgridShell> {
   }
 
   Widget _shell(BuildContext context, _SettingsView? settings) => Shortcuts(
-    shortcuts: const {
-      SingleActivator(LogicalKeyboardKey.keyK, control: true): _SearchIntent(),
-      SingleActivator(LogicalKeyboardKey.escape): _CloseInspectorIntent(),
+    shortcuts: {
+      const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+          const _SearchIntent(),
+      if (selected == _questsArea && settings == null)
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            const _QuestSearchIntent(),
+      const SingleActivator(LogicalKeyboardKey.escape):
+          const _CloseInspectorIntent(),
     },
     child: Actions(
       actions: {
@@ -186,6 +208,12 @@ class _BlackgridShellState extends State<BlackgridShell> {
         _SearchIntent: CallbackAction<_SearchIntent>(
           onInvoke: (_) {
             searchFocus.requestFocus();
+            return null;
+          },
+        ),
+        _QuestSearchIntent: CallbackAction<_QuestSearchIntent>(
+          onInvoke: (_) {
+            _questScreen.currentState?.focusSearch();
             return null;
           },
         ),
@@ -376,8 +404,7 @@ class _BlackgridShellState extends State<BlackgridShell> {
     ),
   );
 
-  /// The Map and Scanner areas with the inspector, which stay mounted while
-  /// Settings is open.
+  /// The three mounted areas and the inspector, hidden behind Settings.
   Widget _main() => LayoutBuilder(
     builder: (context, constraints) {
       final overlay = MediaQuery.sizeOf(context).width <= 1080;
@@ -412,6 +439,16 @@ class _BlackgridShellState extends State<BlackgridShell> {
                   ScannerScreen(
                     key: const PageStorageKey('scanner'),
                     services: widget.services,
+                  ),
+                  ExcludeFocus(
+                    excluding: selected != _questsArea,
+                    child: QuestsScreen(
+                      key: _questScreen,
+                      controller: widget.services.questTree,
+                      onOpenItemData: () =>
+                          _openSettings(section: SettingsSection.itemData),
+                      onShowDetails: _showQuestDetails,
+                    ),
                   ),
                 ],
               ),
@@ -451,21 +488,34 @@ class _BlackgridShellState extends State<BlackgridShell> {
                   descendantsAreTraversable: inspectorOpen,
                   child: SizedBox(
                     key: const Key('shell-inspector'),
-                    child: selected == 1
-                        ? (inspectorOpen
-                              ? ScannerInspector(services: widget.services)
-                              : const SizedBox.shrink())
-                        : ListView(
-                            children: [
-                              if (inspectorOpen)
+                    child: inspectorOpen
+                        ? switch (selected) {
+                            1 => ScannerInspector(services: widget.services),
+                            _questsArea => Material(
+                              color: context.ember.panel,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(
+                                  EmberRadius.l,
+                                ),
+                                side: BorderSide(color: context.ember.hairline),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: QuestInspector(
+                                controller: widget.services.questTree,
+                              ),
+                            ),
+                            _ => ListView(
+                              children: [
                                 Padding(
                                   padding: const EdgeInsets.all(EmberSpace.md),
                                   child: MapInspector(
                                     services: widget.services,
                                   ),
                                 ),
-                            ],
-                          ),
+                              ],
+                            ),
+                          }
+                        : const SizedBox.shrink(),
                   ),
                 ),
               ),
@@ -475,7 +525,11 @@ class _BlackgridShellState extends State<BlackgridShell> {
     },
   );
 
-  String _areaName(int area) => area == 0 ? 'Map' : 'Scanner';
+  String _areaName(int area) => switch (area) {
+    1 => 'Scanner',
+    _questsArea => 'Quests',
+    _ => 'Map',
+  };
 
   List<Widget> _headerItems({required bool compact}) {
     final scale = MediaQuery.textScalerOf(context).scale(1);
@@ -612,9 +666,9 @@ class _BlackgridShellState extends State<BlackgridShell> {
           ),
         );
 
-  /// The Map and Scanner switch.
+  /// The Map, Scanner and Quests switch.
   ///
-  /// While Settings is open the selection is empty, so choosing either area,
+  /// While Settings is open the selection is empty, so choosing any area,
   /// including the one Settings was opened from, closes Settings to it.
   Widget _areaSwitch() => SegmentedButton<int>(
     showSelectedIcon: false,
@@ -635,6 +689,11 @@ class _BlackgridShellState extends State<BlackgridShell> {
         icon: const Icon(Icons.center_focus_weak, size: 20),
         label: const Text('Scanner', key: Key('nav-scanner')),
       ),
+      const ButtonSegment(
+        value: _questsArea,
+        icon: Icon(Icons.account_tree_outlined, size: 20),
+        label: Text('Quests', key: Key('nav-quests')),
+      ),
     ],
     selected: _settings != null ? const <int>{} : {selected},
     onSelectionChanged: (choice) {
@@ -652,6 +711,10 @@ class _BlackgridShellState extends State<BlackgridShell> {
 
 class _SearchIntent extends Intent {
   const _SearchIntent();
+}
+
+class _QuestSearchIntent extends Intent {
+  const _QuestSearchIntent();
 }
 
 class _CloseInspectorIntent extends Intent {
