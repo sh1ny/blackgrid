@@ -94,7 +94,8 @@ The player SHALL be able to search the mode's tasks by name, case-insensitively,
 - **THEN** the list says no task matches and nothing is recorded
 
 ### Requirement: Any value can be cleared to unknown
-Each player, trader and station value SHALL offer a clear action that records an unset value; for a task, choosing not started records the unset value. Cleared values SHALL read as unknown, not as zero or an older value.
+
+Each player, trader and station value SHALL offer a clear action that records an unset value; for a task, choosing not started records the unset value. Cleared values SHALL read as unknown, not as zero or an older value. The Lightkeeper access control SHALL be the exception: it SHALL offer no separate Clear action. Undo SHALL restore unset when the change had no earlier value.
 
 #### Scenario: Clear level
 - **WHEN** the player's PvE level is 34 and the player clears it
@@ -103,6 +104,10 @@ Each player, trader and station value SHALL offer a clear action that records an
 #### Scenario: Clear unknown value
 - **WHEN** a value is already unknown
 - **THEN** its clear action is disabled and nothing is recorded
+
+#### Scenario: Access has no separate clear action
+- **WHEN** the player records Lightkeeper access for the first time
+- **THEN** the goal offers Undo and no Clear action, and Undo returns the recorded value to unset
 
 ### Requirement: The last manual change of a value can be undone and redone
 Manual non-undo winners SHALL offer guarded store Undo to the preceding value or unknown. Undo winners SHALL offer Redo: a new manual edit restoring the removed value, then offering Undo. Redo alone SHALL apply the floor `max(now, undo.occurredAtMs + 1)`, with `now` in UTC milliseconds and that undo verified as winner. An undo SHALL never be undone. Log winners and values without events SHALL offer neither. Stale Undo SHALL report conflict without recording an event.
@@ -251,3 +256,19 @@ The quest control SHALL offer Undo or Redo for its winning event across both IDs
 #### Scenario: The identity pair was withdrawn before the undo ran
 - **WHEN** a queued Undo or Redo enters the progress queue after its shown identity pair changed or is no longer accepted
 - **THEN** the operation reports a conflict and appends no event under either key
+
+### Requirement: Lightkeeper access is entered independently in the shown wipe
+
+Checking or unchecking access SHALL record a manual Boolean in the displayed mode’s active wipe using the fenced entry rules. Undo SHALL restore the preceding value, including unset, and Redo SHALL restore the removed value. No access edit or compensation SHALL write a quest, objective, trader or other player value. Access SHALL NOT be inferred from logs, quest states or catalog flags.
+
+#### Scenario: Persists and can be undone after reopening
+- **WHEN** the player records Lightkeeper access in Seasonal wipe A and reopens Targrid in that wipe
+- **THEN** the manual value is still checked and can be undone to its previous value, with recorded quest states unchanged
+
+#### Scenario: Other mode and new wipe have independent values
+- **WHEN** a wipe with checked access is replaced by another local wipe, or the effective mode changes to a mode without an access entry
+- **THEN** the newly shown wipe has no access entry and the prior entry remains in its original wipe
+
+#### Scenario: An old control is invoked
+- **WHEN** an access edit or Undo for one scope is invoked after a wipe or effective-mode change, or waits in the write queue across that change
+- **THEN** no access event is appended to either scope by that stale action
