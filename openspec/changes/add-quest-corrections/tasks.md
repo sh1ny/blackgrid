@@ -6,20 +6,20 @@
 |---|---|---|---|---|
 | task-catalog → Quest corrections come from recorded task screen observations | An owner observation is scoped to one mode | `test/application/catalog_controller_quest_corrections_test.dart` | mode correction does not change catalog requests | red |
 | task-catalog → Quest corrections come from recorded task screen observations | Unreadable corrections leave source data available | `test/application/catalog_controller_quest_corrections_test.dart` | bad or unreadable corrections leave the upstream catalog usable | red |
-| task-catalog → Quest corrections come from recorded task screen observations | An example is not a production correction | `test/data/quest_corrections_test.dart` | production asset validates without bundling the synthetic example | red |
-| task-catalog → Correction keys fit the progress ledger | An authored objective uses the full slug length | `test/data/quest_corrections_test.dart` | maximum authored identity lengths fit the ledger | red |
-| task-catalog → Correction keys fit the progress ledger | A correction key exceeds the slug limit | `test/data/quest_corrections_test.dart` | oversize quest, objective and retired slugs reject the file | red |
+| task-catalog → Quest corrections come from recorded task screen observations | An example is not a production correction | `test/data/quest_corrections_test.dart` | production asset validates without bundling the synthetic example | green |
+| task-catalog → Correction keys fit the progress ledger | An authored objective uses the full slug length | `test/data/quest_corrections_test.dart` | maximum authored identity lengths fit the ledger | green |
+| task-catalog → Correction keys fit the progress ledger | A correction key exceeds the slug limit | `test/data/quest_corrections_test.dart` | oversize quest, objective and retired slugs reject the file | green |
 | task-catalog → Quest corrections change the quest view without changing its source snapshot | A corrected quest replaces the original once | `test/application/catalog_controller_quest_corrections_test.dart` | corrected quest replaces the visible row but not the source snapshot | red |
 | task-catalog → Quest corrections change the quest view without changing its source snapshot | A missing quest appears once on cached and fresh loads | `test/application/catalog_controller_quest_corrections_test.dart` | a missing quest appears once in both cached and fresh views | red |
 | task-catalog → Quest corrections change the quest view without changing its source snapshot | The upstream task catalog is not usable | `test/application/catalog_controller_quest_corrections_test.dart` | missing task catalog does not publish a partial correction-only view | red |
 | task-catalog → Quest corrections change the quest view without changing its source snapshot | Advice keeps raw task state after a handoff | `test/application/quest_progress_handoff_test.dart` | quest handoff leaves the keep-sell result based on raw state | red |
 | task-catalog → Quest corrections change the quest view without changing its source snapshot | Spoken quest reminders do not use joined state | `test/application/quest_progress_handoff_test.dart` | a provisional started state does not emit a spoken quest reminder | red |
-| task-catalog → Matched quests take their official identity once | Source adds the previously missing quest | `test/data/quest_corrections_test.dart` | only the official quest remains when the source catches up | red |
-| task-catalog → Matched quests take their official identity once | Source matches the corrected facts | `test/data/quest_corrections_test.dart` | an already corrected source row is reported without a second patch | red |
-| task-catalog → Matched quests take their official identity once | Source has ambiguous matches | `test/data/quest_corrections_test.dart` | ambiguous candidates stay untouched and are reported | red |
-| task-catalog → Matched quests take their official identity once | The owner resolves a same-title collision | `test/data/quest_corrections_test.dart` | pinning picks one same-title quest | red |
-| task-catalog → Matched quests take their official identity once | An upgrade skips the release that first showed the match | `test/data/quest_corrections_test.dart` | retired data resolves the key without recreating the quest | red |
-| task-catalog → Matched quests take their official identity once | A pinned match or a patch target is absent | `test/data/quest_corrections_test.dart` | absent pinned ids do not fall back to title matching | red |
+| task-catalog → Matched quests take their official identity once | Source adds the previously missing quest | `test/data/quest_corrections_test.dart` | only the official quest remains when the source catches up | green |
+| task-catalog → Matched quests take their official identity once | Source matches the corrected facts | `test/data/quest_corrections_test.dart` | an already corrected source row is reported without a second patch | green |
+| task-catalog → Matched quests take their official identity once | Source has ambiguous matches | `test/data/quest_corrections_test.dart` | ambiguous candidates stay untouched and are reported | green |
+| task-catalog → Matched quests take their official identity once | The owner resolves a same-title collision | `test/data/quest_corrections_test.dart` | pinning picks one same-title quest | green |
+| task-catalog → Matched quests take their official identity once | An upgrade skips the release that first showed the match | `test/data/quest_corrections_test.dart` | retired data resolves the key without recreating the quest | green |
+| task-catalog → Matched quests take their official identity once | A pinned match or a patch target is absent | `test/data/quest_corrections_test.dart` | absent pinned ids do not fall back to title matching | green |
 | manual-progress → Quest state follows a confirmed official ID | An older quest state remains on the official quest | `test/application/quest_progress_handoff_test.dart` | retired identity exposes the original state after reopening | red |
 | manual-progress → Quest state follows a confirmed official ID | Newer upstream evidence and clears still win | `test/application/quest_progress_handoff_test.dart` | newest occurrence, existing ties and explicit clears decide joined state | red |
 | manual-progress → Quest state follows a confirmed official ID | A quest edit was already queued as the ID changed | `test/application/quest_progress_handoff_test.dart` | queued task edit uses the accepted id or obeys the scope fence | red |
@@ -35,9 +35,9 @@
 
 ## 1. Identity contract and correction data
 
-- [ ] 1.1 Record ADR-0057 and index it in `openspec/architecture.md` (C3). Verify the only superseded portions are ADR-0041's upstream-only identity and single-register-only Undo clauses; leave the roadmap untouched.
-- [ ] 1.2 Write the `quest_corrections_test.dart` fixture cases from the test map; cover missing, corrected, caught-up, ambiguous and absent pinned rows, competing claims, localization fallback, file limits/provenance and boundary-size keys. Run the file red before implementing.
-- [ ] 1.3 Implement and document the versioned parser and pure quest-view merge, including retired bindings, no duplicate claims, diagnostics and the offline capacity warning. Bundle the empty production JSON and keep the synthetic example outside the bundle. Carry C1, C2 and C6; run the fixture file green and verify both production arrays are empty for this change.
+- [x] 1.1 Record ADR-0057 and index it in `openspec/architecture.md` (C3). Verify the only superseded portions are ADR-0041's upstream-only identity and single-register-only Undo clauses; leave the roadmap untouched.
+- [x] 1.2 Write the `quest_corrections_test.dart` fixture cases from the test map; cover missing, corrected, caught-up, ambiguous and absent pinned rows, competing claims, localization fallback, file limits/provenance and boundary-size keys. Run the file red before implementing.
+- [x] 1.3 Implement and document the versioned parser and pure quest-view merge, including retired bindings, no duplicate claims, diagnostics and the offline capacity warning. Bundle the empty production JSON and keep the synthetic example outside the bundle. Carry C1, C2 and C6; run the fixture file green and verify both production arrays are empty for this change.
 
 ## 2. Catalog publication and reporting
 
