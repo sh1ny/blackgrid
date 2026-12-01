@@ -67,7 +67,7 @@ A1 evidence: a minimized, redacted investigation pair confirmed a singleton arra
 
 ## 4. Verify the integrated change
 
-- [ ] 4.1 Run the changed behavior and callers' focused checks and `openspec validate fix-backend-task-messages --strict`. Validate release notes with the project checker. Check owner activity before any heavy verification; rely on CI if the gaming check prohibits heavy local work. No live-game verification; the owner checks the quest tree at M11 close.
+- [x] 4.1 Run the changed behavior and callers' focused checks and `openspec validate fix-backend-task-messages --strict`. Validate release notes with the project checker. Check owner activity before any heavy verification; rely on CI if the gaming check prohibits heavy local work. No live-game verification; the owner checks the quest tree at M11 close.
 
 ## Workflow follow-up
 
