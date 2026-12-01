@@ -78,9 +78,9 @@ TIER: FULL
 
 - **C1:** A complete later application snapshot gates both task sources; binary exits do not wait. Kind: invariant. Destination: `spec: specs/game-log-input/spec.md → Requirement: Task attribution uses a complete application snapshot`.
 - **C2:** Record selection uses shared message identity; initial push preference never rewrites an accepted timestamp. Kind: invariant. Destination: `spec: specs/task-log-progress/spec.md → Requirement: A task notification found in both logs is recorded once`.
-- **C3:** Support backend task bodies in the single-line `new_message` format subject to A1; backend flea-sale recovery remains out of scope. Kind: deliberate gap. Destination: `ADR 0059`.
-- **C4:** Legacy push without usable message identity remains eligible under its physical record ID; missing original push bytes cannot be reconstructed from a v10 event. Kind: invariant. Destination: `ADR 0059`.
-- **C5:** The literal `backend` in the durable backend event ID is independent of enum names, like `pushNotifications`. Kind: invariant. Destination: `ADR 0059`.
+- **C3:** Support backend task bodies in the single-line `new_message` format subject to A1; backend flea-sale recovery remains out of scope. Kind: deliberate gap. Destination: `ADR 0060`.
+- **C4:** Legacy push without usable message identity remains eligible under its physical record ID; missing original push bytes cannot be reconstructed from a v10 event. Kind: invariant. Destination: `ADR 0060`.
+- **C5:** The literal `backend` in the durable backend event ID is independent of enum names, like `pushNotifications`. Kind: invariant. Destination: `ADR 0060`.
 - **C6:** Backend task observations are progress evidence, not reminder triggers. Kind: deliberate gap. Destination: `spec: specs/raid-lifecycle/spec.md → Requirement: Each task message is published once with its mode`.
 
 ## Diagrams (FULL)
@@ -176,7 +176,7 @@ flowchart LR
 ## ADRs
 
 - **In force:** ADR-0030 (physical records and read-only input), ADR-0041 (immutable history), ADR-0044 (wipes and queue), ADR-0045 (snapshot attribution).
-- **During apply:** ADR-0059, partly superseding ADR-0030's backend-body claim and ADR-0045's push-only gate, extending ADR-0044 with backend identities and receipts; update the architecture index and affected descriptions. Keep the accepted historical ADRs intact.
+- **During apply:** ADR-0060, partly superseding ADR-0030's backend-body claim and ADR-0045's push-only gate, extending ADR-0044 with backend identities and receipts; update the architecture index and affected descriptions. Keep the accepted historical ADRs intact.
 
 ## Worktree gate
 

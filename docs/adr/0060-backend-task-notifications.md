@@ -1,4 +1,4 @@
-# 0059 - Backend and push task messages share one recorded notification
+# 0060 - Backend and push task messages share one recorded notification
 
 - Status: accepted
 - Date: 2026-12-01

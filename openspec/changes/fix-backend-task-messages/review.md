@@ -62,7 +62,7 @@ None.
 ### Suggestions
 
 1. **Make D3's rejected alternative stronger.** Addressed. D3's "Rejected" text now explains why a message-keyed ID plus a check for the legacy ID falls short: it cannot keep the first-recorded choice across a mode change or a new wipe.
-2. **Protect the literal `backend` in event IDs.** Addressed by C5, whose destination is ADR 0059.
+2. **Protect the literal `backend` in event IDs.** Addressed by C5, whose destination is ADR 0060.
 
 ## Verdict
 
