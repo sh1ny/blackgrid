@@ -28,6 +28,10 @@ const _loyalty = ProgressTarget(
   field: ProgressField.loyalty,
 );
 final _pane = find.byKey(const ValueKey('quest-progress'));
+final _accessBox = find.widgetWithText(
+  CheckboxListTile,
+  'I have Lightkeeper access',
+);
 final _search = find.widgetWithText(TextField, 'Find quest or reward item');
 final _viewport = find.byKey(const ValueKey('quest-viewport'));
 
@@ -69,6 +73,30 @@ CatalogSnapshot _snapshot({bool cycle = false}) => questSnapshot(
   ],
 );
 
+// Frozen all-false Lightkeeper flags reproduce the missing Seasonal root.
+CatalogSnapshot _seasonalSnapshot() => questSnapshot(
+  mode: GameMode.seasonal,
+  traders: [
+    _fence,
+    CatalogTraderLevels(id: 'lightkeeper', name: 'Lightkeeper', levels: [1]),
+  ],
+  tasks: [
+    for (final id in ['logged', 'manual', 'failed', 'absent'])
+      quest(id, trader: 'fence', kappa: true, lightkeeper: false),
+  ],
+);
+
+Future<void> _tapAccess(
+  WidgetTester tester,
+  QuestTestRig rig,
+  Finder action,
+) async {
+  await tester.ensureVisible(action);
+  await tester.tap(action);
+  await pumpUntilComplete(tester, () => rig.log.settled);
+  await tester.pumpAndSettle();
+}
+
 Future<void> _recordLoyalty(QuestTestRig rig, int level) async {
   await rig.manual.setLoyalty('fence', level);
   await rig.log.settled;
@@ -87,6 +115,166 @@ ScrollPosition _horizontal(WidgetTester tester) => tester
     .position;
 
 void main() {
+  testWidgets(
+    'Seasonal goals explain missing requirements and count only Kappa finishes',
+    (tester) async {
+      final rig = _rig();
+      await tester.runAsync(() async {
+        await rig.start(_seasonalSnapshot(), attach: true);
+        await mark(rig, 'manual', ProgressTaskStatus.finished);
+        rig.logState('logged', ProgressTaskStatus.finished, rig.now, 1);
+        rig.logState('failed', ProgressTaskStatus.failed, rig.now, 2);
+        await rig.when(
+          () =>
+              rig.quests.recordedState('logged') ==
+                  ProgressTaskStatus.finished &&
+              rig.quests.recordedState('failed') == ProgressTaskStatus.failed,
+        );
+      });
+      rig.quests.chooseQuest('absent');
+      await pumpQuests(tester, rig.quests, inspector: true);
+      expect(find.text('Lightkeeper: not checked'), findsOneWidget);
+      expect(find.text('Lightkeeper: not required'), findsNothing);
+      await _progress(tester);
+      expect(
+        _inProgress('Requirements unavailable for this mode'),
+        findsOneWidget,
+      );
+      expect(_inProgress('0 of 0 required quests finished'), findsNothing);
+      expect(_inProgress('0 unchecked'), findsOneWidget);
+      expect(_inProgress('2 of 4 listed quests finished'), findsOneWidget);
+      expect(
+        _inProgress(
+          "This count excludes trader loyalty, player level and Collector's item hand-ins.",
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('quest-progress-trader-lightkeeper')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'Lightkeeper access can be checked, unchecked and undone without changing quests',
+    (tester) async {
+      late final QuestTestRig rig;
+      final store = QuestWidgetDatabase(
+        progressClock: () =>
+            rig.now = rig.now.add(const Duration(milliseconds: 1)),
+      );
+      rig = QuestTestRig(database: store);
+      addPumpedTearDown(tester, rig.close);
+      await tester.runAsync(() async {
+        await rig.start(_seasonalSnapshot(), attach: true);
+        await mark(rig, 'manual', ProgressTaskStatus.finished);
+      });
+      await pumpQuests(tester, rig.quests);
+      await _progress(tester);
+      final undo = _inProgress('Undo access change');
+      final redo = _inProgress('Redo access change');
+      final manual = _inProgress('Set by you. Targrid does not verify access.');
+      final notSet = _inProgress('Not set by you.');
+
+      expect(tester.widget<CheckboxListTile>(_accessBox).value, isFalse);
+      expect(notSet, findsOneWidget);
+      await _tapAccess(tester, rig, _accessBox);
+      expect(tester.widget<CheckboxListTile>(_accessBox).value, isTrue);
+      expect(manual, findsOneWidget);
+      expect(_inProgress('Clear'), findsNothing);
+      await _tapAccess(tester, rig, undo);
+      expect(tester.widget<CheckboxListTile>(_accessBox).value, isFalse);
+      expect(notSet, findsOneWidget);
+      expect(manual, findsNothing);
+      await _tapAccess(tester, rig, redo);
+      expect(tester.widget<CheckboxListTile>(_accessBox).value, isTrue);
+      await _tapAccess(tester, rig, _accessBox);
+      expect(tester.widget<CheckboxListTile>(_accessBox).value, isFalse);
+      expect(manual, findsOneWidget);
+      expect(notSet, findsNothing);
+      await _tapAccess(tester, rig, undo);
+      expect(tester.widget<CheckboxListTile>(_accessBox).value, isTrue);
+      expect(_inProgress('1 of 4 listed quests finished'), findsOneWidget);
+      expect(rig.quests.recordedState('manual'), ProgressTaskStatus.finished);
+      expect(rig.quests.recordedState('absent'), isNull);
+      expect(
+        find.byKey(const ValueKey('quest-progress-trader-lightkeeper')),
+        findsNothing,
+      );
+    },
+  );
+
+  testWidgets(
+    'Lightkeeper access waits for committed readback before another action',
+    (tester) async {
+      final store = QuestWidgetDatabase();
+      final rig = QuestTestRig(database: store);
+      addPumpedTearDown(tester, rig.close);
+      await tester.runAsync(() async {
+        await rig.start(_seasonalSnapshot(), attach: true);
+        await mark(rig, 'manual', ProgressTaskStatus.finished);
+      });
+      await pumpQuests(tester, rig.quests);
+      await _progress(tester);
+      await _tapAccess(tester, rig, _accessBox);
+
+      final read = QuestIoGate();
+      addTearDown(read.release);
+      store.nextRead = read;
+      final undo = find.widgetWithText(OutlinedButton, 'Undo access change');
+      final pressUndo = tester.widget<OutlinedButton>(undo).onPressed!;
+      await tester.runAsync(() async {
+        pressUndo();
+        await read.entered;
+      });
+      await tester.pump();
+
+      expect(tester.widget<CheckboxListTile>(_accessBox).value, isTrue);
+      expect(tester.widget<CheckboxListTile>(_accessBox).onChanged, isNull);
+      expect(tester.widget<OutlinedButton>(undo).onPressed, isNull);
+      read.release();
+      await pumpUntilComplete(tester, () => rig.log.settled);
+      await tester.pumpAndSettle();
+      expect(tester.widget<CheckboxListTile>(_accessBox).value, isFalse);
+      expect(tester.widget<CheckboxListTile>(_accessBox).onChanged, isNotNull);
+    },
+  );
+
+  testWidgets(
+    'Lightkeeper access reports write and undo failures without changing value',
+    (tester) async {
+      final store = QuestWidgetDatabase();
+      final rig = QuestTestRig(database: store);
+      addPumpedTearDown(tester, rig.close);
+      await tester.runAsync(() async {
+        await rig.start(_seasonalSnapshot(), attach: true);
+        await mark(rig, 'manual', ProgressTaskStatus.finished);
+      });
+      await pumpQuests(tester, rig.quests);
+      await _progress(tester);
+      await _tapAccess(tester, rig, _accessBox);
+
+      store.appendFailure = const ProgressBusy();
+      await _tapAccess(tester, rig, _accessBox);
+      expect(_inProgress('Not saved: Local progress is busy.'), findsOneWidget);
+      expect(tester.widget<CheckboxListTile>(_accessBox).value, isTrue);
+      store.undoFailure = const ProgressStorageFailure('Disk is full.');
+      await _tapAccess(tester, rig, _inProgress('Undo access change'));
+      expect(_inProgress('Not saved: Disk is full.'), findsOneWidget);
+      expect(tester.widget<CheckboxListTile>(_accessBox).value, isTrue);
+      final history = await tester.runAsync(
+        () => rig.log.enqueueProgress(
+          () => store.readProgressHistory(rig.manual.scope!),
+        ),
+      );
+      expect(
+        (history! as ProgressSuccess<ProgressHistoryPage>).value.events,
+        hasLength(2),
+      );
+    },
+  );
+
   testWidgets(
     'Progress shows goals and loyalty and preserves the Tree selection and scroll',
     (tester) async {
@@ -142,7 +330,7 @@ void main() {
       );
       expect(_inProgress('Kappa'), findsOneWidget);
       expect(_inProgress('Lightkeeper'), findsOneWidget);
-      expect(_inProgress('1 of 8 required quests finished'), findsOneWidget);
+      expect(_inProgress('1 of 8 listed quests finished'), findsOneWidget);
       expect(_inProgress('1 of 1 required quests finished'), findsOneWidget);
       expect(_inProgress('7 unchecked'), findsOneWidget);
       expect(_inProgress('Current loyalty: 0'), findsOneWidget);
@@ -215,7 +403,9 @@ void main() {
     await pumpQuests(tester, rig.quests);
     await _progress(tester);
     expect(_inProgress('Current loyalty: 0'), findsOneWidget);
-    expect(_inProgress('1 of 1 required quests finished'), findsOneWidget);
+    expect(_inProgress('1 of 1 listed quests finished'), findsOneWidget);
+    await _tapAccess(tester, rig, _accessBox);
+    expect(tester.widget<CheckboxListTile>(_accessBox).value, isTrue);
 
     late QuestIoGate read;
     late Future<void> switching;
@@ -229,7 +419,9 @@ void main() {
     await tester.pump();
     expect(_inProgress('Current loyalty: 0'), findsNothing);
     expect(_inProgress('Current loyalty: Unknown'), findsOneWidget);
-    expect(_inProgress('1 of 1 required quests finished'), findsNothing);
+    expect(_inProgress('1 of 1 listed quests finished'), findsNothing);
+    expect(tester.widget<CheckboxListTile>(_accessBox).value, isFalse);
+    expect(tester.widget<CheckboxListTile>(_accessBox).onChanged, isNull);
     await tester.runAsync(() async {
       read.release();
       await switching;
@@ -300,7 +492,10 @@ void main() {
     );
 
     void expectGoalCounts() {
-      for (final (name, finished) in [('Kappa', 1), ('Lightkeeper', 0)]) {
+      for (final (name, count) in [
+        ('Kappa', '1 of 1 listed quests finished'),
+        ('Lightkeeper', '0 of 1 required quests finished'),
+      ]) {
         final goalRow = find.ancestor(
           of: _inProgress(name),
           matching: find.byWidgetPredicate(
@@ -312,10 +507,7 @@ void main() {
           ),
         );
         expect(
-          find.descendant(
-            of: goalRow,
-            matching: find.text('$finished of 1 required quests finished'),
-          ),
+          find.descendant(of: goalRow, matching: find.text(count)),
           findsOneWidget,
         );
       }
@@ -330,7 +522,12 @@ void main() {
         ProgressTaskStatus.finished,
       ).timeout(const Duration(seconds: 30));
     });
-    await pumpQuests(tester, rig.quests);
+    rig.quests.chooseQuest('patched');
+    await pumpQuests(tester, rig.quests, inspector: true);
+    expect(find.text('Lightkeeper: required'), findsOneWidget);
+    rig.quests.chooseQuest(local);
+    await tester.pump();
+    expect(find.text('Lightkeeper: not required'), findsOneWidget);
     await _progress(tester);
     expectGoalCounts();
 
@@ -360,7 +557,8 @@ void main() {
       findsOneWidget,
     );
     await _progress(tester);
-    expect(_inProgress('0 of 1 required quests finished'), findsNWidgets(2));
+    expect(_inProgress('0 of 1 listed quests finished'), findsOneWidget);
+    expect(_inProgress('0 of 1 required quests finished'), findsOneWidget);
     expect(_inProgress('Current loyalty: 0'), findsOneWidget);
   });
 
@@ -384,8 +582,13 @@ void main() {
         await _progress(tester);
         expect(
           _inProgress('Finished quests unknown · 1 required quests'),
-          findsNWidgets(2),
+          findsOneWidget,
         );
+        expect(
+          _inProgress('Finished quests unknown · 1 listed quests'),
+          findsOneWidget,
+        );
+        expect(tester.widget<CheckboxListTile>(_accessBox).onChanged, isNull);
         expect(_inProgress('1 unchecked'), findsNWidgets(2));
         expect(_inProgress('Current loyalty: Unknown'), findsOneWidget);
         expect(

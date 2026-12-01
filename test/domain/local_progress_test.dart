@@ -87,6 +87,14 @@ final _families = <(ProgressTarget, List<ProgressValue>)>[
   ),
   (
     const ProgressTarget(
+      kind: ProgressEntityKind.player,
+      id: 'self',
+      field: ProgressField.lightkeeperAccess,
+    ),
+    [const ProgressBoolean(false), const ProgressBoolean(true)],
+  ),
+  (
+    const ProgressTarget(
       kind: ProgressEntityKind.trader,
       id: 'trader',
       field: ProgressField.loyalty,
@@ -117,7 +125,9 @@ void main() {
           deviceId: 'device',
           time: -42,
           scope: const ProgressScope(mode: GameMode.pve, cycleId: 'cycle'),
-          source: ProgressSource.log,
+          source: target.field == ProgressField.lightkeeperAccess
+              ? ProgressSource.manual
+              : ProgressSource.log,
           target: target,
           value: value,
           undoOf: 'previous',

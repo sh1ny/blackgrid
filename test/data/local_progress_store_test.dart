@@ -157,6 +157,41 @@ void main() {
     },
   );
 
+  test(
+    'rejects non-manual or non-Boolean Lightkeeper access without appending',
+    () async {
+      final db = BlackgridDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final scope = _success(await db.createProgressCycle(GameMode.seasonal))
+          .scope;
+      const target = ProgressTarget(
+        kind: ProgressEntityKind.player,
+        id: 'self',
+        field: ProgressField.lightkeeperAccess,
+      );
+      final baseline = await _snapshot(db);
+      for (final (source, value) in const <(ProgressSource, ProgressValue)>[
+        (ProgressSource.log, ProgressBoolean(true)),
+        (ProgressSource.log, ProgressUnset()),
+        (ProgressSource.manual, ProgressInteger(1)),
+      ]) {
+        final bad = ProgressEvent(
+          eventId: 'invalid-access',
+          deviceId: 'device',
+          occurredAtMs: 2,
+          scope: scope,
+          source: source,
+          target: target,
+          value: value,
+        );
+        _failure<ProgressAppendResult, ProgressInvalidInput>(
+          await db.appendProgressEvents(scope, [_event(scope, 'valid'), bad]),
+        );
+        expect(await _snapshot(db), baseline);
+      }
+    },
+  );
+
   test('missing unknown and mismatched scopes reject atomically', () async {
     final db = BlackgridDatabase(NativeDatabase.memory());
     addTearDown(db.close);
