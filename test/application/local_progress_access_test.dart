@@ -9,6 +9,7 @@ import 'package:targrid/domain/catalog.dart';
 import 'package:targrid/domain/local_progress.dart';
 import 'package:targrid/domain/local_progress_store.dart';
 import 'package:targrid/domain/progress_wipe_store.dart';
+import 'package:targrid/domain/quest_state_aliases.dart';
 import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -300,6 +301,7 @@ class _Ledger implements LocalProgressStore {
     ProgressScope scope, {
     required String targetEventId,
     required String requestEventId,
+    QuestStateAlias? questAlias,
   }) async {
     final history = histories[scope]!;
     final matching = history.where((event) => event.eventId == targetEventId);
@@ -307,12 +309,23 @@ class _Ledger implements LocalProgressStore {
       return const ProgressFailure(ProgressUndoConflict('missing'));
     }
     final target = matching.single;
-    if (winner(scope, target.target)?.eventId != targetEventId) {
+    final registers = questAlias == null
+        ? [target.target]
+        : [
+            questStateTarget(questAlias.officialId),
+            questStateTarget(questAlias.provisionalId),
+          ];
+    if (!registers.contains(target.target) ||
+        history.any(
+          (event) =>
+              registers.contains(event.target) &&
+              compareProgressEvents(event, target) > 0,
+        )) {
       return const ProgressFailure(ProgressUndoConflict('changed'));
     }
     final predecessors = history.where(
       (event) =>
-          event.target == target.target &&
+          registers.contains(event.target) &&
           compareProgressEvents(event, target) < 0,
     );
     final previous = predecessors.isEmpty
@@ -329,7 +342,7 @@ class _Ledger implements LocalProgressStore {
           : target.occurredAtMs + 1,
       scope: scope,
       source: ProgressSource.manual,
-      target: target.target,
+      target: registers.first,
       value: previous?.value ?? const ProgressUnset(),
       undoOf: target.eventId,
     );

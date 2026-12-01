@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart' show debugPrint, visibleForTesting;
 import 'package:http/http.dart' as http;
 
+import '../data/bundled_quest_corrections.dart';
 import '../data/catalog_client.dart';
 import '../data/channel_audio_port.dart';
 import '../data/channel_recycle_port.dart';
@@ -13,6 +14,7 @@ import '../data/local_paths.dart';
 import '../data/retired_tokens.dart';
 import '../data/game_paths.dart';
 import '../data/item_icon_client.dart';
+import '../data/quest_corrections.dart';
 import '../data/live_map_cache.dart';
 import '../data/live_map_refresh.dart';
 import '../data/raid_panel_ocr.dart';
@@ -54,6 +56,7 @@ class AppServices {
   /// If [scanFrameRecorder] is supplied, these services own and dispose it in
   /// the same way as the default recorder. Alerts play through [audioPort],
   /// which defaults to the runner's `blackgrid/audio` channel.
+  /// [loadQuestCorrections] reads the packaged observations when supplied.
   AppServices({
     required this.database,
     required http.Client client,
@@ -75,6 +78,7 @@ class AppServices {
     ScanVisionFactory? scanVisionFactory,
     ScanPlatformFactory? scanPlatformFactory,
     ScanWaiter? scanWaiter,
+    Future<QuestCorrectionFile> Function()? loadQuestCorrections,
     Duration scanSettleDelay = const Duration(milliseconds: 50),
     Duration scanFallbackDelay = const Duration(milliseconds: 200),
   }) : _client = client,
@@ -93,6 +97,7 @@ class AppServices {
       store: database,
       client: CatalogClient(client: client, clock: clock),
       clock: clock,
+      loadQuestCorrections: loadQuestCorrections,
     );
     // The lifecycle controller subscribes before MapSessionController binds,
     // so the first replay of the session folder reaches it.
@@ -113,6 +118,7 @@ class AppServices {
       lifecycle: raidLifecycle,
       logRoot: () => logReader.root,
       clock: clock,
+      questAliases: catalog.questAliasesForMode,
     );
     // Before selection and the timers, which read its facts.
     progress = ProgressAuthority(
@@ -175,6 +181,7 @@ class AppServices {
       catalog: catalog,
       modeChanges: mapSession,
       effectiveMode: () => mapSession.effectiveMode,
+      questView: () => catalog.questView,
     );
     questTree = QuestTreeController(catalog: catalog, progress: manualProgress);
     scanTimingLog = ScanTimingLog(
@@ -319,6 +326,7 @@ class AppServices {
       client: client,
       itemIcons: await _openItemIcons(paths, database, client),
       markerIcons: MapMarkerIcons(),
+      loadQuestCorrections: loadBundledQuestCorrections,
       pathDiscovery: GamePathDiscovery(),
       scanLogDirectory: paths.logs,
       scanFramesDirectory: paths.scanFrames,

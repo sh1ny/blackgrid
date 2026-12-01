@@ -407,6 +407,7 @@ final class QuestTreeController extends ChangeNotifier {
       fence: fence,
       eventId: event.eventId,
       undo: event.undoOf == null,
+      questAlias: progress.questAliasForTarget(_target(id)),
     );
   }
 

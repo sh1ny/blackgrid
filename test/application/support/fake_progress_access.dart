@@ -60,6 +60,7 @@ class FakeProgressAccess extends ChangeNotifier implements LocalProgressAccess {
     String cycleId,
     String targetEventId, {
     ProgressWriteFence? fence,
+    QuestUndoAnchor? questUndo,
   }) => throw UnimplementedError();
 
   @override
@@ -68,6 +69,7 @@ class FakeProgressAccess extends ChangeNotifier implements LocalProgressAccess {
     String cycleId,
     String undoEventId, {
     ProgressWriteFence? fence,
+    QuestUndoAnchor? questUndo,
   }) => throw UnimplementedError();
 }
 

@@ -16,6 +16,7 @@ import '../domain/local_progress_store.dart';
 import '../domain/progress_id.dart';
 import '../domain/raid_lifecycle.dart';
 import '../domain/progress_wipe_store.dart';
+import '../domain/quest_state_aliases.dart';
 import 'game_log/session_folders.dart';
 
 part 'database.g.dart';
