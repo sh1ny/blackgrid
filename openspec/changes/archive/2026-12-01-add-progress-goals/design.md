@@ -70,7 +70,7 @@ TIER: FULL
 
 - **C1:** Unknown flags only count as unchecked and cannot contribute finishes even for a recorded finished task. Kind: invariant. Destination: spec: specs/quest-planning/spec.md → Requirement: Only recorded finishes count toward known quest goals.
 - **C2:** Trader standing stays unchecked regardless of catalog threshold or separate scav-cooldown settings; no hand entry or spend row. Kind: deliberate gap. Destination: spec: specs/quest-tree/spec.md → Requirement: Loyalty lists requirements without verifying standing.
-- **C3:** Preserve level zero as a valid catalog and recorded rank, distinct from unset; known quest locks cannot be bypassed by guessing one. Kind: invariant. Destination: ADR 0057.
+- **C3:** Preserve level zero as a valid catalog and recorded rank, distinct from unset; known quest locks cannot be bypassed by guessing one. Kind: invariant. Destination: ADR 0058.
 - **C4:** Legacy caches without requirement rows remain usable; zero commerce and absent commerce must not merge. Kind: invariant. Destination: spec: specs/task-catalog/spec.md → Requirement: Stored trader levels retain requirements compatibly.
 - **C5:** Unavailable local progress stays unknown while valid catalog counts remain available, including when a graph cannot be drawn. Kind: invariant. Destination: spec: specs/quest-tree/spec.md → Requirement: Quests has a read-only Progress view.
 
@@ -176,4 +176,4 @@ flowchart LR
 ## ADRs
 
 - **In force, constraining this change:** ADR-0041 (typed local registers), ADR-0042 (portable and compatible catalog), ADR-0043 and ADR-0055 (task gates and unchecked reasons), ADR-0046 (local progress authority), ADR-0053 (catalog-derived planning, independent graph failure).
-- **To record during apply:** ADR-0057 for the catalog-bounded loyalty floor and compatible optional requirements storage. Extends ADR-0042 and ADR-0055 without changing other gates. Update the architecture index in the same task.
+- **Recorded during apply:** ADR-0058 for the catalog-bounded loyalty floor and compatible optional requirements storage. Extends ADR-0042 and ADR-0055 without changing other gates.

@@ -50,7 +50,7 @@
 
 ## 1. Catalog requirements and zero-rank loyalty gates
 
-- [x] 1.1 Confirm ADR-0057 is free, write the catalog-bounded loyalty floor and storage contract (C3), and update `openspec/architecture.md`; check the ADR number and index link.
+- [x] 1.1 Write the catalog-bounded loyalty floor and storage contract (C3) in ADR-0058 and update `openspec/architecture.md`; check the ADR number and index link.
 - [x] 1.2 Add red catalog and gate tests, using a small checked-in projection of the frozen trader rows with source provenance and synthetic missing/invalid cases. Add the Settings zero-and-clear test using parsed trader levels; confirm red on scoped tests before the fix.
 - [x] 1.3 Retain optional trader thresholds, validate stored rows and keep legacy rank-only caches usable (C4). Admit zero rank through the unchanged Settings register and use the catalog floor for unset quest comparisons. Run `parse_traders_test.dart`, `progress_catalog_json_test.dart`, `task_rules_gates_test.dart`, quest suggestion and season gate callers, and the affected Settings and manual progress tests. Mark the relevant rows green.
 

@@ -50,6 +50,8 @@ None open. Recheck of round 1's Required Changes:
 - **S-b:** addressed. D1's "Stored row validation" (design.md:30) treats a non-integer, noncanonical or unlisted key as a damaged stored progress block that leaves item data alone.
 - **S-c:** addressed. "Missing catalog" and "Unreadable progress with catalog data" are now separate scenarios with one trigger each (specs/quest-tree/spec.md:37-43).
 
+Rebase note: quest corrections reached `main` as ADR-0057. The trader loyalty decision moved to ADR-0058; its scope did not change.
+
 ## Verdict
 
 VERDICT: APPROVE_WITH_CHANGES
