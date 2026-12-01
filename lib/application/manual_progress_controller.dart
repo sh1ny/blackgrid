@@ -3,10 +3,12 @@ import 'dart:async';
 import 'package:targrid_progress/targrid_progress.dart';
 import 'package:flutter/foundation.dart';
 
+import '../data/quest_corrections.dart';
 import '../domain/catalog.dart';
 import '../domain/local_progress.dart';
 import '../domain/local_progress_store.dart';
 import '../domain/objective_progress.dart';
+import '../domain/quest_state_aliases.dart';
 import 'local_progress_access.dart';
 import 'quest_checklist.dart';
 import 'raid_timers_controller.dart';
@@ -83,6 +85,7 @@ final class ShownChange {
     required this.fence,
     required this.eventId,
     required this.undo,
+    this.questAlias,
   });
 
   /// The mode and active wipe in which the action was displayed.
@@ -93,6 +96,9 @@ final class ShownChange {
 
   /// Whether the displayed action compensates an edit rather than redoing it.
   final bool undo;
+
+  /// The accepted quest pair the control saw, or null for a raw register.
+  final QuestStateAlias? questAlias;
 }
 
 String _failureMessage(ProgressStoreFailure failure) => switch (failure) {
@@ -112,11 +118,14 @@ String _failureMessage(ProgressStoreFailure failure) => switch (failure) {
 /// that read are coalesced into one further read of the current mode.
 class ManualProgressController extends ChangeNotifier {
   /// Creates a controller over the shared progress queue and effective mode.
+  ///
+  /// [questView] reads the optional derived catalog and task-state identities.
   ManualProgressController({
     required LocalProgressAccess access,
     required RaidTimerCatalogSource catalog,
     required this._modeChanges,
     required GameMode Function() effectiveMode,
+    this._questView,
   }) : _access = access,
        _catalog = catalog,
        _effectiveMode = effectiveMode,
@@ -136,6 +145,7 @@ class ManualProgressController extends ChangeNotifier {
   final RaidTimerCatalogSource _catalog;
   final Listenable _modeChanges;
   final GameMode Function() _effectiveMode;
+  final QuestCatalogView? Function()? _questView;
   GameMode _mode;
   int _modeEpoch = 0;
   int _revision;
@@ -153,6 +163,7 @@ class ManualProgressController extends ChangeNotifier {
   bool _loading = false;
   String? _readError;
   ProgressScope? _scope;
+  Map<ProgressTarget, ProgressEvent> _rawWinners = const {};
   Map<ProgressTarget, ProgressEvent> _winners = const {};
   final Set<(GameMode, ProgressTarget)> _pending = {};
   // Objective registers whose append landed, with the first read sequence
@@ -196,7 +207,7 @@ class ManualProgressController extends ChangeNotifier {
     );
   }
 
-  /// The most recently read winners of the effective mode.
+  /// The most recently read winners, joined across accepted quest identities.
   Map<ProgressTarget, ProgressEvent> get winners => _winners;
 
   /// Whether a projection read is in progress for the visible part.
@@ -237,8 +248,17 @@ class ManualProgressController extends ChangeNotifier {
         snapshot?.mode != _mode) {
       return null;
     }
-    return snapshot?.progressCatalog;
+    return _questView?.call()?.catalog ?? snapshot?.progressCatalog;
   }
+
+  QuestStateAliases get _activeQuestAliases =>
+      _catalog.mode == _mode && _catalog.snapshot?.mode == _mode
+      ? _questView?.call()?.aliases ?? const QuestStateAliases.empty()
+      : const QuestStateAliases.empty();
+
+  /// The accepted identity pair a task-state control would display now.
+  QuestStateAlias? questAliasForTarget(ProgressTarget target) =>
+      _activeQuestAliases.forTarget(target);
 
   /// Traders with more than one known loyalty level.
   List<CatalogTraderLevels> get traders => List.unmodifiable(
@@ -272,6 +292,7 @@ class ManualProgressController extends ChangeNotifier {
     _dirty = false;
     _loading = false;
     _scope = null;
+    _rawWinners = const {};
     _winners = const {};
     _releaseHeld();
   }
@@ -560,15 +581,32 @@ class ManualProgressController extends ChangeNotifier {
         (shown.eventId != event.eventId || shown.undo != undo)) {
       return const ProgressWriteDropped();
     }
+    final questUndo =
+        target.kind == ProgressEntityKind.task &&
+            target.field == ProgressField.state
+        ? (
+            target: target,
+            shownAlias: shown == null
+                ? questAliasForTarget(target)
+                : shown.questAlias,
+          )
+        : null;
     return _perform(
       target,
       (mode) => undo
-          ? _access.undo(mode, event.scope.cycleId, event.eventId, fence: fence)
+          ? _access.undo(
+              mode,
+              event.scope.cycleId,
+              event.eventId,
+              fence: fence,
+              questUndo: questUndo,
+            )
           : _access.redo(
               mode,
               event.scope.cycleId,
               event.eventId,
               fence: fence,
+              questUndo: questUndo,
             ),
       fence: fence,
       refreshOnConflict: true,
@@ -725,6 +763,7 @@ class ManualProgressController extends ChangeNotifier {
     if (mode == _catalogMode && identical(snapshot, _catalogSnapshot)) return;
     _catalogMode = mode;
     _catalogSnapshot = snapshot;
+    _winners = _activeQuestAliases.project(_rawWinners);
     _requestRead();
     if (!_disposed) notifyListeners();
   }
@@ -737,6 +776,7 @@ class ManualProgressController extends ChangeNotifier {
     _unavailable = _access.unavailableModes.contains(next);
     _generation++;
     _scope = null;
+    _rawWinners = const {};
     _winners = const {};
     _readError = null;
     _loading = false;
@@ -787,7 +827,8 @@ class ManualProgressController extends ChangeNotifier {
       switch (result) {
         case ProgressSuccess<LocalProgressSnapshot>(:final value):
           _scope = value.scope;
-          _winners = value.winners;
+          _rawWinners = value.winners;
+          _winners = _activeQuestAliases.project(_rawWinners);
           _projectedGeneration = generation;
           _readError = null;
           for (final entry in oldFailures.entries) {

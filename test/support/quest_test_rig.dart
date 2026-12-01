@@ -7,6 +7,7 @@ import 'package:targrid/application/raid_timers_controller.dart';
 import 'package:targrid/application/task_log_progress_controller.dart';
 import 'package:targrid/data/catalog_client.dart';
 import 'package:targrid/data/database.dart';
+import 'package:targrid/data/quest_corrections.dart';
 import 'package:targrid/domain/catalog.dart';
 import 'package:targrid/domain/catalog_store.dart';
 import 'package:targrid/domain/local_progress.dart';
@@ -19,12 +20,13 @@ import 'package:http/testing.dart';
 
 /// Runs the quest view over the real progress queue with offline inputs.
 final class QuestTestRig {
-  QuestTestRig({BlackgridDatabase? database})
+  QuestTestRig({BlackgridDatabase? database, this._loadQuestCorrections})
     : database = database ?? BlackgridDatabase(NativeDatabase.memory());
 
   static const folder = 'log_2026.11.13_10-00-00_1.3.0.0.48484';
   DateTime now = DateTime(2026, 11, 13, 11);
   final BlackgridDatabase database;
+  final Future<QuestCorrectionFile> Function()? _loadQuestCorrections;
   final catalogInputs = QuestTestCatalog();
   final modes = ValueNotifier(GameMode.unknown);
   final _lifecycle = _Lifecycle();
@@ -32,6 +34,7 @@ final class QuestTestRig {
     store: catalogInputs,
     client: _Client(catalogInputs),
     clock: () => now,
+    loadQuestCorrections: _loadQuestCorrections,
   );
   late final log = TaskLogProgressController(
     store: database,
@@ -40,12 +43,14 @@ final class QuestTestRig {
     logRoot: () => 'unused fixture root',
     folderLister: (_) async => const [],
     clock: () => now = now.add(const Duration(milliseconds: 1)),
+    questAliases: catalog.questAliasesForMode,
   );
   late final manual = ManualProgressController(
     access: log,
     catalog: catalog,
     modeChanges: modes,
     effectiveMode: () => modes.value,
+    questView: () => catalog.questView,
   );
   late final quests = QuestTreeController(catalog: catalog, progress: manual);
 

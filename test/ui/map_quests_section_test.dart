@@ -139,6 +139,7 @@ class _Access extends ChangeNotifier implements LocalProgressAccess {
     String cycleId,
     String targetEventId, {
     ProgressWriteFence? fence,
+    QuestUndoAnchor? questUndo,
   }) async {
     undone.add(targetEventId);
     final target = events[targetEventId]!;
@@ -157,6 +158,7 @@ class _Access extends ChangeNotifier implements LocalProgressAccess {
     String cycleId,
     String undoEventId, {
     ProgressWriteFence? fence,
+    QuestUndoAnchor? questUndo,
   }) async {
     final original = events[events[undoEventId]!.undoOf]!;
     final event = seed(original.target, original.value);

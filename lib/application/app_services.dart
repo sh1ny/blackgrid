@@ -118,6 +118,7 @@ class AppServices {
       lifecycle: raidLifecycle,
       logRoot: () => logReader.root,
       clock: clock,
+      questAliases: catalog.questAliasesForMode,
     );
     // Before selection and the timers, which read its facts.
     progress = ProgressAuthority(
@@ -180,6 +181,7 @@ class AppServices {
       catalog: catalog,
       modeChanges: mapSession,
       effectiveMode: () => mapSession.effectiveMode,
+      questView: () => catalog.questView,
     );
     questTree = QuestTreeController(catalog: catalog, progress: manualProgress);
     scanTimingLog = ScanTimingLog(

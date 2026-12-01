@@ -193,8 +193,9 @@ final class QuestCorrectionFile {
           provisionalId: key,
           officialId: target.id,
         ));
-        if (entry.kind == _Kind.missing)
+        if (entry.kind == _Kind.missing) {
           report('tarkov.dev caught up (${target.id})');
+        }
         continue;
       }
       if (target == null &&
@@ -207,8 +208,9 @@ final class QuestCorrectionFile {
         final task = entry.apply(target, source);
         if (target == null) {
           added.add(task);
-          if (issue != null)
+          if (issue != null) {
             report('$issue; the provisional quest is still in use');
+          }
         } else if (identical(task, target)) {
           report('tarkov.dev caught up (${target.id})');
         } else {
@@ -337,8 +339,9 @@ class _Entry {
       if (edit.id case final id?) {
         final index = byId[id];
         if (index == null) throw FormatException('Objective $id was not found');
-        if (!claimed.add(index))
+        if (!claimed.add(index)) {
           throw FormatException('Objective $id is claimed twice');
+        }
         final data = original[index].toJson();
         if (_matches(data, edit.facts)) continue;
         (changed ??= List.of(original))[index] = TaskObjective.fromJson({
@@ -396,8 +399,9 @@ typedef _ObjectiveEdit = ({
       : null;
   if (retired) {
     _keys(row, const {'mode', 'key', 'catalogId'});
-    if (id == null)
+    if (id == null) {
       throw const FormatException('A retired key needs a catalogId.');
+    }
     return (mode, _Entry(kind: _Kind.retired, key: key, catalogId: id));
   }
 
@@ -427,8 +431,9 @@ typedef _ObjectiveEdit = ({
     'objectives',
     if (missing) ...const {'title', 'traderId', 'faction'},
   });
-  if (!missing && id == null)
+  if (!missing && id == null) {
     throw const FormatException('A patch needs a catalogId.');
+  }
   final facts = row.containsKey('facts')
       ? _object(row['facts'], 'facts')
       : const <String, Object?>{};
@@ -476,8 +481,9 @@ void _validateTaskFacts(Map<String, Object?> facts, {required bool missing}) {
           final reward = _object(entry, field);
           _keys(reward, const {'itemId', 'quantity'});
           _officialId(reward['itemId'], 'itemId');
-          if (reward.containsKey('quantity'))
+          if (reward.containsKey('quantity')) {
             _integer(reward['quantity'], 'quantity', minimum: 1);
+          }
         }
       default:
         throw FormatException('Unsupported task fact: $field.');
@@ -510,19 +516,23 @@ List<_ObjectiveEdit> _parseObjectives(
       throw const FormatException('An objective ID or key is repeated.');
     }
     _keys(objective, const {'description', 'count', 'optional', 'mapIds'});
-    if (key != null || objective.containsKey('description'))
+    if (key != null || objective.containsKey('description')) {
       _text(objective['description'], 'description');
-    if (objective.containsKey('count'))
+    }
+    if (objective.containsKey('count')) {
       _integer(objective['count'], 'count', minimum: 1);
-    if (objective.containsKey('optional'))
+    }
+    if (objective.containsKey('optional')) {
       _bool(objective['optional'], 'optional');
+    }
     if (objective.containsKey('mapIds')) {
       for (final id in _list(objective['mapIds'], 'mapIds')) {
         _officialId(id, 'mapId');
       }
     }
-    if (objective.isEmpty)
+    if (objective.isEmpty) {
       throw const FormatException('An objective edit needs observed fields.');
+    }
     result.add((id: id, key: key, facts: objective));
   }
   return result;
@@ -585,8 +595,9 @@ void _integer(Object? value, String field, {required int minimum}) {
 }
 
 void _bool(Object? value, String field) {
-  if (value is! bool)
+  if (value is! bool) {
     throw FormatException('Expected true or false for $field.');
+  }
 }
 
 bool _matches(Map<String, Object?> actual, Map<String, Object?> wanted) =>

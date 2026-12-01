@@ -4,9 +4,16 @@ import '../domain/catalog.dart';
 import '../domain/local_progress.dart';
 import '../domain/local_progress_store.dart';
 import '../domain/progress_wipe_store.dart';
+import '../domain/quest_state_aliases.dart';
 
 /// The mode, active wipe and effective-mode epoch captured for an operation.
 typedef WriteScope = ({GameMode mode, String? cycleId, int modeEpoch});
+
+/// The task register and identity pair displayed for a manual action.
+typedef QuestUndoAnchor = ({
+  ProgressTarget target,
+  QuestStateAlias? shownAlias,
+});
 
 /// Restricts a queued edit to the mode and wipe for which it was offered.
 final class ProgressWriteFence {
@@ -78,21 +85,25 @@ abstract interface class LocalProgressAccess implements Listenable {
   /// Compensates a current manual edit in the named active cycle.
   ///
   /// If [fence] is present, the mode and active wipe must still match it.
+  /// If [questUndo] is present, its identity pair must still be current.
   Future<ProgressResult<ProgressEvent>> undo(
     GameMode mode,
     String cycleId,
     String targetEventId, {
     ProgressWriteFence? fence,
+    QuestUndoAnchor? questUndo,
   });
 
   /// Reapplies the value removed by a current compensation as a new edit.
   ///
   /// If [fence] is present, the mode and active wipe must still match it.
+  /// If [questUndo] is present, its identity pair must still be current.
   Future<ProgressResult<ProgressEvent>> redo(
     GameMode mode,
     String cycleId,
     String undoEventId, {
     ProgressWriteFence? fence,
+    QuestUndoAnchor? questUndo,
   });
 
   /// Reads all current winners of the active wipe for [mode].

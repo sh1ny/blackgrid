@@ -828,8 +828,9 @@ mixin _LocalProgressOperations on _$BlackgridDatabase
     ProgressEvent? second,
   ) {
     if (first == null) return second;
-    if (second == null || compareProgressEvents(first, second) > 0)
+    if (second == null || compareProgressEvents(first, second) > 0) {
       return first;
+    }
     return second;
   }
 

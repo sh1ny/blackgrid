@@ -39,9 +39,8 @@ class CatalogController extends ChangeNotifier
     required this._store,
     required this._client,
     DateTime Function()? clock,
-    Future<QuestCorrectionFile> Function()? loadQuestCorrections,
-  }) : _clock = clock ?? DateTime.now,
-       _loadQuestCorrections = loadQuestCorrections;
+    this._loadQuestCorrections,
+  }) : _clock = clock ?? DateTime.now;
   final CatalogStore _store;
   final CatalogClient _client;
   final DateTime Function() _clock;
@@ -68,6 +67,9 @@ class CatalogController extends ChangeNotifier
   /// The current mode's quest view, separate from the upstream item snapshot.
   ProgressCatalog? get questCatalog =>
       _questView?.catalog ?? snapshot?.progressCatalog;
+
+  /// The accepted correction view for the selected mode, when one was loaded.
+  QuestCatalogView? get questView => _questView;
 
   /// The correction diagnostics for the currently published catalog.
   List<String> get questCorrectionDiagnostics =>
