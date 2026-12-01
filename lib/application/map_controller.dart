@@ -8,11 +8,26 @@ import '../domain/map_floors.dart';
 import '../domain/map_geometry.dart';
 import '../domain/map_marker_query.dart';
 import '../domain/map_zone_style.dart';
+import '../domain/quest_objective_ref.dart';
 import '../domain/settings.dart';
 import '../maps/native_map_scene.dart';
 import '../maps/prepared_map.dart';
 import '../maps/prepared_map_loader.dart';
 import 'quest_checklist.dart' show QuestMarkerFilter;
+
+/// Reads the quest objectives carried by the active inventory of a map.
+///
+/// Pack installation, live publication, reinitialization and load failure
+/// notify listeners regardless of scene or viewport state.
+abstract interface class QuestMapSource implements Listenable {
+  /// Returns the objectives for [settingsMapId], independently of view filters.
+  ///
+  /// Only `questObjectives` markers with both a task ID and an objective ID
+  /// count. Live markers take precedence; a map omitted from a live
+  /// publication has no objectives. Returns `null` when the pack or map is
+  /// unavailable and an empty iterable when its inventory has no objectives.
+  Iterable<QuestObjectiveRef>? questObjectivesFor(String settingsMapId);
+}
 
 /// App-scope map state with explicit local-resource ownership and no DB writes.
 ///
@@ -23,7 +38,7 @@ import 'quest_checklist.dart' show QuestMarkerFilter;
 ///
 /// Map revisits retain floor selection and Auto, but not player-floor evidence.
 /// Reinitializing retains only the Auto choice.
-class MapController extends ChangeNotifier {
+class MapController extends ChangeNotifier implements QuestMapSource {
   MapController({
     required this.loader,
     required this.resources,
@@ -82,17 +97,26 @@ class MapController extends ChangeNotifier {
       _preparedMap?.markers ??
       const [];
 
-  /// The active marker inventory of the map with settings ID
-  /// [settingsMapId].
-  ///
-  /// Returns the live markers when map data has been published for it,
-  /// otherwise the bundled pack markers. Returns `null` when no map pack is
-  /// loaded or the pack has no such map.
-  List<PreparedMarker>? markersFor(String settingsMapId) {
-    final pack = _pack;
-    if (pack == null) return null;
-    return _activeMarkerInventories[settingsMapId] ??
-        pack.byId[settingsMapId]?.markers;
+  @override
+  Iterable<QuestObjectiveRef>? questObjectivesFor(String settingsMapId) {
+    final markers =
+        _activeMarkerInventories[settingsMapId] ??
+        _pack?.byId[settingsMapId]?.markers;
+    return markers == null ? null : _questObjectives(markers);
+  }
+
+  static Iterable<QuestObjectiveRef> _questObjectives(
+    List<PreparedMarker> markers,
+  ) sync* {
+    for (final marker in markers) {
+      if (marker.category != 'questObjectives') continue;
+      if (_markerMetadata(marker) case MapMarkerMetadata(
+        questTaskId: final taskId?,
+        sourceId: final objectiveId?,
+      )) {
+        yield QuestObjectiveRef(taskId, objectiveId);
+      }
+    }
   }
 
   String? get selectedMapId => _selectedMapId;
@@ -172,6 +196,7 @@ class MapController extends ChangeNotifier {
       _pack = pack;
       _inventoryLoading = false;
       _bindSelectedMap();
+      // The scene request also publishes the pack when no scene is needed.
       await _requestScene();
     } catch (error) {
       if (_disposed || inventoryGeneration != _inventoryGeneration) return;
@@ -1002,19 +1027,21 @@ class _MarkerProjection {
 
 class _MarkerScenePosition {
   _MarkerScenePosition(this.marker, this.point, this.outline, this.floorId)
-    : metadata = MapMarkerMetadata(
-        name: marker.name,
-        type: marker.filterKey,
-        category: marker.category,
-        details: marker.details,
-        source: marker.source,
-      );
+    : metadata = _markerMetadata(marker);
   final MapMarkerMetadata metadata;
   final PreparedMarker marker;
   final ScenePoint point;
   final List<ScenePoint> outline;
   final String? floorId;
 }
+
+MapMarkerMetadata _markerMetadata(PreparedMarker marker) => MapMarkerMetadata(
+  name: marker.name,
+  type: marker.filterKey,
+  category: marker.category,
+  details: marker.details,
+  source: marker.source,
+);
 
 bool _insideOutline(ViewportPoint point, List<ViewportPoint> outline) {
   if (outline.length < 3) return false;

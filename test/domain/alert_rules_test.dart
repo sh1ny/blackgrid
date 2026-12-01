@@ -3,6 +3,7 @@ import 'package:targrid/domain/alert_rules.dart';
 import 'package:targrid/domain/catalog.dart';
 import 'package:targrid/domain/local_progress.dart';
 import 'package:targrid/domain/progress_facts.dart';
+import 'package:targrid/domain/quest_objective_ref.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final _now = DateTime.utc(2026, 11, 21, 12);
