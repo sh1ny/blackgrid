@@ -258,8 +258,10 @@ final class ProgressCatalog {
     }
     List<CatalogTask>? changedTasks;
     final taskIndex = <String, CatalogTask>{};
+    var hasLightkeeperRequirements = false;
     for (var i = 0; i < inputTasks.length; i++) {
       final task = inputTasks[i];
+      if (task.lightkeeperRequired == true) hasLightkeeperRequirements = true;
       final resolved = task._withSharedObjectives(shared);
       if (!identical(task, resolved)) {
         changedTasks ??= List<CatalogTask>.of(inputTasks);
@@ -279,6 +281,7 @@ final class ProgressCatalog {
         for (final station in stationList) station.id: station,
       }),
       Set<String>.unmodifiable(shared),
+      hasLightkeeperRequirements,
     );
   }
 
@@ -289,6 +292,7 @@ final class ProgressCatalog {
     this.tasksById,
     this.stationsById,
     this.sharedObjectiveIds,
+    this.hasLightkeeperRequirements,
   );
 
   /// Restores a version-one stored catalog, rejecting malformed fields.
@@ -332,6 +336,11 @@ final class ProgressCatalog {
 
   /// Objective IDs appearing under more than one task.
   final Set<String> sharedObjectiveIds;
+
+  /// Whether any quest is flagged as required for Lightkeeper.
+  ///
+  /// An affirmative flag does not certify that the catalog has the full chain.
+  final bool hasLightkeeperRequirements;
 
   /// Encodes the versioned catalog without derived indexes or flags.
   Map<String, Object?> toJson() => {

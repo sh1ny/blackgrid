@@ -153,6 +153,7 @@ final class QuestGraph {
             tasks[result.taskId]!,
             result,
             directUnlocks(result.taskId),
+            hasLightkeeperRequirements: _catalog.hasLightkeeperRequirements,
           ),
     ]);
   }
@@ -184,7 +185,14 @@ enum QuestFinishNow {
 
 /// Reasons to pursue or wait on an unfinished quest in this progress snapshot.
 final class QuestSuggestion {
-  const QuestSuggestion._(this.task, this.availability, this.directUnlocks);
+  QuestSuggestion._(
+    this.task,
+    this.availability,
+    this.directUnlocks, {
+    required bool hasLightkeeperRequirements,
+  }) : lightkeeper = _goalMembership(
+         hasLightkeeperRequirements ? task.lightkeeperRequired : null,
+       );
 
   /// The quest described by these reasons.
   final CatalogTask task;
@@ -200,9 +208,10 @@ final class QuestSuggestion {
   /// Whether this quest counts toward Kappa.
   QuestGoalMembership get kappa => _goalMembership(task.kappaRequired);
 
-  /// Whether this quest counts toward Lightkeeper.
-  QuestGoalMembership get lightkeeper =>
-      _goalMembership(task.lightkeeperRequired);
+  /// Whether this quest counts toward Lightkeeper in the mode's catalog.
+  ///
+  /// Unchecked when there is no affirmative Lightkeeper flag in the catalog.
+  final QuestGoalMembership lightkeeper;
 
   /// The quest's readiness under the availability gates.
   ///

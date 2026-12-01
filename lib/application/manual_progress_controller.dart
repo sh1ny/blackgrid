@@ -34,6 +34,13 @@ const playerEditionTarget = ProgressTarget(
   field: ProgressField.edition,
 );
 
+/// The player's own report of Lightkeeper access in this wipe.
+const playerLightkeeperAccessTarget = ProgressTarget(
+  kind: ProgressEntityKind.player,
+  id: 'self',
+  field: ProgressField.lightkeeperAccess,
+);
+
 /// The kind of failure returned from a manual task edit.
 enum FailureKind {
   /// The manual record shown by the control is no longer the winner.
@@ -166,8 +173,7 @@ class ManualProgressController extends ChangeNotifier {
   Map<ProgressTarget, ProgressEvent> _rawWinners = const {};
   Map<ProgressTarget, ProgressEvent> _winners = const {};
   final Set<(GameMode, ProgressTarget)> _pending = {};
-  // Objective registers whose append landed, with the first read sequence
-  // number that began after it; they stay pending until such a read lands.
+  // Registers that stay pending until a read begun after their write lands.
   final Map<(GameMode, ProgressTarget), int> _held = {};
   int _readsStarted = 0;
   ProgressCatalog? _indexedCatalog;
@@ -356,6 +362,19 @@ class ManualProgressController extends ChangeNotifier {
       return;
     }
     await _append(playerEditionTarget, ProgressText(edition));
+  }
+
+  /// Records self-reported Lightkeeper access in the displayed mode and wipe.
+  Future<ProgressWriteOutcome> setLightkeeperAccess(
+    bool hasAccess, {
+    required ProgressWriteFence fence,
+  }) async {
+    if (!_admitsFence(fence)) return const ProgressWriteDropped();
+    return _append(
+      playerLightkeeperAccessTarget,
+      ProgressBoolean(hasAccess),
+      fence: fence,
+    );
   }
 
   /// Sets a listed trader's loyalty to one of its known levels.
@@ -682,9 +701,9 @@ class ManualProgressController extends ChangeNotifier {
       case ProgressSuccess<ProgressEvent>(:final value):
         outcome = ProgressWritten(value.scope);
         if (_disposed) return outcome;
-        // Counts are absolute, so an objective register stays locked until a
-        // read that began after this append has landed.
-        if (target.kind == ProgressEntityKind.objective &&
+        // Absolute edits must not be repeated against an old displayed value.
+        if ((target.kind == ProgressEntityKind.objective ||
+                target == playerLightkeeperAccessTarget) &&
             _mode == submittingMode &&
             _attachments > 0) {
           _held[key] = _readsStarted + 1;

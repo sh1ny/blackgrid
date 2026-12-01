@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:targrid_progress/targrid_progress.dart';
 
@@ -9,9 +11,9 @@ import '../ember/ember_tokens.dart';
 import '../ember/theme_access.dart';
 import '../labels.dart';
 
-/// The effective mode's goal counts and next trader loyalty requirements.
+/// Goal counts, manual Lightkeeper access and loyalty for the effective mode.
 class QuestProgressView extends StatelessWidget {
-  /// Creates the read-only pane using the existing Quests progress projection.
+  /// Creates the pane using the existing Quests progress projection.
   const QuestProgressView({
     super.key,
     required this.controller,
@@ -81,9 +83,18 @@ class QuestProgressView extends StatelessWidget {
                 Text(message, style: note),
                 const SizedBox(height: EmberSpace.sm),
               ],
-              _Goal('Kappa', goals.kappa, note),
+              _Goal('Kappa', goals.kappa, note, questLabel: 'listed'),
+              Text(
+                "This count excludes trader loyalty, player level and Collector's item hand-ins.",
+                style: note,
+              ),
               const Divider(),
-              _Goal('Lightkeeper', goals.lightkeeper, note),
+              _Goal(
+                'Lightkeeper',
+                catalog.hasLightkeeperRequirements ? goals.lightkeeper : null,
+                note,
+              ),
+              _LightkeeperAccess(progress, note),
               const Divider(),
               const Text('Trader loyalty', style: EmberType.title),
               if (missingTraders)
@@ -121,28 +132,105 @@ int? _recordedLoyalty(ManualProgressController progress, String id) =>
     };
 
 class _Goal extends StatelessWidget {
-  const _Goal(this.name, this.goal, this.note);
+  const _Goal(this.name, this.goal, this.note, {this.questLabel = 'required'});
 
   final String name;
-  final QuestGoalProgress goal;
+  final QuestGoalProgress? goal;
   final TextStyle note;
+  final String questLabel;
 
   @override
   Widget build(BuildContext context) {
-    final finished = goal.finishedCount;
-    final required = goal.flags.requiredCount;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(name, style: EmberType.title),
         const SizedBox(height: EmberSpace.xs),
-        Text(
-          finished == null
-              ? 'Finished quests unknown · $required required quests'
-              : '$finished of $required required quests finished',
-          style: EmberType.control,
+        if (goal case (:final flags, :final finishedCount)) ...[
+          Text(
+            finishedCount == null
+                ? 'Finished quests unknown · ${flags.requiredCount} $questLabel quests'
+                : '$finishedCount of ${flags.requiredCount} $questLabel quests finished',
+            style: EmberType.control,
+          ),
+          Text('${flags.uncheckedCount} unchecked', style: note),
+        ] else
+          const Text(
+            'Requirements unavailable for this mode',
+            style: EmberType.control,
+          ),
+      ],
+    );
+  }
+}
+
+class _LightkeeperAccess extends StatelessWidget {
+  const _LightkeeperAccess(this.progress, this.note);
+
+  final ManualProgressController progress;
+  final TextStyle note;
+
+  @override
+  Widget build(BuildContext context) {
+    const target = playerLightkeeperAccessTarget;
+    final current = progress.projectionCurrent;
+    final event = current ? progress.winners[target] : null;
+    final value = event?.value;
+    final ready =
+        current && progress.disabledReason == null && !progress.pending(target);
+    final failure = current ? progress.failure(target) : null;
+    final fence = progress.writeFence();
+    final undo = event?.undoOf == null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Material(
+          type: MaterialType.transparency,
+          child: CheckboxListTile(
+            title: const Text(
+              'I have Lightkeeper access',
+              style: EmberType.control,
+            ),
+            subtitle: Text(
+              !current
+                  ? 'Access status unknown.'
+                  : value is ProgressBoolean
+                  ? 'Set by you. Targrid does not verify access.'
+                  : 'Not set by you.',
+              style: note,
+            ),
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            dense: true,
+            value: value is ProgressBoolean && value.value,
+            onChanged: ready
+                ? (checked) => unawaited(
+                    progress.setLightkeeperAccess(checked!, fence: fence),
+                  )
+                : null,
+          ),
         ),
-        Text('${goal.flags.uncheckedCount} unchecked', style: note),
+        if (event != null)
+          OutlinedButton(
+            onPressed: ready
+                ? () => unawaited(
+                    progress.undoOrRedo(
+                      target,
+                      shown: ShownChange(
+                        fence: fence,
+                        eventId: event.eventId,
+                        undo: undo,
+                      ),
+                    ),
+                  )
+                : null,
+            child: Text(undo ? 'Undo access change' : 'Redo access change'),
+          ),
+        if (failure != null)
+          Text(
+            'Not saved: $failure',
+            style: note.copyWith(color: context.ember.errInk),
+          ),
       ],
     );
   }

@@ -5,6 +5,52 @@ import 'support/quest_graph_fixture.dart';
 
 void main() {
   test(
+    'frozen Lightkeeper flags are unavailable without changing raw goal counts',
+    () {
+      const collector = '5c51aac186f77432ea65c552';
+      const goodTimes = '666314b4d7f171c4c20226c3';
+      final progress = PlayerProgress(
+        taskStates: const {
+          collector: TaskProgressState.finished,
+          goodTimes: TaskProgressState.finished,
+        },
+      );
+      // These totals describe the frozen Nov 30 datasets, not current feeds.
+      const fixtureSizes = {'regular': 506, 'pve': 502, 'pvp-season': 465};
+      for (final fixture in QuestGraphFixture.loadAll()) {
+        final catalog = fixture.parseCatalog();
+        final mode = ProgressMode.values.singleWhere(
+          (mode) => mode.tarkovDevName == fixture.route,
+        );
+        final goals = countQuestGoalProgress(
+          catalog,
+          isFinished: (id) => progress.taskStates.containsKey(id),
+        );
+        expect(goals.lightkeeper, (
+          flags: (
+            requiredCount: 0,
+            notRequiredCount: fixtureSizes[fixture.route]!,
+            uncheckedCount: 0,
+          ),
+          finishedCount: 0,
+        ));
+        if (mode == ProgressMode.seasonal) {
+          // Collector and its 12 prerequisites in the frozen capture.
+          expect(goals.kappa.flags.requiredCount, 13);
+          expect(goals.kappa.finishedCount, 1);
+        }
+        final suggestions = QuestGraph(catalog).suggest(mode, progress);
+        expect(suggestions, isNotEmpty);
+        expect(
+          suggestions.map((suggestion) => suggestion.lightkeeper),
+          everyElement(QuestGoalMembership.unchecked),
+          reason: fixture.route,
+        );
+      }
+    },
+  );
+
+  test(
     'counts recorded finishes and source membership in each frozen mode',
     () {
       for (final fixture in QuestGraphFixture.loadAll()) {
