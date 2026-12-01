@@ -823,7 +823,20 @@ mixin _LocalProgressOperations on _$BlackgridDatabase
     return result.$2;
   });
 
-  Future<ProgressEvent?> _progressPredecessor(ProgressEvent target) async {
+  ProgressEvent? _laterProgressEvent(
+    ProgressEvent? first,
+    ProgressEvent? second,
+  ) {
+    if (first == null) return second;
+    if (second == null || compareProgressEvents(first, second) > 0)
+      return first;
+    return second;
+  }
+
+  Future<ProgressEvent?> _progressPredecessor(
+    ProgressEvent target,
+    ProgressTarget register,
+  ) async {
     ProgressEvent? predecessor;
     var last = 0;
     while (true) {
@@ -834,17 +847,16 @@ mixin _LocalProgressOperations on _$BlackgridDatabase
         [
           target.scope.mode.name,
           target.scope.cycleId,
-          target.target.kind.name,
-          target.target.id,
-          target.target.field.name,
+          register.kind.name,
+          register.id,
+          register.field.name,
           last,
           progressPageLimit,
         ],
       );
       for (final row in rows) {
         final candidate = _decodeProgressRow(row, target.scope);
-        if (candidate.scope != target.scope ||
-            candidate.target != target.target) {
+        if (candidate.scope != target.scope || candidate.target != register) {
           throw _ProgressAbort(
             ProgressUnavailable(
               scope: target.scope,
@@ -868,17 +880,36 @@ mixin _LocalProgressOperations on _$BlackgridDatabase
     ProgressScope scope, {
     required String targetEventId,
     required String requestEventId,
+    QuestStateAlias? questAlias,
   }) => _progressOperation(() async {
     _checkProgressScope(scope);
     ProgressEventCodec.validateIdentity(targetEventId);
     ProgressEventCodec.validateIdentity(requestEventId);
+    if (questAlias != null) {
+      ProgressEventCodec.validateIdentity(questAlias.provisionalId);
+      ProgressEventCodec.validateIdentity(questAlias.officialId);
+      if (questAlias.mode != scope.mode ||
+          !questAlias.provisionalId.startsWith(questCorrectionKeyPrefix) ||
+          questAlias.officialId.startsWith(questCorrectionKeyPrefix)) {
+        throw const _ProgressAbort(
+          ProgressInvalidInput('Invalid quest identity pair for undo'),
+        );
+      }
+    }
+    final official = questAlias == null
+        ? null
+        : questStateTarget(questAlias.officialId);
+    final provisional = questAlias == null
+        ? null
+        : questStateTarget(questAlias.provisionalId);
     final outcome = await transaction(() async {
       final cycle = await _progressCycle(scope);
       final existing = await _progressEventById(requestEventId, scope);
       if (existing != null) {
         if (existing.scope != scope ||
             existing.undoOf != targetEventId ||
-            existing.source != ProgressSource.manual) {
+            existing.source != ProgressSource.manual ||
+            (official != null && existing.target != official)) {
           throw const _ProgressAbort(
             ProgressIdentityConflict(
               'Undo request ID already has different content',
@@ -899,7 +930,16 @@ mixin _LocalProgressOperations on _$BlackgridDatabase
           ProgressUndoConflict('Undo target does not exist in this cycle'),
         );
       }
-      final head = await _progressHead(scope, target.target);
+      if (questAlias != null && !questAlias.includes(target.target)) {
+        throw const _ProgressAbort(
+          ProgressUndoConflict('Undo target does not belong to this quest'),
+        );
+      }
+      final writeTarget = official ?? target.target;
+      final head = _laterProgressEvent(
+        await _progressHead(scope, writeTarget),
+        provisional == null ? null : await _progressHead(scope, provisional),
+      );
       if (head == null || head.eventId != targetEventId) {
         throw const _ProgressAbort(
           ProgressUndoConflict('Undo target is not the current winner'),
@@ -912,14 +952,19 @@ mixin _LocalProgressOperations on _$BlackgridDatabase
       }
       final now = _progressNow();
       final later = target.occurredAtMs + 1;
-      final predecessor = await _progressPredecessor(target);
+      final predecessor = _laterProgressEvent(
+        await _progressPredecessor(target, writeTarget),
+        provisional == null
+            ? null
+            : await _progressPredecessor(target, provisional),
+      );
       final event = ProgressEvent(
         eventId: requestEventId,
         deviceId: await _progressDeviceIdInTransaction(),
         occurredAtMs: now > later ? now : later,
         scope: scope,
         source: ProgressSource.manual,
-        target: target.target,
+        target: writeTarget,
         value: predecessor?.value ?? const ProgressUnset(),
         undoOf: targetEventId,
       );

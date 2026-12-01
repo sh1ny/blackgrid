@@ -29,9 +29,9 @@
 | manual-progress → Undo and Redo follow both quest identities | The identity pair was withdrawn before the undo ran | `test/application/quest_progress_handoff_test.dart` | queued undo and redo conflict when their shown pair is withdrawn | red |
 | local-progress → Progress values are independent typed registers | Independent objective fields | `test/domain/local_progress_test.dart` | absolute objective counts do not replace completion | green |
 | local-progress → Progress values are independent typed registers | Unset and invalid counts | `test/domain/local_progress_test.dart` | unset wins without resurrection and negative counts reject | green |
-| local-progress → Quest identity handoff preserves transactional undo | A scoped undo reads predecessors recorded under both keys | `test/data/local_progress_store_test.dart` | aliased task undo appends the preceding value at the official id | red |
-| local-progress → Quest identity handoff preserves transactional undo | A winning official value replaced the old target | `test/data/local_progress_store_test.dart` | aliased task undo rejects a superseded provisional event | red |
-| local-progress → Quest identity handoff preserves transactional undo | A quest identity pair names a different register | `test/data/local_progress_store_test.dart` | task aliases cannot compensate an objective or an unrelated task | red |
+| local-progress → Quest identity handoff preserves transactional undo | A scoped undo reads predecessors recorded under both keys | `test/data/local_progress_store_test.dart` | aliased task undo appends the preceding value at the official id | green |
+| local-progress → Quest identity handoff preserves transactional undo | A winning official value replaced the old target | `test/data/local_progress_store_test.dart` | aliased task undo rejects a superseded provisional event | green |
+| local-progress → Quest identity handoff preserves transactional undo | A quest identity pair names a different register | `test/data/local_progress_store_test.dart` | task aliases cannot compensate an objective or an unrelated task | green |
 
 ## 1. Identity contract and correction data
 
@@ -46,8 +46,8 @@
 
 ## 3. Guarded ledger Undo
 
-- [ ] 3.1 Add the three scoped alias Undo cases from the test map to `local_progress_store_test.dart`; verify they fail before implementation.
-- [ ] 3.2 Extend guarded Undo to check both heads and find the strict predecessor inside its current transaction, then write once to the official register with the original event link. Cover ordinary Undo, exact request retry, scope and raw history preservation by rerunning the ledger test file and the two green domain cases.
+- [x] 3.1 Add the three scoped alias Undo cases from the test map to `local_progress_store_test.dart`; verify they fail before implementation.
+- [x] 3.2 Extend guarded Undo to check both heads and find the strict predecessor inside its current transaction, then write once to the official register with the original event link. Cover ordinary Undo, exact request retry, scope and raw history preservation by rerunning the ledger test file and the two green domain cases.
 
 ## 4. Quest state handoff
 

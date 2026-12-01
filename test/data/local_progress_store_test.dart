@@ -6,6 +6,7 @@ import 'package:targrid/data/database.dart';
 import 'package:targrid/domain/catalog.dart';
 import 'package:targrid/domain/local_progress.dart';
 import 'package:targrid/domain/local_progress_store.dart';
+import 'package:targrid/domain/quest_state_aliases.dart';
 import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -82,6 +83,28 @@ ProgressEvent _event(
     field: ProgressField.count,
   ),
   value: ProgressInteger(value),
+);
+
+const QuestStateAlias _questAlias = (
+  mode: GameMode.pvp,
+  provisionalId: 'local-quest:fixture-buttons',
+  officialId: 'official-buttons',
+);
+
+ProgressEvent _taskState(
+  ProgressScope scope,
+  String eventId,
+  String questId,
+  int time,
+  ProgressTaskStatus state,
+) => ProgressEvent(
+  eventId: eventId,
+  deviceId: 'device',
+  occurredAtMs: time,
+  scope: scope,
+  source: ProgressSource.manual,
+  target: questStateTarget(questId),
+  value: ProgressTaskState(state),
 );
 
 Future<List<Map<String, Object?>>> _rows(
@@ -825,6 +848,144 @@ void main() {
       );
     }
   });
+
+  test(
+    'aliased task undo appends the preceding value at the official id',
+    () async {
+      final db = BlackgridDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final scope = _success(await db.createProgressCycle(GameMode.pvp)).scope;
+      final old = _taskState(
+        scope,
+        'old',
+        _questAlias.provisionalId,
+        1,
+        ProgressTaskStatus.failed,
+      );
+      final across = _taskState(
+        scope,
+        'across',
+        _questAlias.officialId,
+        2,
+        ProgressTaskStatus.started,
+      );
+      final latest = _taskState(
+        scope,
+        'latest',
+        _questAlias.provisionalId,
+        3,
+        ProgressTaskStatus.finished,
+      );
+      _success(await db.appendProgressEvents(scope, [old, across, latest]));
+      Future<ProgressEvent> undo() async => _success(
+        await db.undoProgress(
+          scope,
+          targetEventId: 'latest',
+          requestEventId: 'undo',
+          questAlias: _questAlias,
+        ),
+      );
+      final compensation = await undo();
+      expect(compensation.target, questStateTarget(_questAlias.officialId));
+      expect(
+        compensation.value,
+        const ProgressTaskState(ProgressTaskStatus.started),
+      );
+      expect(compensation.undoOf, latest.eventId);
+      expect(compensation.occurredAtMs, greaterThan(latest.occurredAtMs));
+      final beforeRetry = await _snapshot(db);
+      expect(await undo(), compensation);
+      expect(await _snapshot(db), beforeRetry);
+      _success(await db.rebuildProgress(scope));
+      expect(_success(await db.readProgressHistory(scope)).events, [
+        old,
+        across,
+        latest,
+        compensation,
+      ]);
+      expect(_success(await db.readProgressCurrent(scope)).events.toSet(), {
+        latest,
+        compensation,
+      });
+    },
+  );
+
+  test('aliased task undo rejects a superseded provisional event', () async {
+    final db = BlackgridDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+    final scope = _success(await db.createProgressCycle(GameMode.pvp)).scope;
+    final provisional = _taskState(
+      scope,
+      'event-a',
+      _questAlias.provisionalId,
+      1,
+      ProgressTaskStatus.started,
+    );
+    final official = _taskState(
+      scope,
+      'event-b',
+      _questAlias.officialId,
+      1,
+      ProgressTaskStatus.finished,
+    );
+    _success(await db.appendProgressEvents(scope, [official, provisional]));
+    final before = await _snapshot(db);
+    _failure<ProgressEvent, ProgressUndoConflict>(
+      await db.undoProgress(
+        scope,
+        targetEventId: provisional.eventId,
+        requestEventId: 'stale',
+        questAlias: _questAlias,
+      ),
+    );
+    expect(await _snapshot(db), before);
+  });
+
+  test(
+    'task aliases cannot compensate an objective or an unrelated task',
+    () async {
+      final db = BlackgridDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final scope = _success(await db.createProgressCycle(GameMode.pvp)).scope;
+      final objective = _event(
+        scope,
+        'objective',
+        target: _questAlias.provisionalId,
+      );
+      final unrelated = _taskState(
+        scope,
+        'unrelated',
+        'different-quest',
+        1,
+        ProgressTaskStatus.started,
+      );
+      _success(await db.appendProgressEvents(scope, [objective, unrelated]));
+      final before = await _snapshot(db);
+      for (final event in [objective, unrelated]) {
+        _failure<ProgressEvent, ProgressUndoConflict>(
+          await db.undoProgress(
+            scope,
+            targetEventId: event.eventId,
+            requestEventId: 'wrong-register',
+            questAlias: _questAlias,
+          ),
+        );
+      }
+      _failure<ProgressEvent, ProgressInvalidInput>(
+        await db.undoProgress(
+          scope,
+          targetEventId: unrelated.eventId,
+          requestEventId: 'wrong-mode',
+          questAlias: (
+            mode: GameMode.pve,
+            provisionalId: _questAlias.provisionalId,
+            officialId: _questAlias.officialId,
+          ),
+        ),
+      );
+      expect(await _snapshot(db), before);
+    },
+  );
 
   test(
     'undo appends the predecessor value and retains original facts',

@@ -5,6 +5,7 @@ import 'package:targrid/data/database.dart';
 import 'package:targrid/domain/catalog.dart';
 import 'package:targrid/domain/local_progress.dart';
 import 'package:targrid/domain/local_progress_store.dart';
+import 'package:targrid/domain/quest_state_aliases.dart';
 import 'package:targrid/ui/ember/ember_theme.dart';
 import 'package:targrid/ui/quests/quest_inspector.dart';
 import 'package:targrid/ui/quests/quests_screen.dart';
@@ -157,6 +158,7 @@ class QuestWidgetDatabase extends BlackgridDatabase {
     ProgressScope scope, {
     required String targetEventId,
     required String requestEventId,
+    QuestStateAlias? questAlias,
   }) async {
     final failure = undoFailure;
     return failure == null
@@ -164,6 +166,7 @@ class QuestWidgetDatabase extends BlackgridDatabase {
             scope,
             targetEventId: targetEventId,
             requestEventId: requestEventId,
+            questAlias: questAlias,
           )
         : ProgressFailure(failure);
   }

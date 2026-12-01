@@ -9,6 +9,7 @@ import 'package:targrid/domain/catalog.dart';
 import 'package:targrid/domain/local_progress.dart';
 import 'package:targrid/domain/local_progress_store.dart';
 import 'package:targrid/domain/progress_wipe_store.dart';
+import 'package:targrid/domain/quest_state_aliases.dart';
 import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:targrid_progress/targrid_progress.dart';
 import 'package:drift/native.dart';
@@ -1520,6 +1521,7 @@ class _WriteRaceStore extends BlackgridDatabase {
     ProgressScope scope, {
     required String targetEventId,
     required String requestEventId,
+    QuestStateAlias? questAlias,
   }) async {
     final failure = undoFailure;
     undoFailure = null;
@@ -1528,6 +1530,7 @@ class _WriteRaceStore extends BlackgridDatabase {
             scope,
             targetEventId: targetEventId,
             requestEventId: requestEventId,
+            questAlias: questAlias,
           )
         : ProgressFailure(failure);
   }
