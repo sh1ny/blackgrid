@@ -23,13 +23,13 @@
 | manual-progress → Trader loyalty uses the trader's real levels | Trader without level zero | `test/application/manual_progress_controller_test.dart` | loyalty choices follow the trader's catalog levels | green |
 | manual-progress → Trader loyalty uses the trader's real levels | Single-level trader | `test/application/manual_progress_controller_test.dart` | single-level traders are not listed | green |
 | manual-progress → Trader loyalty uses the trader's real levels | No task catalog | `test/application/manual_progress_controller_test.dart` | without a task catalog only player values are editable | green |
-| quest-planning → Only recorded finishes count toward known quest goals | Finished quests on frozen data | `packages/targrid_progress/test/progress_goals_test.dart` | counts recorded finishes and source membership in each frozen mode | red |
-| quest-planning → Only recorded finishes count toward known quest goals | Finishing a quest with an unchecked goal flag | `packages/targrid_progress/test/progress_goals_test.dart` | finished unchecked quests and failed required quests do not count | red |
-| quest-planning → Only recorded finishes count toward known quest goals | Progress is unreadable | `packages/targrid_progress/test/progress_goals_test.dart` | absent progress leaves only the finished counts unknown | red |
-| quest-planning → Next loyalty comes from the recorded level and catalog | Next catalog level | `packages/targrid_progress/test/progress_goals_test.dart` | only reports the next listed level's requirements | red |
-| quest-planning → Next loyalty comes from the recorded level and catalog | Unknown loyalty is not level one | `packages/targrid_progress/test/progress_goals_test.dart` | does not guess an unset or unlisted current rank | red |
-| quest-planning → Next loyalty comes from the recorded level and catalog | Highest known loyalty | `packages/targrid_progress/test/progress_goals_test.dart` | highest rank has no next target | red |
-| quest-planning → Next loyalty comes from the recorded level and catalog | Zero and absent thresholds | `packages/targrid_progress/test/progress_goals_test.dart` | standing stays unchecked with known zero or an unknown threshold | red |
+| quest-planning → Only recorded finishes count toward known quest goals | Finished quests on frozen data | `packages/targrid_progress/test/progress_goals_test.dart` | counts recorded finishes and source membership in each frozen mode | green |
+| quest-planning → Only recorded finishes count toward known quest goals | Finishing a quest with an unchecked goal flag | `packages/targrid_progress/test/progress_goals_test.dart` | finished unchecked quests and failed required quests do not count | green |
+| quest-planning → Only recorded finishes count toward known quest goals | Progress is unreadable | `packages/targrid_progress/test/progress_goals_test.dart` | absent progress leaves only the finished counts unknown | green |
+| quest-planning → Next loyalty comes from the recorded level and catalog | Next catalog level | `packages/targrid_progress/test/progress_goals_test.dart` | only reports the next listed level's requirements | green |
+| quest-planning → Next loyalty comes from the recorded level and catalog | Unknown loyalty is not level one | `packages/targrid_progress/test/progress_goals_test.dart` | does not guess an unset or unlisted current rank | green |
+| quest-planning → Next loyalty comes from the recorded level and catalog | Highest known loyalty | `packages/targrid_progress/test/progress_goals_test.dart` | highest rank has no next target | green |
+| quest-planning → Next loyalty comes from the recorded level and catalog | Zero and absent thresholds | `packages/targrid_progress/test/progress_goals_test.dart` | standing stays unchecked with known zero or an unknown threshold | green |
 | quest-tree → Inspector shows the selected quest | Full details | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Full details | green |
 | quest-tree → Inspector shows the selected quest | Unknown flags and rewards | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Unknown flags and rewards | green |
 | quest-tree → Inspector shows the selected quest | Reward item missing from item data | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Reward item missing from item data | green |
@@ -56,8 +56,8 @@
 
 ## 2. Pure goal and next-loyalty progress
 
-- [ ] 2.1 Add red portable tests for exact goal counts across the three frozen modes, a finished unknown-flag quest, unreadable progress, and recorded, unset and highest loyalty with known and unknown thresholds. Confirm red on `progress_goals_test.dart`.
-- [ ] 2.2 Derive goal progress by sharing catalog flag counting and only counting recorded finishes toward true flags (C1). Derive next loyalty and its thresholds without commerce or inferred standing. Run `progress_goals_test.dart` and the existing goal flag and quest planning tests. Mark the relevant rows green.
+- [x] 2.1 Add red portable tests for exact goal counts across the three frozen modes, a finished unknown-flag quest, unreadable progress, and recorded, unset and highest loyalty with known and unknown thresholds. Confirm red on `progress_goals_test.dart`.
+- [x] 2.2 Derive goal progress by sharing catalog flag counting and only counting recorded finishes toward true flags (C1). Derive next loyalty and its thresholds without commerce or inferred standing. Run `progress_goals_test.dart` and the existing goal flag and quest planning tests. Mark the relevant rows green.
 
 ## 3. Quests Progress view and real-font proof
 
