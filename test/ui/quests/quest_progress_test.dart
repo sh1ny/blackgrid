@@ -8,6 +8,7 @@ import 'package:targrid_progress/targrid_progress.dart';
 
 import '../../support/m1_widget_harness.dart';
 import '../../support/pump_async.dart';
+import '../../support/quest_corrections_fixture.dart';
 import '../../support/quest_shell_fixture.dart';
 import '../../support/quest_test_rig.dart';
 import 'quest_widget_harness.dart';
@@ -240,6 +241,90 @@ void main() {
     expect(find.text('No quest data for PvE yet'), findsOneWidget);
     expect(find.text('Fence'), findsNothing);
     expect(find.text('Kappa'), findsNothing);
+  });
+
+  testWidgets('Progress counts corrected flags and a handed-off finish once', (
+    tester,
+  ) async {
+    const local = 'local-quest:fixture-buttons';
+    const official = 'official-buttons';
+    const title = 'FIXTURE ONLY: Count buttons';
+    final rig = QuestTestRig(
+      loadQuestCorrections: () async => questCorrectionsFixture(
+        corrections: [
+          {
+            'mode': 'pvp',
+            'key': local,
+            'gameVersion': '0.0.0-fixture',
+            'observedOn': '2000-01-01',
+            'kind': 'missing',
+            'title': title,
+            'traderId': 'fence',
+            'facts': {'kappaRequired': true, 'lightkeeperRequired': false},
+          },
+          {
+            'mode': 'pvp',
+            'key': 'local-quest:fixture-patch',
+            'gameVersion': '0.0.0-fixture',
+            'observedOn': '2000-01-01',
+            'kind': 'patch',
+            'catalogId': 'patched',
+            'facts': {'lightkeeperRequired': true},
+          },
+        ],
+      ),
+    );
+    addTearDown(rig.close);
+    CatalogSnapshot source({required bool caughtUp}) => CatalogSnapshot(
+      mode: GameMode.pvp,
+      revision: 'quest-corrections-fixture',
+      observedAt: rig.now,
+      items: const {},
+      traders: const {'fence': CatalogTrader(id: 'fence', name: 'Fence')},
+      requirements: const [],
+      progressCatalog: ProgressCatalog(
+        traders: [_fence],
+        stations: const [],
+        tasks: [
+          quest('patched', trader: 'fence', kappa: false, lightkeeper: false),
+          if (caughtUp)
+            quest(
+              official,
+              trader: 'fence',
+              name: title,
+              kappa: true,
+              lightkeeper: false,
+            ),
+        ],
+      ),
+    );
+    await tester.runAsync(() async {
+      await rig.start(source(caughtUp: false), attach: true);
+      expect(rig.manual.progressCatalog?.tasksById, contains(local));
+      await mark(
+        rig,
+        local,
+        ProgressTaskStatus.finished,
+      ).timeout(const Duration(seconds: 30));
+    });
+    await pumpQuests(tester, rig.quests);
+    await _progress(tester);
+    expect(_inProgress('1 of 1 required quests finished'), findsOneWidget);
+    expect(_inProgress('0 of 1 required quests finished'), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await rig.refresh(source(caughtUp: true));
+      await rig
+          .when(
+            () =>
+                rig.quests.recordedState(official) ==
+                ProgressTaskStatus.finished,
+          )
+          .timeout(const Duration(seconds: 30));
+    });
+    await tester.pumpAndSettle();
+    expect(_inProgress('1 of 1 required quests finished'), findsOneWidget);
+    expect(_inProgress('0 of 1 required quests finished'), findsOneWidget);
   });
 
   testWidgets('invalid Tree does not hide Progress', (tester) async {
