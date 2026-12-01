@@ -52,6 +52,7 @@ flutter:
     - assets/map_markers/manifest.json
     - assets/map_markers/compiled/
     - assets/app_icon/
+    - assets/quests/corrections.json
     # BEGIN generated map pack assets (mise run maps:rebuild)
     - assets/maps/
     - assets/maps/versions/61e9616110fc14be4f9381a2270bdcb8f7b0229fbec9faaff91e25ba2ac4c2d8/

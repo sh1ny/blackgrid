@@ -1,0 +1,36 @@
+{
+  "formatVersion": 1,
+  "corrections": [
+    {
+      "mode": "pve",
+      "key": "local-quest:fixture-count-the-buttons",
+      "gameVersion": "0.0.0-fixture",
+      "observedOn": "2000-01-01",
+      "kind": "missing",
+      "title": "FIXTURE ONLY: Count the Buttons",
+      "traderId": "fixture-trader",
+      "objectives": [
+        {
+          "key": "count-blue-buttons",
+          "description": "FIXTURE ONLY: count two blue buttons",
+          "count": 2
+        }
+      ]
+    },
+    {
+      "mode": "pvp",
+      "key": "local-quest:fixture-sort-the-thread",
+      "gameVersion": "0.0.0-fixture",
+      "observedOn": "2000-01-01",
+      "kind": "patch",
+      "catalogId": "fixture-task-thread",
+      "facts": { "minPlayerLevel": 12 },
+      "objectives": [
+        { "id": "fixture-objective-thread", "description": "FIXTURE ONLY: sort blue thread" }
+      ]
+    }
+  ],
+  "retired": [
+    { "mode": "seasonal", "key": "local-quest:fixture-fold-the-paper", "catalogId": "fixture-task-paper" }
+  ]
+}

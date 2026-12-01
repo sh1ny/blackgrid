@@ -1,10 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:targrid_progress/targrid_progress.dart';
 
 import '../domain/catalog.dart';
 import '../domain/catalog_store.dart';
 import '../data/catalog_client.dart';
+import '../data/quest_corrections.dart';
+import '../domain/quest_state_aliases.dart';
 import 'raid_timers_controller.dart';
 
 /// Builds the player-facing text for a catalog failure of [kind].
@@ -31,14 +34,20 @@ enum CatalogStatus { missing, loading, current, stale, failed }
 
 class CatalogController extends ChangeNotifier
     implements RaidTimerCatalogSource {
+  /// Publishes an upstream catalog and, when supplied, a local quest view.
   CatalogController({
     required this._store,
     required this._client,
     DateTime Function()? clock,
+    this._loadQuestCorrections,
   }) : _clock = clock ?? DateTime.now;
   final CatalogStore _store;
   final CatalogClient _client;
   final DateTime Function() _clock;
+  final Future<QuestCorrectionFile> Function()? _loadQuestCorrections;
+  Future<({QuestCorrectionFile? file, String? problem})>? _correctionFile;
+  QuestCatalogView? _questView;
+  final _questAliases = <GameMode, QuestStateAliases>{};
   final Map<GameMode, Future<void>> _refreshes = {};
   final Map<GameMode, int> _refreshGenerations = {};
   @override
@@ -54,6 +63,58 @@ class CatalogController extends ChangeNotifier
   bool _disposed = false;
   Timer? _expiry;
   bool get loading => status == CatalogStatus.loading;
+
+  /// The current mode's quest view, separate from the upstream item snapshot.
+  ProgressCatalog? get questCatalog =>
+      _questView?.catalog ?? snapshot?.progressCatalog;
+
+  /// The accepted correction view for the selected mode, when one was loaded.
+  QuestCatalogView? get questView => _questView;
+
+  /// The correction diagnostics for the currently published catalog.
+  List<String> get questCorrectionDiagnostics =>
+      _questView?.diagnostics ?? const [];
+
+  /// The most recently accepted quest-state aliases for [mode].
+  QuestStateAliases questAliasesForMode(GameMode mode) =>
+      _questAliases[mode] ?? const QuestStateAliases.empty();
+
+  Future<({QuestCorrectionFile? file, String? problem})>
+  _readCorrections() async {
+    try {
+      return (file: await _loadQuestCorrections!(), problem: null);
+    } on FormatException catch (error) {
+      return (
+        file: null,
+        problem: 'Quest corrections were not applied: ${error.message}',
+      );
+    }
+  }
+
+  Future<QuestCatalogView> _questViewFor(CatalogSnapshot source) async {
+    final loaded = await (_correctionFile ??= _readCorrections());
+    if (loaded.file case final file?) return file.apply(source);
+    return QuestCatalogView(
+      source.progressCatalog,
+      diagnostics: [loaded.problem!],
+    );
+  }
+
+  void _accept(CatalogSnapshot? source, QuestCatalogView? view) {
+    snapshot = source;
+    _questView = view;
+    if (view == null) {
+      _questAliases.remove(mode);
+    } else {
+      _questAliases[mode] = view.aliases;
+    }
+  }
+
+  bool _cacheCanPublish(int generation, int refreshPublication) =>
+      !_disposed &&
+      generation == _generation &&
+      refreshPublication == _refreshPublication;
+
   void _publish() {
     if (!_disposed) {
       authorityVersion++;
@@ -67,6 +128,7 @@ class CatalogController extends ChangeNotifier
     final refreshPublication = _refreshPublication;
     mode = value;
     snapshot = null;
+    _questView = null;
     error = null;
     _failure = null;
     status = value == GameMode.unknown
@@ -77,23 +139,19 @@ class CatalogController extends ChangeNotifier
     try {
       final cached = await _store.loadCatalog(value);
       // A committed refresh owns publication over this earlier cache read.
-      if (_disposed ||
-          generation != _generation ||
-          refreshPublication != _refreshPublication) {
-        return;
-      }
-      snapshot = cached;
+      if (!_cacheCanPublish(generation, refreshPublication)) return;
+      final view = cached == null || _loadQuestCorrections == null
+          ? null
+          : await _questViewFor(cached);
+      if (!_cacheCanPublish(generation, refreshPublication)) return;
+      _accept(cached, view);
       status = cached == null ? CatalogStatus.missing : CatalogStatus.stale;
       // A refresh that failed first described the failure without this cache.
       if (_failure case final failure?) {
         error = catalogFailureMessage(failure, kept: cached != null);
       }
     } on Object {
-      if (_disposed ||
-          generation != _generation ||
-          refreshPublication != _refreshPublication) {
-        return;
-      }
+      if (!_cacheCanPublish(generation, refreshPublication)) return;
       status = CatalogStatus.failed;
       error = 'Stored catalog unavailable';
     }
@@ -136,13 +194,16 @@ class CatalogController extends ChangeNotifier
         failure = e.kind;
         rethrow;
       }
+      final view = _loadQuestCorrections == null
+          ? null
+          : await _questViewFor(candidate);
       failure = CatalogFailure.save;
       await _store.commitCatalog(candidate);
       if (_disposed || _refreshGenerations[key] != _generation || mode != key) {
         return;
       }
       _refreshPublication++;
-      snapshot = candidate;
+      _accept(candidate, view);
       status = candidate.authoritativeAt(_clock())
           ? CatalogStatus.current
           : CatalogStatus.stale;

@@ -40,7 +40,7 @@ Each identity string token, including an undo request or target ID, SHALL use at
 - **THEN** the whole batch is rejected and previously stored events and current values are unchanged
 
 ### Requirement: Progress values are independent typed registers
-The store SHALL support task state; objective absolute count and completion; hideout station level; player level, faction and edition; and trader loyalty. Each field SHALL resolve independently under its entity ID, mode and cycle. Catalog entities SHALL use tarkov.dev IDs. An explicit unset value SHALL mean unknown, not zero or an older value. Persistence SHALL NOT decide task availability or infer one field from another.
+The store SHALL support task state; objective absolute count and completion; hideout station level; player level, faction and edition; and trader loyalty. Each field SHALL resolve independently under its entity ID, mode and cycle. Catalog entities SHALL use tarkov.dev IDs except for Targrid's provisional quests and their locally authored objectives. An explicit unset value SHALL mean unknown, not zero or an older value. Persistence SHALL NOT decide task availability or infer one field from another.
 
 #### Scenario: Independent objective fields
 - **WHEN** objective count 4 and completion true are written separately, then count 2 is written later
@@ -156,3 +156,19 @@ The store SHALL return the event with a given ID from a named mode and cycle, de
 #### Scenario: Damaged event
 - **WHEN** the requested event's stored data is malformed
 - **THEN** the read reports the cycle unavailable and the stored bytes are unchanged
+
+### Requirement: Quest identity handoff preserves transactional undo
+
+A guarded task-state undo MAY identify the provisional and official keys of the same quest in one mode and cycle. The caller SHALL supply only its mode's current accepted pair. The store SHALL select the winner and strict predecessor from both registers in its append transaction, and write the compensation at the official key with its original event link. It SHALL NOT alter other scopes or raw events.
+
+#### Scenario: A scoped undo reads predecessors recorded under both keys
+- **WHEN** a scoped undo names the current manual task-state winner and supplies the mode's currently accepted quest identity pair
+- **THEN** the official key gains one compensation linked to the requested event, with the greatest preceding value from either key or unset when none exists
+
+#### Scenario: A winning official value replaced the old target
+- **WHEN** a scoped undo names a provisional event that has already lost to an official event in that scope
+- **THEN** the transaction reports conflict and neither raw history nor winners change
+
+#### Scenario: A quest identity pair names a different register
+- **WHEN** an undo with a quest identity pair targets a non-task event or an ID outside that pair
+- **THEN** it records no compensation and reports a conflict or invalid input

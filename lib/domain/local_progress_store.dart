@@ -1,5 +1,6 @@
 import 'catalog.dart';
 import 'local_progress.dart';
+import 'quest_state_aliases.dart';
 
 /// The outcome of a local progress operation.
 sealed class ProgressResult<T> {
@@ -325,9 +326,14 @@ abstract interface class LocalProgressStore {
   /// millisecond after the target; an unrepresentable timestamp is invalid.
   /// The original history remains intact, and a compensation can itself be
   /// undone under the same rules.
+  ///
+  /// With [questAlias], the caller supplies the currently accepted identity
+  /// pair for this mode. Winner and predecessor checks span both task-state
+  /// registers, and the compensation is written at the official ID.
   Future<ProgressResult<ProgressEvent>> undoProgress(
     ProgressScope scope, {
     required String targetEventId,
     required String requestEventId,
+    QuestStateAlias? questAlias,
   });
 }

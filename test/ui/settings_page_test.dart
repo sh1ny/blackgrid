@@ -25,9 +25,12 @@ import 'package:drift/native.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
+import '../fixtures/m1/catalog/fixture.dart';
 import '../support/m1_harness.dart';
 import '../support/m1_widget_harness.dart';
+import '../support/quest_corrections_fixture.dart';
 import '../support/raid_timer_support.dart';
 import '../support/fake_recycle_port.dart';
 import 'support/live_map_settings_rig.dart';
@@ -559,6 +562,50 @@ void main() {
         expect(
           tester.widget<Text>(message).style?.color,
           tester.element(message).ember.errInk,
+        );
+      });
+
+      testWidgets('caught-up quest correction is reported in Settings', (
+        tester,
+      ) async {
+        final services = (await tester.runAsync(() async {
+          final db = BlackgridDatabase(NativeDatabase.memory());
+          await db.commitCatalog(fixtureCatalog());
+          final made = AppServices(
+            database: db,
+            client: MockClient((_) async => http.Response('', 503)),
+            loadQuestCorrections: () async => questCorrectionsFixture(
+              corrections: [
+                {
+                  'mode': 'pvp',
+                  'key': 'local-quest:fixture-buttons',
+                  'gameVersion': '0.0.0-fixture',
+                  'observedOn': '2000-01-01',
+                  'kind': 'missing',
+                  'title': 'FIXTURE ONLY: Count buttons',
+                  'traderId': 'trader-a',
+                  'catalogId': 'task-a',
+                },
+              ],
+            ),
+          );
+          await made.catalog.setMode(GameMode.pvp);
+          return made;
+        }))!;
+        addTearDown(services.dispose);
+        await _pump(tester, services);
+        final section = find.byKey(const Key('settings-item-data'));
+        await _show(tester, section);
+        expect(
+          find.descendant(
+            of: section,
+            matching: find.textContaining('tarkov.dev caught up (task-a)'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          services.catalog.questCatalog!.tasksById,
+          isNot(contains('local-quest:fixture-buttons')),
         );
       });
     });

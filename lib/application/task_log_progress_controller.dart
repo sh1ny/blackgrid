@@ -10,6 +10,7 @@ import '../domain/local_progress.dart';
 import '../domain/local_progress_store.dart';
 import '../domain/progress_id.dart';
 import '../domain/progress_wipe_store.dart';
+import '../domain/quest_state_aliases.dart';
 import '../domain/raid_lifecycle.dart';
 import '../domain/task_log_events.dart';
 import 'local_progress_access.dart';
@@ -188,6 +189,8 @@ class _Run {
 class TaskLogProgressController extends ChangeNotifier
     implements TaskLogProgressSource, LocalProgressAccess {
   /// Subscribes immediately and loads the active wipes and their cycles.
+  ///
+  /// [questAliases] reads the last accepted identity pairs for each mode.
   TaskLogProgressController({
     required this._store,
     required this._wipeStore,
@@ -197,6 +200,7 @@ class TaskLogProgressController extends ChangeNotifier
     Future<FolderTaskRead> Function(String)? folderReader,
     DateTime Function()? clock,
     String Function()? newId,
+    this._questAliases,
   }) : _folderLister = folderLister ?? listSessionFolders,
        _folderReader = folderReader ?? _readInIsolate,
        _clock = clock ?? DateTime.now,
@@ -215,6 +219,7 @@ class TaskLogProgressController extends ChangeNotifier
   final Future<FolderTaskRead> Function(String) _folderReader;
   final DateTime Function() _clock;
   final String Function() _newId;
+  final QuestStateAliases Function(GameMode)? _questAliases;
   late final StreamSubscription<RaidTransition> _subscription;
   Future<void> _queue = Future.value();
   Future<void>? _runFuture;
@@ -405,6 +410,21 @@ class TaskLogProgressController extends ChangeNotifier
     const ProgressUndoConflict('The value has changed.'),
   );
 
+  QuestStateAlias? _checkQuestUndo(GameMode mode, QuestUndoAnchor? anchor) {
+    if (anchor == null) return null;
+    final current = _questAliases?.call(mode).forTarget(anchor.target);
+    if (current != anchor.shownAlias) _undoConflict();
+    return current;
+  }
+
+  bool _sameRegister(
+    ProgressTarget left,
+    ProgressTarget right,
+    QuestStateAlias? alias,
+  ) =>
+      left == right ||
+      alias != null && alias.includes(left) && alias.includes(right);
+
   Future<Map<ProgressTarget, ProgressEvent>> _readWinners(
     ProgressScope scope,
   ) async {
@@ -464,8 +484,12 @@ class TaskLogProgressController extends ChangeNotifier
   }) => _access(() async {
     _checkFence(mode, fence);
     _checkAccess(mode);
+    final writeTarget =
+        _questAliases?.call(mode).canonicalTarget(target) ?? target;
     final existing = _wipes[mode];
-    if (existing != null) return _appendManualEvent(existing, target, value);
+    if (existing != null) {
+      return _appendManualEvent(existing, writeTarget, value);
+    }
 
     final today = _date(_clock());
     final folder = _lifecycle.state.currentFolder;
@@ -476,7 +500,7 @@ class TaskLogProgressController extends ChangeNotifier
         : today;
     final wipe = await _createWipe(mode, start);
     try {
-      return await _appendManualEvent(wipe, target, value);
+      return await _appendManualEvent(wipe, writeTarget, value);
     } on _OperationFailure catch (error) {
       throw _OperationFailure(error.message, error.failure, wipe.scope);
     } catch (error) {
@@ -490,15 +514,19 @@ class TaskLogProgressController extends ChangeNotifier
     String cycleId,
     String targetEventId, {
     ProgressWriteFence? fence,
+    QuestUndoAnchor? questUndo,
   }) => _access(() async {
     _checkFence(mode, fence);
     final wipe = _matchingWipe(mode, cycleId);
+    final pair = _checkQuestUndo(mode, questUndo);
     final target = _value(
       await _store.readProgressEvent(wipe.scope, targetEventId),
     );
     if (target == null ||
         target.source != ProgressSource.manual ||
-        target.undoOf != null) {
+        target.undoOf != null ||
+        (questUndo != null &&
+            !_sameRegister(target.target, questUndo.target, pair))) {
       _undoConflict();
     }
     final event = _value(
@@ -506,6 +534,7 @@ class TaskLogProgressController extends ChangeNotifier
         wipe.scope,
         targetEventId: targetEventId,
         requestEventId: _newId(),
+        questAlias: pair,
       ),
     );
     _progressChanged();
@@ -518,31 +547,36 @@ class TaskLogProgressController extends ChangeNotifier
     String cycleId,
     String undoEventId, {
     ProgressWriteFence? fence,
+    QuestUndoAnchor? questUndo,
   }) => _access(() async {
     _checkFence(mode, fence);
     final wipe = _matchingWipe(mode, cycleId);
+    final pair = _checkQuestUndo(mode, questUndo);
     final undo = _value(
       await _store.readProgressEvent(wipe.scope, undoEventId),
     );
     if (undo == null ||
         undo.source != ProgressSource.manual ||
-        undo.undoOf == null) {
+        undo.undoOf == null ||
+        (questUndo != null &&
+            !_sameRegister(undo.target, questUndo.target, pair))) {
       _undoConflict();
     }
     final winners = await _readWinners(wipe.scope);
-    if (winners[undo.target]?.eventId != undo.eventId) _undoConflict();
+    final winner = pair == null ? winners[undo.target] : pair.winner(winners);
+    if (winner?.eventId != undo.eventId) _undoConflict();
     final target = _value(
       await _store.readProgressEvent(wipe.scope, undo.undoOf!),
     );
     if (target == null ||
         target.source != ProgressSource.manual ||
         target.undoOf != null ||
-        target.target != undo.target) {
+        !_sameRegister(target.target, undo.target, pair)) {
       _undoConflict();
     }
     return _appendManualEvent(
       wipe,
-      target.target,
+      pair == null ? target.target : questStateTarget(pair.officialId),
       target.value,
       afterOccurredAtMs: undo.occurredAtMs,
     );
