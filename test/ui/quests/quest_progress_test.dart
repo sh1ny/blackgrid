@@ -298,6 +298,29 @@ void main() {
         ],
       ),
     );
+
+    void expectGoalCounts() {
+      for (final (name, finished) in [('Kappa', 1), ('Lightkeeper', 0)]) {
+        final goalRow = find.ancestor(
+          of: _inProgress(name),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is Column &&
+                widget.children.any(
+                  (child) => child is Text && child.data == name,
+                ),
+          ),
+        );
+        expect(
+          find.descendant(
+            of: goalRow,
+            matching: find.text('$finished of 1 required quests finished'),
+          ),
+          findsOneWidget,
+        );
+      }
+    }
+
     await tester.runAsync(() async {
       await rig.start(source(caughtUp: false), attach: true);
       expect(rig.manual.progressCatalog?.tasksById, contains(local));
@@ -309,8 +332,7 @@ void main() {
     });
     await pumpQuests(tester, rig.quests);
     await _progress(tester);
-    expect(_inProgress('1 of 1 required quests finished'), findsOneWidget);
-    expect(_inProgress('0 of 1 required quests finished'), findsOneWidget);
+    expectGoalCounts();
 
     await tester.runAsync(() async {
       await rig.refresh(source(caughtUp: true));
@@ -323,8 +345,7 @@ void main() {
           .timeout(const Duration(seconds: 30));
     });
     await tester.pumpAndSettle();
-    expect(_inProgress('1 of 1 required quests finished'), findsOneWidget);
-    expect(_inProgress('0 of 1 required quests finished'), findsOneWidget);
+    expectGoalCounts();
   });
 
   testWidgets('invalid Tree does not hide Progress', (tester) async {
