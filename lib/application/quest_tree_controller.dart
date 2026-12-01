@@ -174,6 +174,9 @@ final class QuestTreeController extends ChangeNotifier {
   /// The effective game mode in the area.
   GameMode get mode => _mode;
 
+  /// Whether a catalog read is in flight for the area.
+  bool get catalogLoading => _status == CatalogStatus.loading;
+
   /// Why the graph is unavailable, or ready if it can be drawn.
   QuestAreaState get areaState => _areaState;
 

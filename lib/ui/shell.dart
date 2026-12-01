@@ -502,6 +502,8 @@ class _BlackgridShellState extends State<BlackgridShell> {
                               clipBehavior: Clip.antiAlias,
                               child: QuestInspector(
                                 controller: widget.services.questTree,
+                                onOpenQuest: (id) =>
+                                    _questScreen.currentState?.openQuest(id),
                               ),
                             ),
                             _ => ListView(

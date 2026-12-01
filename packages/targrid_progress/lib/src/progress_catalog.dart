@@ -199,9 +199,9 @@ final class CatalogTraderLevels {
         for (final MapEntry(key: level, value: facts)
             in levelRequirements.entries)
           '$level': {
-            if (facts.playerLevel case final value?) 'playerLevel': value,
-            if (facts.standing case final value?) 'standing': value,
-            if (facts.commerce case final value?) 'commerce': value,
+            'playerLevel': ?facts.playerLevel,
+            'standing': ?facts.standing,
+            'commerce': ?facts.commerce,
           },
       },
   };

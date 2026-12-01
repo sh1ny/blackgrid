@@ -12,10 +12,17 @@ import 'quest_visuals.dart';
 /// The Quests area's selection or reward-filter details.
 class QuestInspector extends StatelessWidget {
   /// Creates the panel over the screen's shared controller.
-  const QuestInspector({super.key, required this.controller});
+  const QuestInspector({
+    super.key,
+    required this.controller,
+    required this.onOpenQuest,
+  });
 
   /// Owns the selected quest, filter and progress projection.
   final QuestTreeController controller;
+
+  /// Shows Tree and reveals the requested quest.
+  final ValueChanged<String> onOpenQuest;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -56,7 +63,7 @@ class QuestInspector extends StatelessWidget {
         Align(
           alignment: Alignment.centerLeft,
           child: OutlinedButton(
-            onPressed: () => q.openQuest(task.id),
+            onPressed: () => onOpenQuest(task.id),
             child: Text("Open in ${trader.name}'s quests"),
           ),
         ),
@@ -166,7 +173,7 @@ class QuestInspector extends StatelessWidget {
           : null,
       state: q.recordedState(task.id),
       detail: needed,
-      onPressed: () => q.openQuest(task.id),
+      onPressed: () => onOpenQuest(task.id),
     );
   }
 
@@ -195,7 +202,7 @@ class QuestInspector extends StatelessWidget {
             : null,
         state: controller.recordedState(task.id),
         detail: statuses == null ? 'status not known' : 'needs it $statuses',
-        onPressed: () => controller.openQuest(task.id),
+        onPressed: () => onOpenQuest(task.id),
       );
 
   List<Widget> _rewardDetails(String item) {
@@ -223,7 +230,7 @@ class QuestInspector extends StatelessWidget {
                             '${entry.phase == QuestRewardPhase.start ? 'On start' : 'On finish'} · ${_quantity(entry.quantity)}',
                       )
                       .join('; '),
-                  onPressed: () => q.openQuest(match.quest.id),
+                  onPressed: () => onOpenQuest(match.quest.id),
                 ),
             ],
           ),

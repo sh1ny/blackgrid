@@ -34,19 +34,19 @@
 | quest-tree → Inspector shows the selected quest | Unknown flags and rewards | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Unknown flags and rewards | green |
 | quest-tree → Inspector shows the selected quest | Reward item missing from item data | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Reward item missing from item data | green |
 | quest-tree → Inspector shows the selected quest | Prerequisite needing a status other than finished | `test/ui/quests/quest_inspector_test.dart` | quest-tree: Prerequisite needing a status other than finished | green |
-| quest-tree → Quests has a read-only Progress view | Switch views and return | `test/ui/quests/quest_progress_test.dart` | Progress shows goals and loyalty and preserves the Tree selection and scroll | red |
-| quest-tree → Quests has a read-only Progress view | Missing catalog | `test/ui/quests/quest_progress_test.dart` | Progress does not show facts from an earlier mode or wipe | red |
-| quest-tree → Quests has a read-only Progress view | Unreadable progress with catalog data | `test/ui/quests/quest_progress_test.dart` | read failure leaves catalog counts and names the failure | red |
-| quest-tree → Quests has a read-only Progress view | The graph cannot be drawn | `test/ui/quests/quest_progress_test.dart` | invalid Tree does not hide Progress | red |
-| quest-tree → Quests has a read-only Progress view | Graph error and unreadable progress | `test/ui/quests/quest_progress_test.dart` | read failure leaves catalog counts and names the failure | red |
-| quest-tree → Quest navigation from Progress returns to Tree | An inspector quest link returns to Tree | `test/ui/quests/quest_progress_test.dart` | inspector quest link returns to Tree and reveals its quest | red |
-| quest-tree → Quest navigation from Progress returns to Tree | Ctrl F returns to Tree | `test/ui/quests/quest_progress_test.dart` | Ctrl F on Progress returns to Tree and focuses search | red |
-| quest-tree → Quest navigation from Progress returns to Tree | An ordinary switch keeps Tree hidden | `test/ui/quests/quest_progress_test.dart` | Progress shows goals and loyalty and preserves the Tree selection and scroll | red |
-| quest-tree → Loyalty lists requirements without verifying standing | Next level requirements are readable | `test/ui/quests/quest_progress_test.dart` | lists next player level and standing, never spending or a standing input | red |
-| quest-tree → Loyalty lists requirements without verifying standing | No standing evidence | `test/ui/quests/quest_progress_test.dart` | standing stays unchecked for zero, unknown, and a set Fence cooldown reputation | red |
-| quest-tree → Loyalty lists requirements without verifying standing | No target | `test/ui/quests/quest_progress_test.dart` | unknown current and highest level do not show a target | red |
-| quest-tree → Progress fits both Quests widths with the real fonts | Both real-font widths | `test/ui/quests/quest_progress_layout_test.dart` | real-font Progress layout fits at 960 and 1660 px | red |
-| quest-tree → Progress fits both Quests widths with the real fonts | Long names or many traders | `test/ui/quests/quest_progress_layout_test.dart` | real-font Progress layout fits at 960 and 1660 px | red |
+| quest-tree → Quests has a read-only Progress view | Switch views and return | `test/ui/quests/quest_progress_test.dart` | Progress shows goals and loyalty and preserves the Tree selection and scroll | green |
+| quest-tree → Quests has a read-only Progress view | Missing catalog | `test/ui/quests/quest_progress_test.dart` | Progress does not show facts from an earlier mode or wipe | green |
+| quest-tree → Quests has a read-only Progress view | Unreadable progress with catalog data | `test/ui/quests/quest_progress_test.dart` | read failure leaves catalog counts and names the failure (false) | green |
+| quest-tree → Quests has a read-only Progress view | The graph cannot be drawn | `test/ui/quests/quest_progress_test.dart` | invalid Tree does not hide Progress | green |
+| quest-tree → Quests has a read-only Progress view | Graph error and unreadable progress | `test/ui/quests/quest_progress_test.dart` | read failure leaves catalog counts and names the failure (true) | green |
+| quest-tree → Quest navigation from Progress returns to Tree | An inspector quest link returns to Tree | `test/ui/quests/quest_progress_test.dart` | inspector quest link returns to Tree and reveals its quest | green |
+| quest-tree → Quest navigation from Progress returns to Tree | Ctrl F returns to Tree | `test/ui/quests/quest_progress_test.dart` | Ctrl F on Progress returns to Tree and focuses search | green |
+| quest-tree → Quest navigation from Progress returns to Tree | An ordinary switch keeps Tree hidden | `test/ui/quests/quest_progress_test.dart` | Progress shows goals and loyalty and preserves the Tree selection and scroll | green |
+| quest-tree → Loyalty lists requirements without verifying standing | Next level requirements are readable | `test/ui/quests/quest_progress_test.dart` | lists next player level and standing, never spending or a standing input | green |
+| quest-tree → Loyalty lists requirements without verifying standing | No standing evidence | `test/ui/quests/quest_progress_test.dart` | standing stays unchecked for zero, unknown, and a set Fence cooldown reputation | green |
+| quest-tree → Loyalty lists requirements without verifying standing | No target | `test/ui/quests/quest_progress_test.dart` | unknown current and highest level do not show a target | green |
+| quest-tree → Progress fits both Quests widths with the real fonts | Both real-font widths | `test/ui/quests/quest_progress_layout_test.dart` | real-font Progress layout fits at 960 and 1660 px (960.0), real-font Progress layout fits at 960 and 1660 px (1660.0) | green |
+| quest-tree → Progress fits both Quests widths with the real fonts | Long names or many traders | `test/ui/quests/quest_progress_layout_test.dart` | real-font Progress layout fits at 960 and 1660 px (960.0), real-font Progress layout fits at 960 and 1660 px (1660.0) | green |
 
 ## 1. Catalog requirements and zero-rank loyalty gates
 
@@ -61,9 +61,9 @@
 
 ## 3. Quests Progress view and real-font proof
 
-- [ ] 3.1 Write red widget tests for view switching, both tree navigation routes, no-data and stale/unreadable states, graph failure, and loyalty requirement text. Add real-font viewport and scrolling tests in the existing offline shell harness at 960×720 and 1660×870. Confirm red on the two scoped files.
-- [ ] 3.2 Implement the read-only pane with existing Quests patterns and current-mode/current-wipe progress only. Keep Tree mounted with hidden focus excluded, route quest-opening actions back to Tree, and show unavailable reasons independently of the graph (C2, C5). Run both new widget files and the affected existing Quests screen, search, inspector and geometry tests. Mark the relevant rows green.
-- [ ] 3.3 Update `openspec/roadmap.md`: change 5 records the Season 1 scope and existing manual level, the exit criterion says standing is never shown as met, and M15's screenshot-scanning change includes trader standing. Confirm those three locations in the roadmap and validate the changeset and proposal release notes.
+- [x] 3.1 Write red widget tests for view switching, both tree navigation routes, no-data and stale/unreadable states, graph failure, and loyalty requirement text. Add real-font viewport and scrolling tests in the existing offline shell harness at 960×720 and 1660×870. Confirm red on the two scoped files.
+- [x] 3.2 Implement the read-only pane with existing Quests patterns and current-mode/current-wipe progress only. Keep Tree mounted with hidden focus excluded, route quest-opening actions back to Tree, and show unavailable reasons independently of the graph (C2, C5). Run both new widget files and the affected existing Quests screen, search, inspector and geometry tests. Mark the relevant rows green.
+- [x] 3.3 Update `openspec/roadmap.md`: change 5 records the Season 1 scope and existing manual level, the exit criterion says standing is never shown as met, and M15's screenshot-scanning change includes trader standing. Confirm those three locations in the roadmap and validate the changeset and proposal release notes.
 
 ## Workflow follow-up
 

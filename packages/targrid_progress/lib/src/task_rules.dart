@@ -19,7 +19,7 @@ List<TaskAvailability> evaluateTasks(
   final startedConflicts = _indexStartedConflicts(catalog, progress.taskStates);
   final traderFloors = {
     for (final trader in catalog.traders ?? const <CatalogTraderLevels>[])
-      if (trader.levels?.firstOrNull case final floor?) trader.id: floor,
+      trader.id: ?trader.levels?.firstOrNull,
   };
   return List<TaskAvailability>.unmodifiable(
     catalog.tasks.map(
