@@ -128,7 +128,15 @@ final class QuestCorrectionFile {
           if (task.traderId case final trader?) {
             final title = _titleKey(task.name);
             titleIndex[(title, trader, null)]?.add(task);
-            titleIndex[(title, trader, task.faction)]?.add(task);
+            switch (task.faction) {
+              case TaskFaction.any || TaskFaction.unknown:
+                // Neither unrestricted nor missing data rules out a faction.
+                titleIndex[(title, trader, TaskFaction.any)]?.add(task);
+                titleIndex[(title, trader, TaskFaction.bear)]?.add(task);
+                titleIndex[(title, trader, TaskFaction.usec)]?.add(task);
+              case TaskFaction.bear || TaskFaction.usec:
+                titleIndex[(title, trader, task.faction)]?.add(task);
+            }
           }
         }
       }

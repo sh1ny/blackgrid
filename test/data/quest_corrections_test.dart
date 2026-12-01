@@ -258,6 +258,45 @@ void main() {
     expect(result.catalog, same(source.progressCatalog));
   });
 
+  group('upstream Any or unknown faction', () {
+    for (final faction in [TaskFaction.any, TaskFaction.unknown]) {
+      for (final (observed, opposite) in [
+        ('bear', TaskFaction.usec),
+        ('usec', TaskFaction.bear),
+        ('any', TaskFaction.usec),
+      ]) {
+        test('${faction.name} remains a candidate for $observed', () {
+          final source = _source([
+            _task(faction: faction),
+            _task(id: 'test-quest-opposite', faction: opposite),
+          ]);
+          final result = QuestCorrectionFile.decode(
+            _bundle(active: [_missing(faction: observed)]),
+          ).apply(source);
+          expect(result.catalog, same(source.progressCatalog));
+          expect(result.aliases.forId(_key)?.officialId, _official);
+          expect(result.diagnostics.single, contains('caught up'));
+        });
+      }
+
+      test('${faction.name} plus an exact match needs a pin', () {
+        final source = _source([
+          _task(faction: TaskFaction.bear),
+          _task(id: 'test-quest-b', faction: faction),
+        ]);
+        final result = QuestCorrectionFile.decode(
+          _bundle(active: [_missing(faction: 'bear')]),
+        ).apply(source);
+        expect(result.catalog, same(source.progressCatalog));
+        expect(result.aliases.forId(_key), isNull);
+        expect(
+          result.diagnostics.single,
+          allOf(contains(_official), contains('test-quest-b'), contains('pin')),
+        );
+      });
+    }
+  });
+
   test('pinning picks one same-title quest', () {
     final source = _source([_task(), _task(id: 'test-quest-b')]);
     final result = QuestCorrectionFile.decode(

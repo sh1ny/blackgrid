@@ -31,6 +31,7 @@ TIER: FULL
 - **Reversal cost:** high (owner-authored format and key stability).
 - **Important:** yes — binding file and identity contract.
 - **Chosen by:** user (item 221: “Title + trader, ask me only if ambiguous”; choice 1A).
+- **Faction follow-up:** The owner confirmed on item 221 (event `e6111`) that an official quest marked Any or with no known faction remains a candidate for BEAR or USEC. Exclude the opposite faction and pin the ID if several candidates remain. An explicitly unrestricted observation excludes faction-specific candidates.
 
 ### D2: View two task-state registers as one history
 
