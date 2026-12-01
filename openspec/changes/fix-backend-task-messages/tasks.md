@@ -49,8 +49,10 @@
 
 ## 1. Record the input decision
 
-- [ ] 1.1 Verify A1 before Dart edits: compare the report's wrapper against a minimized, redacted investigation example, checking the same-line singleton body and exact shared inner ID. Record the confirmation without saving owner log bodies. If the confirmed shape differs, stop for design drift.
-- [ ] 1.2 Add the superseding ADR and update the affected architecture entries (C3–C5). Account for the receipt schema and preserve ADR-0030/0044/0045's unaffected decisions. Verify the citations against the design and `openspec validate fix-backend-task-messages --strict`.
+- [x] 1.1 Verify A1 before Dart edits: compare the report's wrapper against a minimized, redacted investigation example, checking the same-line singleton body and exact shared inner ID. Record the confirmation without saving owner log bodies. If the confirmed shape differs, stop for design drift.
+- [x] 1.2 Add the superseding ADR and update the affected architecture entries (C3–C5). Account for the receipt schema and preserve ADR-0030/0044/0045's unaffected decisions. Verify the citations against the design and `openspec validate fix-backend-task-messages --strict`.
+
+A1 evidence: a minimized, redacted investigation pair confirmed a singleton array on one backend header line and the same inner `message._id`, numeric `type` and `templateId` as the push copy, with 6 ms between headers. The type-12 finish says `quest started` in its text. The regression fixtures reproduce the shape with synthetic message and account IDs.
 
 ## 2. Read and attribute both task sources
 
