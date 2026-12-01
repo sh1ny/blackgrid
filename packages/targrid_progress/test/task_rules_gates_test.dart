@@ -134,26 +134,38 @@ void main() {
     expect(result.unchecked, [ReputationRequirement(traderId: 'fence')]);
   });
 
-  test('unset loyalty is unchecked for at least 2', () {
+  test('unset loyalty locks for at least 2 and names the requirement', () {
     final result = evaluateTestTask(
       testTask(
         'a',
         traderRequirements: [loyalty('mechanic', Comparison.atLeast, 2)],
       ),
     );
-    expect(result.status, AvailabilityStatus.available);
-    expect(result.unchecked, [LoyaltyUnset(traderId: 'mechanic')]);
+    expect(result.status, AvailabilityStatus.locked);
+    expect(result.unchecked, [
+      const LoyaltyUnset(
+        traderId: 'mechanic',
+        comparison: Comparison.atLeast,
+        required: 2,
+      ),
+    ]);
   });
 
-  test('unset loyalty is unchecked for at most 2', () {
+  test('unset loyalty locks for at most 2 and names the requirement', () {
     final result = evaluateTestTask(
       testTask(
         'a',
         traderRequirements: [loyalty('ragman', Comparison.atMost, 2)],
       ),
     );
-    expect(result.status, AvailabilityStatus.available);
-    expect(result.unchecked, [LoyaltyUnset(traderId: 'ragman')]);
+    expect(result.status, AvailabilityStatus.locked);
+    expect(result.unchecked, [
+      const LoyaltyUnset(
+        traderId: 'ragman',
+        comparison: Comparison.atMost,
+        required: 2,
+      ),
+    ]);
   });
 
   test('only universally satisfied unset loyalty comparisons pass', () {
@@ -174,10 +186,21 @@ void main() {
           traderRequirements: [loyalty('t', comparison, threshold)],
         ),
       );
-      expect(result.status, AvailabilityStatus.available);
+      expect(
+        result.status,
+        passes ? AvailabilityStatus.available : AvailabilityStatus.locked,
+      );
       expect(
         result.unchecked,
-        passes ? isEmpty : [LoyaltyUnset(traderId: 't')],
+        passes
+            ? isEmpty
+            : [
+                LoyaltyUnset(
+                  traderId: 't',
+                  comparison: comparison,
+                  required: threshold,
+                ),
+              ],
         reason: '$comparison $threshold',
       );
     }
@@ -390,7 +413,7 @@ void main() {
   });
 
   test(
-    'unknown alternative statuses are ignored and unknown list is unchecked',
+    'recorded alternatives with unknown conflict statuses stay unchecked',
     () {
       final unknownList = evaluateTestTask(testTask('a', alternatives: null));
       expect(unknownList.status, AvailabilityStatus.available);
@@ -400,18 +423,20 @@ void main() {
         [],
         [TaskStatus.unknown],
       ]) {
-        final result = evaluateTestTask(
-          testTask(
-            'a',
-            alternatives: [TaskAlternative(taskId: 'b', statuses: statuses)],
-          ),
-          progress: PlayerProgress(
-            taskStates: {'b': TaskProgressState.finished},
-          ),
-        );
-        expect(result.status, AvailabilityStatus.available);
-        expect(result.checked, isEmpty);
-        expect(result.unchecked, isEmpty);
+        for (final state in TaskProgressState.values) {
+          final result = evaluateTestTask(
+            testTask(
+              'a',
+              alternatives: [TaskAlternative(taskId: 'b', statuses: statuses)],
+            ),
+            progress: PlayerProgress(taskStates: {'b': state}),
+          );
+          expect(result.status, AvailabilityStatus.available);
+          expect(result.checked, isEmpty);
+          expect(result.unchecked, [
+            const AlternativeStatusUnknown(taskId: 'b'),
+          ]);
+        }
       }
       final mixed = evaluateTestTask(
         testTask(
@@ -590,7 +615,7 @@ void main() {
         ],
       ),
     );
-    expect(result.status, AvailabilityStatus.available);
+    expect(result.status, AvailabilityStatus.locked);
     expect(
       result.unchecked,
       unorderedEquals([
