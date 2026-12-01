@@ -8,6 +8,7 @@ import 'package:targrid/domain/map_session.dart';
 import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:test/test.dart';
 
+import '../../support/offline_log_watch.dart';
 import '../../support/task_log_records.dart';
 
 const _older = 'log_2026.10.30_20-27-43_1.3.0.0.48484';
@@ -85,20 +86,7 @@ void main() {
   Future<T> withoutWatcher<T>(
     Future<T> Function() body, {
     bool Function(File file)? fails,
-  }) async {
-    final directories = {
-      root.path.replaceAll('\\', '/'): root,
-      await for (final entry in root.list())
-        if (entry is Directory) entry.path.replaceAll('\\', '/'): entry,
-    };
-    return IOOverrides.runZoned(
-      body,
-      createDirectory: (path) => _FailingOpenDirectory(
-        directories[path.replaceAll('\\', '/')]!,
-        fails ?? (_) => false,
-      ),
-    );
-  }
+  }) => withoutLogWatcher(root, body, fails: fails);
 
   List<TaskTransition> taskTransitions() {
     var state = RaidLifecycleState.initial;
@@ -275,20 +263,10 @@ void main() {
     expect(reader.state.incarnation, state.incarnation);
   });
 
-  Future<void> rescanWithPushOpenFailing() async {
-    final directories = {
-      root.path: root,
-      await for (final entry in root.list())
-        if (entry is Directory) entry.path: entry,
-    };
-    await IOOverrides.runZoned(
-      reader.rescan,
-      createDirectory: (path) => _FailingOpenDirectory(
-        directories[path]!,
-        (file) => file.path.endsWith('push-notifications_000.log'),
-      ),
-    );
-  }
+  Future<void> rescanWithPushOpenFailing() => withoutWatcher(
+    reader.rescan,
+    fails: (file) => file.path.endsWith('push-notifications_000.log'),
+  );
 
   test('a read failure clears on the next clean read', () async {
     await write(_newer, 'application_000.log', _app('GameStarted: x'));
@@ -629,72 +607,6 @@ void main() {
       expect(taskTransitions().single.mode, GameMode.pve);
     }, fails: (file) => fail && file.path.endsWith('application_000.log'));
   });
-}
-
-/// Wraps a real directory so that opening a matching listed file fails.
-class _FailingOpenDirectory implements Directory {
-  _FailingOpenDirectory(this.directory, this.fails);
-
-  final Directory directory;
-  final bool Function(File file) fails;
-
-  @override
-  String get path => directory.path;
-
-  @override
-  Future<bool> exists() => directory.exists();
-
-  @override
-  Stream<FileSystemEntity> list({
-    bool recursive = false,
-    bool followLinks = true,
-  }) async* {
-    await for (final entry in directory.list(
-      recursive: recursive,
-      followLinks: followLinks,
-    )) {
-      if (entry is Directory) {
-        yield _FailingOpenDirectory(entry, fails);
-      } else if (entry is File && fails(entry)) {
-        yield _FailingOpenFile(entry);
-      } else {
-        yield entry;
-      }
-    }
-  }
-
-  @override
-  Stream<FileSystemEvent> watch({
-    int events = FileSystemEvent.all,
-    bool recursive = false,
-  }) => const Stream.empty();
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnsupportedError(
-    'Unexpected directory operation: ${invocation.memberName}',
-  );
-}
-
-/// A listed file whose [open] always fails, as a locked file would.
-class _FailingOpenFile implements File {
-  _FailingOpenFile(this.file);
-
-  final File file;
-
-  @override
-  String get path => file.path;
-
-  @override
-  Future<FileStat> stat() => file.stat();
-
-  @override
-  Future<RandomAccessFile> open({FileMode mode = FileMode.read}) =>
-      throw FileSystemException('locked for the test', path);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnsupportedError(
-    'Unexpected file operation: ${invocation.memberName}',
-  );
 }
 
 class _OversizedStat implements FileStat {

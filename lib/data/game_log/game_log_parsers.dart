@@ -190,8 +190,9 @@ ParseResult _task(
   final template = message['templateId'];
   final match = template is String ? _taskId.firstMatch(template) : null;
   final taskId = match?[0];
-  if (taskId == null)
+  if (taskId == null) {
     return const ParseRejected(GameLogRejection.missingTaskId);
+  }
   final rawId = message['_id'];
   String? messageId;
   if (rawId is String && rawId.trim().isNotEmpty) {
