@@ -17,6 +17,10 @@ List<TaskAvailability> evaluateTasks(
   EditionTable table = editionTable,
 }) {
   final startedConflicts = _indexStartedConflicts(catalog, progress.taskStates);
+  final traderFloors = {
+    for (final trader in catalog.traders ?? const <CatalogTraderLevels>[])
+      if (trader.levels?.firstOrNull case final floor?) trader.id: floor,
+  };
   return List<TaskAvailability>.unmodifiable(
     catalog.tasks.map(
       (task) => _evaluateTask(
@@ -25,6 +29,7 @@ List<TaskAvailability> evaluateTasks(
         progress,
         table,
         catalog.tasksById,
+        traderFloors,
         startedConflicts,
       ),
     ),
@@ -37,6 +42,7 @@ TaskAvailability _evaluateTask(
   PlayerProgress progress,
   EditionTable table,
   Map<String, CatalogTask> tasksById,
+  Map<String, int> traderFloors,
   Map<String, Map<String, _AcceptanceConflict>> startedConflicts,
 ) {
   final state = progress.taskStates[task.id];
@@ -95,9 +101,10 @@ TaskAvailability _evaluateTask(
     }
     final loyalty = progress.traderLoyalty[trader];
     if (loyalty == null) {
+      final floor = traderFloors[trader] ?? 0;
       final trivial =
-          (comparison == Comparison.atLeast && value <= 1) ||
-          (comparison == Comparison.greaterThan && value < 1);
+          (comparison == Comparison.atLeast && value <= floor) ||
+          (comparison == Comparison.greaterThan && value < floor);
       if (!trivial) {
         unchecked.add(
           LoyaltyUnset(

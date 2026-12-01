@@ -135,24 +135,43 @@ enum ObjectiveType {
   unknown,
 }
 
+/// Catalog requirements for a loyalty level, not the player's progress.
+///
+/// Each null field is unknown. A commerce value of zero means no requirement.
+typedef TraderLevelRequirements = ({
+  int? playerLevel,
+  double? standing,
+  int? commerce,
+});
+
 /// A trader and its available loyalty levels.
 final class CatalogTraderLevels {
-  /// Creates a trader, copying its loyalty levels when known.
+  /// Creates a trader, copying its known levels and requirements.
   CatalogTraderLevels({
     required this.id,
     required this.name,
     this.normalizedName,
     Iterable<int>? levels,
-  }) : levels = _freeze(levels);
+    Map<int, TraderLevelRequirements> levelRequirements = const {},
+  }) : levels = _freeze(levels),
+       levelRequirements = levelRequirements.isEmpty
+           ? const {}
+           : Map.unmodifiable(levelRequirements);
 
   /// Restores a trader from stored JSON.
-  factory CatalogTraderLevels.fromJson(Map<String, Object?> json) =>
-      CatalogTraderLevels(
-        id: _required(json['id']),
-        name: _required(json['name']),
-        normalizedName: _optional(json['normalizedName']),
-        levels: _optionalList(json['levels'], _required<int>),
-      );
+  factory CatalogTraderLevels.fromJson(Map<String, Object?> json) {
+    final levels = _optionalList(json['levels'], _required<int>);
+    return CatalogTraderLevels(
+      id: _required(json['id']),
+      name: _required(json['name']),
+      normalizedName: _optional(json['normalizedName']),
+      levels: levels,
+      levelRequirements: _storedTraderRequirements(
+        json['levelRequirements'],
+        levels,
+      ),
+    );
+  }
 
   /// The trader ID.
   final String id;
@@ -166,13 +185,55 @@ final class CatalogTraderLevels {
   /// The ascending loyalty level numbers, or null when unknown.
   final List<int>? levels;
 
+  /// Requirements keyed by listed level; a missing row has only unknowns.
+  final Map<int, TraderLevelRequirements> levelRequirements;
+
   /// Encodes the trader and its loyalty levels.
   Map<String, Object?> toJson() => {
     'id': id,
     'name': name,
     'normalizedName': normalizedName,
     'levels': levels,
+    if (levelRequirements.isNotEmpty)
+      'levelRequirements': {
+        for (final MapEntry(key: level, value: facts)
+            in levelRequirements.entries)
+          '$level': {
+            if (facts.playerLevel case final value?) 'playerLevel': value,
+            if (facts.standing case final value?) 'standing': value,
+            if (facts.commerce case final value?) 'commerce': value,
+          },
+      },
   };
+}
+
+Map<int, TraderLevelRequirements> _storedTraderRequirements(
+  Object? raw,
+  Iterable<int>? levels,
+) {
+  if (raw == null) return const {};
+  final requirements = <int, TraderLevelRequirements>{};
+  for (final MapEntry(:key, :value) in _object(raw).entries) {
+    final level = int.tryParse(key);
+    if (level == null || '$level' != key || levels?.contains(level) != true) {
+      throw const FormatException('Trader requirements need a listed level');
+    }
+    final row = _object(value);
+    final playerLevel = _optional<int>(row['playerLevel']);
+    final standing = _optional<num>(row['standing']);
+    final commerce = _optional<int>(row['commerce']);
+    if ((playerLevel != null && playerLevel < 0) ||
+        (standing != null && !standing.isFinite) ||
+        (commerce != null && commerce < 0)) {
+      throw const FormatException('Invalid stored trader requirements');
+    }
+    requirements[level] = (
+      playerLevel: playerLevel,
+      standing: standing?.toDouble(),
+      commerce: commerce,
+    );
+  }
+  return requirements;
 }
 
 /// A mode's immutable tasks, hideout stations and optional traders.
