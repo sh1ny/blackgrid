@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:targrid/application/alerts_controller.dart';
 import 'package:targrid/application/audio_port.dart';
+import 'package:targrid/application/map_controller.dart' show QuestMapSource;
 import 'package:targrid/application/raid_timers_controller.dart';
-import 'package:targrid/domain/alert_rules.dart';
 import 'package:targrid/domain/alerts.dart';
 import 'package:targrid/domain/catalog.dart';
 import 'package:targrid/domain/progress_facts.dart';
+import 'package:targrid/domain/quest_objective_ref.dart';
 import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:targrid/domain/settings.dart';
 import 'package:targrid_progress/targrid_progress.dart';
@@ -230,6 +231,21 @@ CatalogSnapshot alertsSnapshot(
   progressCatalog: progressCatalog,
 );
 
+/// A quest map source whose inventory can be replaced during a test.
+class FakeQuestMapSource extends ChangeNotifier implements QuestMapSource {
+  Iterable<QuestObjectiveRef>? Function(String mapId) _objectives = (_) => null;
+
+  /// Replaces the lookup and tells listeners to recheck the waiting note.
+  set objectives(Iterable<QuestObjectiveRef>? Function(String) value) {
+    _objectives = value;
+    notifyListeners();
+  }
+
+  @override
+  Iterable<QuestObjectiveRef>? questObjectivesFor(String settingsMapId) =>
+      _objectives(settingsMapId);
+}
+
 /// Everything a test needs, built inside [fakeAsync].
 class AlertsRig {
   /// Creates a rig whose clock starts at [origin].
@@ -248,16 +264,15 @@ class AlertsRig {
   final progress = FakeAlertProgress();
   final audio = FakeAudioPort();
 
-  /// What the quest items lookup answers, by map id.
-  Iterable<QuestObjectiveRef>? Function(String mapId) objectives = (_) => null;
+  final maps = FakeQuestMapSource();
 
   late final AlertsController controller;
 
   /// The clock: the origin, fake elapsed time and any [jump].
   DateTime now() => _origin.add(async.elapsed + jump);
 
-  /// Builds the controller with every fake wired in.
-  AlertsRig open() {
+  /// Builds the controller with fakes and an optional [questMap] override.
+  AlertsRig open({QuestMapSource? questMap}) {
     controller = AlertsController(
       lifecycle: lifecycle,
       settings: settings,
@@ -265,7 +280,7 @@ class AlertsRig {
       progress: progress,
       audio: audio,
       clock: now,
-      questObjectives: (mapId) => objectives(mapId),
+      questMap: questMap ?? maps,
     );
     return this;
   }
@@ -303,6 +318,7 @@ void runAlerts(
     body(rig);
     rig.controller.dispose();
     rig.lifecycle.dispose();
+    rig.maps.dispose();
     async.flushTimers();
   });
 }

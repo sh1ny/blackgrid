@@ -13,6 +13,7 @@ import '../domain/raid_timers.dart';
 import '../domain/raid_lifecycle.dart';
 import '../domain/settings.dart';
 import 'audio_port.dart';
+import 'map_controller.dart' show QuestMapSource;
 import 'raid_timers_controller.dart';
 
 /// What [AlertsController] reads from and writes to the settings.
@@ -93,19 +94,19 @@ final class _Deadline {
 
 /// Decides when alerts fire and plays them one at a time.
 ///
-/// Reads the raid lifecycle, settings, catalog and progress; speaks through an
-/// [AudioPort]. Every fired alert joins one FIFO queue: one plays at a time,
-/// at most [alertMaxWaiting] wait, and one that waited more than
-/// [alertMaxWait] is dropped when its turn comes. A failed play never stops
-/// the queue; the failure is kept in [lastFailure] until a later alert plays.
+/// Reads the raid lifecycle, settings, catalog, progress and quest map data.
+/// Plays through an [AudioPort]. Fired alerts join a FIFO queue: one plays at
+/// a time, at most [alertMaxWaiting] wait, and an alert that waited more than
+/// [alertMaxWait] drops out when its turn comes. A failed play never stops the
+/// queue; [lastFailure] holds the failure until a later alert plays.
 class AlertsController extends ChangeNotifier {
   /// Starts listening to the sources.
   ///
   /// [clock] supplies the current time and [timerFactory] creates the
-  /// one-shot timers, so tests can drive both. [questObjectives] returns the
-  /// quest objectives the Map shows for a settings map ID, or `null` when no
-  /// map pack is loaded. Subscribes to [lifecycle]'s transitions here, so a
-  /// controller built before the log reader binds sees the replay.
+  /// one-shot timers, so tests can drive both. [questMap] supplies the queued
+  /// map's objectives and notifies when its data changes. Subscribes to
+  /// [lifecycle]'s transitions here, so a controller built before the log
+  /// reader binds sees the replay.
   AlertsController({
     required this._lifecycle,
     required this._settings,
@@ -113,7 +114,7 @@ class AlertsController extends ChangeNotifier {
     required this._progress,
     required this._audio,
     required this._clock,
-    required this._questObjectives,
+    required this._questMap,
     this._timerFactory = Timer.new,
   }) {
     _subscription = _lifecycle.transitions.listen(_onTransition);
@@ -121,6 +122,7 @@ class AlertsController extends ChangeNotifier {
     for (final source in _sources) {
       source.addListener(_onSourceChanged);
     }
+    _questMap.addListener(_onQuestMapChanged);
     _plan();
   }
 
@@ -130,7 +132,7 @@ class AlertsController extends ChangeNotifier {
   final RaidTimerProgressSource _progress;
   final AudioPort _audio;
   final DateTime Function() _clock;
-  final Iterable<QuestObjectiveRef>? Function(String mapId) _questObjectives;
+  final QuestMapSource _questMap;
   final AlertTimerFactory _timerFactory;
   late final StreamSubscription<RaidTransition> _subscription;
   bool _disposed = false;
@@ -363,7 +365,7 @@ class AlertsController extends ChangeNotifier {
 
   QuestItemsCheck _questCheck(String? mapId) => questItemsCheck(
     mapId: mapId,
-    objectives: mapId == null ? null : _questObjectives(mapId),
+    objectives: mapId == null ? null : _questMap.questObjectivesFor(mapId),
     catalog: _progressCatalog,
     facts: _facts,
   );
@@ -445,10 +447,23 @@ class AlertsController extends ChangeNotifier {
     if (_disposed) return;
     _releaseFailedTasks();
     _plan();
-    if (_questWaiting && _questCheck(_questMapId) is! QuestItemsUnavailable) {
-      _questWaiting = false;
-    }
+    _clearQuestWaiting();
     notifyListeners();
+  }
+
+  /// Rechecks the waiting note without releasing alerts or replanning timers.
+  ///
+  /// Map changes include pan and zoom, so they bypass the general listeners.
+  void _onQuestMapChanged() {
+    if (!_disposed && _clearQuestWaiting()) notifyListeners();
+  }
+
+  bool _clearQuestWaiting() {
+    if (!_questWaiting || _questCheck(_questMapId) is QuestItemsUnavailable) {
+      return false;
+    }
+    _questWaiting = false;
+    return true;
   }
 
   // ---- Timer alerts -----------------------------------------------------
@@ -735,6 +750,7 @@ class AlertsController extends ChangeNotifier {
     unawaited(_stopQuietly());
     unawaited(_subscription.cancel());
     _lifecycle.removeListener(_onLifecycleBatch);
+    _questMap.removeListener(_onQuestMapChanged);
     for (final source in _sources) {
       source.removeListener(_onSourceChanged);
     }

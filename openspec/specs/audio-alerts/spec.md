@@ -127,6 +127,11 @@ The quest items alert SHALL fire at most once per queue, on the map-known transi
 - **WHEN** the queued map's quest-data identity, the quest data or the active mode's local progress is unavailable
 - **THEN** the quest items alert does not play, and the Alerts section says the quest items reminder waits for map, quest or progress data
 
+#### Scenario: Map data arrives after the queue identifies the map
+- **GIVEN** the quest items reminder is waiting for the queued map's data, and the quest data and active-mode progress are available
+- **WHEN** the queued map's data becomes available
+- **THEN** the Alerts section clears the waiting note without another source changing, and the quest items alert does not play for the earlier transition
+
 ### Requirement: Failed tasks reminder waits for the menus
 When a fresh task-failed transition names a task that the quest data marks restartable, the failed tasks alert SHALL fire once as soon as the phase is in menus with no raid current, however many such tasks failed since. The alert SHALL never fire while a raid is current, including an interrupted raid that can still be rejoined.
 
