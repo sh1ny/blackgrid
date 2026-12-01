@@ -24,7 +24,16 @@ const progressMaxInteger = 9007199254740991;
 enum ProgressEntityKind { task, objective, station, player, trader }
 
 /// A field independently resolved within an entity.
-enum ProgressField { state, count, complete, level, faction, edition, loyalty }
+enum ProgressField {
+  state,
+  count,
+  complete,
+  level,
+  faction,
+  edition,
+  loyalty,
+  lightkeeperAccess,
+}
 
 /// The origin of a fact, with log winning equal-time ties over manual.
 enum ProgressSource { manual, log }
@@ -413,6 +422,8 @@ void _validateEvent(ProgressEvent event) {
     (ProgressEntityKind.player, ProgressField.faction) ||
     (ProgressEntityKind.player, ProgressField.edition) ||
     (ProgressEntityKind.trader, ProgressField.loyalty) => true,
+    (ProgressEntityKind.player, ProgressField.lightkeeperAccess) =>
+      event.source == ProgressSource.manual,
     _ => false,
   };
   if (!validTarget) throw const FormatException('Invalid progress target');
@@ -424,7 +435,9 @@ void _validateEvent(ProgressEvent event) {
               target.field == ProgressField.loyalty) &&
           value >= 0 &&
           value <= progressMaxInteger,
-    ProgressBoolean() => target.field == ProgressField.complete,
+    ProgressBoolean() =>
+      target.field == ProgressField.complete ||
+          target.field == ProgressField.lightkeeperAccess,
     ProgressTaskState() => target.field == ProgressField.state,
     ProgressText(:final value) => switch (target.field) {
       ProgressField.faction => value == 'bear' || value == 'usec',

@@ -32,7 +32,7 @@ void main() {
                 trader: 'mechanic',
                 prerequisites: [if (i > 1) needs('gs${i - 1}')],
                 kappa: i <= 13,
-                lightkeeper: false,
+                lightkeeper: i == 14,
                 start: [
                   if (i == 13)
                     const CatalogItemReward(itemId: 'marker', quantity: 1),

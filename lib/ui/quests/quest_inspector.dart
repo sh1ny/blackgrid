@@ -73,7 +73,12 @@ class QuestInspector extends StatelessWidget {
         runSpacing: 4,
         children: [
           _Flag('Kappa', task.kappaRequired),
-          _Flag('Lightkeeper', task.lightkeeperRequired),
+          _Flag(
+            'Lightkeeper',
+            q.progress.progressCatalog?.hasLightkeeperRequirements == true
+                ? task.lightkeeperRequired
+                : null,
+          ),
         ],
       ),
       _Section(

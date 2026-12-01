@@ -121,7 +121,7 @@ Future<void> mark(
 
 /// A real in-memory store with errors injected at the store boundary.
 class QuestWidgetDatabase extends BlackgridDatabase {
-  QuestWidgetDatabase() : super(NativeDatabase.memory());
+  QuestWidgetDatabase({super.progressClock}) : super(NativeDatabase.memory());
 
   ProgressStoreFailure? appendFailure;
   ProgressStoreFailure? readFailure;

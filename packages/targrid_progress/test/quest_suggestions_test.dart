@@ -24,7 +24,7 @@ void main() {
   test(
     'reports cross-trader direct unlocks with statuses and independent flags',
     () {
-      final [a, b, _, _] = _suggest([
+      final [a, b, _, d] = _suggest([
         _quest('a', {'kappaRequired': true, 'lightkeeperRequired': false}),
         _quest('b', {
           'trader': 'trader-b',
@@ -44,6 +44,7 @@ void main() {
           ],
         }),
         _quest('d', {
+          'lightkeeperRequired': true,
           'taskRequirements': [
             {
               'task': 'b',
@@ -59,6 +60,8 @@ void main() {
       ]);
       expect(a.kappa, QuestGoalMembership.required);
       expect(a.lightkeeper, QuestGoalMembership.notRequired);
+      expect(b.lightkeeper, QuestGoalMembership.unchecked);
+      expect(d.lightkeeper, QuestGoalMembership.required);
       expect(b.finishNow, QuestFinishNow.blocked);
     },
   );
