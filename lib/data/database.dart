@@ -17,6 +17,7 @@ import '../domain/progress_id.dart';
 import '../domain/raid_lifecycle.dart';
 import '../domain/progress_wipe_store.dart';
 import '../domain/quest_state_aliases.dart';
+import '../domain/task_log_events.dart';
 import 'game_log/session_folders.dart';
 
 part 'database.g.dart';
@@ -228,6 +229,19 @@ class ProgressHeads extends Table {
   Set<Column> get primaryKey => {mode, cycleId, entityKind, entityId, field};
 }
 
+/// The immutable record chosen for a task notification shared by two logs.
+class ProgressTaskReceipts extends Table {
+  TextColumn get folder => text()();
+  TextColumn get messageId => text()();
+  TextColumn get firstEventId =>
+      text().unique().references(ProgressEvents, #eventId)();
+  BoolColumn get isBackend => boolean()();
+  IntColumn get recordOffset => integer()();
+
+  @override
+  Set<Column> get primaryKey => {folder, messageId};
+}
+
 /// A durable claim keyed by the log record that originally started a raid.
 class ScreenshotCleanupClaims extends Table {
   TextColumn get folder => text()();
@@ -292,6 +306,7 @@ class NewerDatabaseException implements Exception {
     ProgressHeads,
     ProgressWipes,
     ScreenshotCleanupClaims,
+    ProgressTaskReceipts,
   ],
 )
 class BlackgridDatabase extends _$BlackgridDatabase
@@ -319,13 +334,13 @@ class BlackgridDatabase extends _$BlackgridDatabase
   factory BlackgridDatabase.open(File file) =>
       BlackgridDatabase(NativeDatabase.createInBackground(file));
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
       if (from > to) throw NewerDatabaseException(onDisk: from, supported: to);
-      if (from < 1 || to != 10 || from >= to) {
+      if (from < 1 || to != 11 || from >= to) {
         throw StateError('Unsupported database upgrade.');
       }
       await transaction(() async {
@@ -360,6 +375,7 @@ class BlackgridDatabase extends _$BlackgridDatabase
         }
         if (from < 9) await m.createTable(progressWipes);
         if (from < 10) await m.createTable(screenshotCleanupClaims);
+        if (from < 11) await m.createTable(progressTaskReceipts);
       });
     },
     beforeOpen: (details) async {

@@ -6374,6 +6374,390 @@ class ScreenshotCleanupClaimsCompanion
   }
 }
 
+class $ProgressTaskReceiptsTable extends ProgressTaskReceipts
+    with TableInfo<$ProgressTaskReceiptsTable, ProgressTaskReceipt> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ProgressTaskReceiptsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _folderMeta = const VerificationMeta('folder');
+  @override
+  late final GeneratedColumn<String> folder = GeneratedColumn<String>(
+    'folder',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _messageIdMeta = const VerificationMeta(
+    'messageId',
+  );
+  @override
+  late final GeneratedColumn<String> messageId = GeneratedColumn<String>(
+    'message_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _firstEventIdMeta = const VerificationMeta(
+    'firstEventId',
+  );
+  @override
+  late final GeneratedColumn<String> firstEventId = GeneratedColumn<String>(
+    'first_event_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'UNIQUE REFERENCES progress_events (event_id)',
+    ),
+  );
+  static const VerificationMeta _isBackendMeta = const VerificationMeta(
+    'isBackend',
+  );
+  @override
+  late final GeneratedColumn<bool> isBackend = GeneratedColumn<bool>(
+    'is_backend',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_backend" IN (0, 1))',
+    ),
+  );
+  static const VerificationMeta _recordOffsetMeta = const VerificationMeta(
+    'recordOffset',
+  );
+  @override
+  late final GeneratedColumn<int> recordOffset = GeneratedColumn<int>(
+    'record_offset',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    folder,
+    messageId,
+    firstEventId,
+    isBackend,
+    recordOffset,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'progress_task_receipts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ProgressTaskReceipt> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('folder')) {
+      context.handle(
+        _folderMeta,
+        folder.isAcceptableOrUnknown(data['folder']!, _folderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_folderMeta);
+    }
+    if (data.containsKey('message_id')) {
+      context.handle(
+        _messageIdMeta,
+        messageId.isAcceptableOrUnknown(data['message_id']!, _messageIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_messageIdMeta);
+    }
+    if (data.containsKey('first_event_id')) {
+      context.handle(
+        _firstEventIdMeta,
+        firstEventId.isAcceptableOrUnknown(
+          data['first_event_id']!,
+          _firstEventIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_firstEventIdMeta);
+    }
+    if (data.containsKey('is_backend')) {
+      context.handle(
+        _isBackendMeta,
+        isBackend.isAcceptableOrUnknown(data['is_backend']!, _isBackendMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_isBackendMeta);
+    }
+    if (data.containsKey('record_offset')) {
+      context.handle(
+        _recordOffsetMeta,
+        recordOffset.isAcceptableOrUnknown(
+          data['record_offset']!,
+          _recordOffsetMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_recordOffsetMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {folder, messageId};
+  @override
+  ProgressTaskReceipt map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ProgressTaskReceipt(
+      folder: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}folder'],
+      )!,
+      messageId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}message_id'],
+      )!,
+      firstEventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}first_event_id'],
+      )!,
+      isBackend: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_backend'],
+      )!,
+      recordOffset: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}record_offset'],
+      )!,
+    );
+  }
+
+  @override
+  $ProgressTaskReceiptsTable createAlias(String alias) {
+    return $ProgressTaskReceiptsTable(attachedDatabase, alias);
+  }
+}
+
+class ProgressTaskReceipt extends DataClass
+    implements Insertable<ProgressTaskReceipt> {
+  final String folder;
+  final String messageId;
+  final String firstEventId;
+  final bool isBackend;
+  final int recordOffset;
+  const ProgressTaskReceipt({
+    required this.folder,
+    required this.messageId,
+    required this.firstEventId,
+    required this.isBackend,
+    required this.recordOffset,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['folder'] = Variable<String>(folder);
+    map['message_id'] = Variable<String>(messageId);
+    map['first_event_id'] = Variable<String>(firstEventId);
+    map['is_backend'] = Variable<bool>(isBackend);
+    map['record_offset'] = Variable<int>(recordOffset);
+    return map;
+  }
+
+  ProgressTaskReceiptsCompanion toCompanion(bool nullToAbsent) {
+    return ProgressTaskReceiptsCompanion(
+      folder: Value(folder),
+      messageId: Value(messageId),
+      firstEventId: Value(firstEventId),
+      isBackend: Value(isBackend),
+      recordOffset: Value(recordOffset),
+    );
+  }
+
+  factory ProgressTaskReceipt.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ProgressTaskReceipt(
+      folder: serializer.fromJson<String>(json['folder']),
+      messageId: serializer.fromJson<String>(json['messageId']),
+      firstEventId: serializer.fromJson<String>(json['firstEventId']),
+      isBackend: serializer.fromJson<bool>(json['isBackend']),
+      recordOffset: serializer.fromJson<int>(json['recordOffset']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'folder': serializer.toJson<String>(folder),
+      'messageId': serializer.toJson<String>(messageId),
+      'firstEventId': serializer.toJson<String>(firstEventId),
+      'isBackend': serializer.toJson<bool>(isBackend),
+      'recordOffset': serializer.toJson<int>(recordOffset),
+    };
+  }
+
+  ProgressTaskReceipt copyWith({
+    String? folder,
+    String? messageId,
+    String? firstEventId,
+    bool? isBackend,
+    int? recordOffset,
+  }) => ProgressTaskReceipt(
+    folder: folder ?? this.folder,
+    messageId: messageId ?? this.messageId,
+    firstEventId: firstEventId ?? this.firstEventId,
+    isBackend: isBackend ?? this.isBackend,
+    recordOffset: recordOffset ?? this.recordOffset,
+  );
+  ProgressTaskReceipt copyWithCompanion(ProgressTaskReceiptsCompanion data) {
+    return ProgressTaskReceipt(
+      folder: data.folder.present ? data.folder.value : this.folder,
+      messageId: data.messageId.present ? data.messageId.value : this.messageId,
+      firstEventId: data.firstEventId.present
+          ? data.firstEventId.value
+          : this.firstEventId,
+      isBackend: data.isBackend.present ? data.isBackend.value : this.isBackend,
+      recordOffset: data.recordOffset.present
+          ? data.recordOffset.value
+          : this.recordOffset,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProgressTaskReceipt(')
+          ..write('folder: $folder, ')
+          ..write('messageId: $messageId, ')
+          ..write('firstEventId: $firstEventId, ')
+          ..write('isBackend: $isBackend, ')
+          ..write('recordOffset: $recordOffset')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(folder, messageId, firstEventId, isBackend, recordOffset);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ProgressTaskReceipt &&
+          other.folder == this.folder &&
+          other.messageId == this.messageId &&
+          other.firstEventId == this.firstEventId &&
+          other.isBackend == this.isBackend &&
+          other.recordOffset == this.recordOffset);
+}
+
+class ProgressTaskReceiptsCompanion
+    extends UpdateCompanion<ProgressTaskReceipt> {
+  final Value<String> folder;
+  final Value<String> messageId;
+  final Value<String> firstEventId;
+  final Value<bool> isBackend;
+  final Value<int> recordOffset;
+  final Value<int> rowid;
+  const ProgressTaskReceiptsCompanion({
+    this.folder = const Value.absent(),
+    this.messageId = const Value.absent(),
+    this.firstEventId = const Value.absent(),
+    this.isBackend = const Value.absent(),
+    this.recordOffset = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ProgressTaskReceiptsCompanion.insert({
+    required String folder,
+    required String messageId,
+    required String firstEventId,
+    required bool isBackend,
+    required int recordOffset,
+    this.rowid = const Value.absent(),
+  }) : folder = Value(folder),
+       messageId = Value(messageId),
+       firstEventId = Value(firstEventId),
+       isBackend = Value(isBackend),
+       recordOffset = Value(recordOffset);
+  static Insertable<ProgressTaskReceipt> custom({
+    Expression<String>? folder,
+    Expression<String>? messageId,
+    Expression<String>? firstEventId,
+    Expression<bool>? isBackend,
+    Expression<int>? recordOffset,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (folder != null) 'folder': folder,
+      if (messageId != null) 'message_id': messageId,
+      if (firstEventId != null) 'first_event_id': firstEventId,
+      if (isBackend != null) 'is_backend': isBackend,
+      if (recordOffset != null) 'record_offset': recordOffset,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ProgressTaskReceiptsCompanion copyWith({
+    Value<String>? folder,
+    Value<String>? messageId,
+    Value<String>? firstEventId,
+    Value<bool>? isBackend,
+    Value<int>? recordOffset,
+    Value<int>? rowid,
+  }) {
+    return ProgressTaskReceiptsCompanion(
+      folder: folder ?? this.folder,
+      messageId: messageId ?? this.messageId,
+      firstEventId: firstEventId ?? this.firstEventId,
+      isBackend: isBackend ?? this.isBackend,
+      recordOffset: recordOffset ?? this.recordOffset,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (folder.present) {
+      map['folder'] = Variable<String>(folder.value);
+    }
+    if (messageId.present) {
+      map['message_id'] = Variable<String>(messageId.value);
+    }
+    if (firstEventId.present) {
+      map['first_event_id'] = Variable<String>(firstEventId.value);
+    }
+    if (isBackend.present) {
+      map['is_backend'] = Variable<bool>(isBackend.value);
+    }
+    if (recordOffset.present) {
+      map['record_offset'] = Variable<int>(recordOffset.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ProgressTaskReceiptsCompanion(')
+          ..write('folder: $folder, ')
+          ..write('messageId: $messageId, ')
+          ..write('firstEventId: $firstEventId, ')
+          ..write('isBackend: $isBackend, ')
+          ..write('recordOffset: $recordOffset, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$BlackgridDatabase extends GeneratedDatabase {
   _$BlackgridDatabase(QueryExecutor e) : super(e);
   $BlackgridDatabaseManager get managers => $BlackgridDatabaseManager(this);
@@ -6406,6 +6790,8 @@ abstract class _$BlackgridDatabase extends GeneratedDatabase {
   late final $ProgressWipesTable progressWipes = $ProgressWipesTable(this);
   late final $ScreenshotCleanupClaimsTable screenshotCleanupClaims =
       $ScreenshotCleanupClaimsTable(this);
+  late final $ProgressTaskReceiptsTable progressTaskReceipts =
+      $ProgressTaskReceiptsTable(this);
   late final Index raidStatRecordsModeStart = Index(
     'raid_stat_records_mode_start',
     'CREATE INDEX raid_stat_records_mode_start ON raid_stat_records (mode, start_ms)',
@@ -6445,6 +6831,7 @@ abstract class _$BlackgridDatabase extends GeneratedDatabase {
     progressHeads,
     progressWipes,
     screenshotCleanupClaims,
+    progressTaskReceipts,
     raidStatRecordsModeStart,
     fleaSaleRecordsMode,
     progressEventsScopeSequence,
@@ -9717,6 +10104,37 @@ final class $$ProgressEventsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $ProgressTaskReceiptsTable,
+    List<ProgressTaskReceipt>
+  >
+  _progressTaskReceiptsRefsTable(_$BlackgridDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.progressTaskReceipts,
+        aliasName:
+            'progress_events__event_id__progress_task_receipts__first_event_id',
+      );
+
+  $$ProgressTaskReceiptsTableProcessedTableManager
+  get progressTaskReceiptsRefs {
+    final manager =
+        $$ProgressTaskReceiptsTableTableManager(
+          $_db,
+          $_db.progressTaskReceipts,
+        ).filter(
+          (f) => f.firstEventId.eventId.sqlEquals(
+            $_itemColumn<String>('event_id')!,
+          ),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _progressTaskReceiptsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$ProgressEventsTableFilterComposer
@@ -9809,6 +10227,31 @@ class $$ProgressEventsTableFilterComposer
           }) => $$ProgressHeadsTableFilterComposer(
             $db: $db,
             $table: $db.progressHeads,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> progressTaskReceiptsRefs(
+    Expression<bool> Function($$ProgressTaskReceiptsTableFilterComposer f) f,
+  ) {
+    final $$ProgressTaskReceiptsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.eventId,
+      referencedTable: $db.progressTaskReceipts,
+      getReferencedColumn: (t) => t.firstEventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProgressTaskReceiptsTableFilterComposer(
+            $db: $db,
+            $table: $db.progressTaskReceipts,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9976,6 +10419,32 @@ class $$ProgressEventsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> progressTaskReceiptsRefs<T extends Object>(
+    Expression<T> Function($$ProgressTaskReceiptsTableAnnotationComposer a) f,
+  ) {
+    final $$ProgressTaskReceiptsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.eventId,
+          referencedTable: $db.progressTaskReceipts,
+          getReferencedColumn: (t) => t.firstEventId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$ProgressTaskReceiptsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.progressTaskReceipts,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$ProgressEventsTableTableManager
@@ -9991,7 +10460,10 @@ class $$ProgressEventsTableTableManager
           $$ProgressEventsTableUpdateCompanionBuilder,
           (ProgressEventRecord, $$ProgressEventsTableReferences),
           ProgressEventRecord,
-          PrefetchHooks Function({bool progressHeadsRefs})
+          PrefetchHooks Function({
+            bool progressHeadsRefs,
+            bool progressTaskReceiptsRefs,
+          })
         > {
   $$ProgressEventsTableTableManager(
     _$BlackgridDatabase db,
@@ -10074,39 +10546,61 @@ class $$ProgressEventsTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({progressHeadsRefs = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [
-                if (progressHeadsRefs) db.progressHeads,
-              ],
-              addJoins: null,
-              getPrefetchedDataCallback: (items) async {
-                return [
-                  if (progressHeadsRefs)
-                    await $_getPrefetchedDataByColumns<
-                      ProgressEventRecord,
-                      $ProgressEventsTable,
-                      ProgressHeadRecord,
-                      $ProgressHeadsTable
-                    >(
-                      currentTable: table,
-                      referencedTable: $$ProgressEventsTableReferences
-                          ._progressHeadsRefsTable(db),
-                      managerFromTypedResult: (p0) =>
-                          $$ProgressEventsTableReferences(
-                            db,
-                            table,
-                            p0,
-                          ).progressHeadsRefs,
-                      currentColumn: 'event_id',
-                      referencedColumn: 'event_id',
-                      typedResults: items,
-                    ),
-                ];
+          prefetchHooksCallback:
+              ({progressHeadsRefs = false, progressTaskReceiptsRefs = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [
+                    if (progressHeadsRefs) db.progressHeads,
+                    if (progressTaskReceiptsRefs) db.progressTaskReceipts,
+                  ],
+                  addJoins: null,
+                  getPrefetchedDataCallback: (items) async {
+                    return [
+                      if (progressHeadsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProgressEventRecord,
+                          $ProgressEventsTable,
+                          ProgressHeadRecord,
+                          $ProgressHeadsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProgressEventsTableReferences
+                              ._progressHeadsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProgressEventsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).progressHeadsRefs,
+                          currentColumn: 'event_id',
+                          referencedColumn: 'event_id',
+                          typedResults: items,
+                        ),
+                      if (progressTaskReceiptsRefs)
+                        await $_getPrefetchedDataByColumns<
+                          ProgressEventRecord,
+                          $ProgressEventsTable,
+                          ProgressTaskReceipt,
+                          $ProgressTaskReceiptsTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$ProgressEventsTableReferences
+                              ._progressTaskReceiptsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$ProgressEventsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).progressTaskReceiptsRefs,
+                          currentColumn: 'event_id',
+                          referencedColumn: 'first_event_id',
+                          typedResults: items,
+                        ),
+                    ];
+                  },
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -10123,7 +10617,10 @@ typedef $$ProgressEventsTableProcessedTableManager =
       $$ProgressEventsTableUpdateCompanionBuilder,
       (ProgressEventRecord, $$ProgressEventsTableReferences),
       ProgressEventRecord,
-      PrefetchHooks Function({bool progressHeadsRefs})
+      PrefetchHooks Function({
+        bool progressHeadsRefs,
+        bool progressTaskReceiptsRefs,
+      })
     >;
 typedef $$ProgressHeadsTableCreateCompanionBuilder =
     ProgressHeadsCompanion Function({
@@ -10889,6 +11386,344 @@ typedef $$ScreenshotCleanupClaimsTableProcessedTableManager =
       ScreenshotCleanupClaim,
       PrefetchHooks Function()
     >;
+typedef $$ProgressTaskReceiptsTableCreateCompanionBuilder =
+    ProgressTaskReceiptsCompanion Function({
+      required String folder,
+      required String messageId,
+      required String firstEventId,
+      required bool isBackend,
+      required int recordOffset,
+      Value<int> rowid,
+    });
+typedef $$ProgressTaskReceiptsTableUpdateCompanionBuilder =
+    ProgressTaskReceiptsCompanion Function({
+      Value<String> folder,
+      Value<String> messageId,
+      Value<String> firstEventId,
+      Value<bool> isBackend,
+      Value<int> recordOffset,
+      Value<int> rowid,
+    });
+
+final class $$ProgressTaskReceiptsTableReferences
+    extends
+        BaseReferences<
+          _$BlackgridDatabase,
+          $ProgressTaskReceiptsTable,
+          ProgressTaskReceipt
+        > {
+  $$ProgressTaskReceiptsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ProgressEventsTable _firstEventIdTable(_$BlackgridDatabase db) =>
+      db.progressEvents.createAlias(
+        'progress_task_receipts__first_event_id__progress_events__event_id',
+      );
+
+  $$ProgressEventsTableProcessedTableManager get firstEventId {
+    final $_column = $_itemColumn<String>('first_event_id')!;
+
+    final manager = $$ProgressEventsTableTableManager(
+      $_db,
+      $_db.progressEvents,
+    ).filter((f) => f.eventId.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_firstEventIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ProgressTaskReceiptsTableFilterComposer
+    extends Composer<_$BlackgridDatabase, $ProgressTaskReceiptsTable> {
+  $$ProgressTaskReceiptsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get folder => $composableBuilder(
+    column: $table.folder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get messageId => $composableBuilder(
+    column: $table.messageId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isBackend => $composableBuilder(
+    column: $table.isBackend,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recordOffset => $composableBuilder(
+    column: $table.recordOffset,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ProgressEventsTableFilterComposer get firstEventId {
+    final $$ProgressEventsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.firstEventId,
+      referencedTable: $db.progressEvents,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProgressEventsTableFilterComposer(
+            $db: $db,
+            $table: $db.progressEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProgressTaskReceiptsTableOrderingComposer
+    extends Composer<_$BlackgridDatabase, $ProgressTaskReceiptsTable> {
+  $$ProgressTaskReceiptsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get folder => $composableBuilder(
+    column: $table.folder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get messageId => $composableBuilder(
+    column: $table.messageId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isBackend => $composableBuilder(
+    column: $table.isBackend,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recordOffset => $composableBuilder(
+    column: $table.recordOffset,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ProgressEventsTableOrderingComposer get firstEventId {
+    final $$ProgressEventsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.firstEventId,
+      referencedTable: $db.progressEvents,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProgressEventsTableOrderingComposer(
+            $db: $db,
+            $table: $db.progressEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProgressTaskReceiptsTableAnnotationComposer
+    extends Composer<_$BlackgridDatabase, $ProgressTaskReceiptsTable> {
+  $$ProgressTaskReceiptsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get folder =>
+      $composableBuilder(column: $table.folder, builder: (column) => column);
+
+  GeneratedColumn<String> get messageId =>
+      $composableBuilder(column: $table.messageId, builder: (column) => column);
+
+  GeneratedColumn<bool> get isBackend =>
+      $composableBuilder(column: $table.isBackend, builder: (column) => column);
+
+  GeneratedColumn<int> get recordOffset => $composableBuilder(
+    column: $table.recordOffset,
+    builder: (column) => column,
+  );
+
+  $$ProgressEventsTableAnnotationComposer get firstEventId {
+    final $$ProgressEventsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.firstEventId,
+      referencedTable: $db.progressEvents,
+      getReferencedColumn: (t) => t.eventId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ProgressEventsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.progressEvents,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ProgressTaskReceiptsTableTableManager
+    extends
+        RootTableManager<
+          _$BlackgridDatabase,
+          $ProgressTaskReceiptsTable,
+          ProgressTaskReceipt,
+          $$ProgressTaskReceiptsTableFilterComposer,
+          $$ProgressTaskReceiptsTableOrderingComposer,
+          $$ProgressTaskReceiptsTableAnnotationComposer,
+          $$ProgressTaskReceiptsTableCreateCompanionBuilder,
+          $$ProgressTaskReceiptsTableUpdateCompanionBuilder,
+          (ProgressTaskReceipt, $$ProgressTaskReceiptsTableReferences),
+          ProgressTaskReceipt,
+          PrefetchHooks Function({bool firstEventId})
+        > {
+  $$ProgressTaskReceiptsTableTableManager(
+    _$BlackgridDatabase db,
+    $ProgressTaskReceiptsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ProgressTaskReceiptsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ProgressTaskReceiptsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ProgressTaskReceiptsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> folder = const Value.absent(),
+                Value<String> messageId = const Value.absent(),
+                Value<String> firstEventId = const Value.absent(),
+                Value<bool> isBackend = const Value.absent(),
+                Value<int> recordOffset = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ProgressTaskReceiptsCompanion(
+                folder: folder,
+                messageId: messageId,
+                firstEventId: firstEventId,
+                isBackend: isBackend,
+                recordOffset: recordOffset,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String folder,
+                required String messageId,
+                required String firstEventId,
+                required bool isBackend,
+                required int recordOffset,
+                Value<int> rowid = const Value.absent(),
+              }) => ProgressTaskReceiptsCompanion.insert(
+                folder: folder,
+                messageId: messageId,
+                firstEventId: firstEventId,
+                isBackend: isBackend,
+                recordOffset: recordOffset,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ProgressTaskReceiptsTable, ProgressTaskReceipt>(
+                    table,
+                  ),
+                  $$ProgressTaskReceiptsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({firstEventId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (firstEventId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.firstEventId,
+                        referencedTable: $$ProgressTaskReceiptsTableReferences
+                            ._firstEventIdTable(db),
+                        referencedColumn: $$ProgressTaskReceiptsTableReferences
+                            ._firstEventIdTable(db)
+                            .eventId,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ProgressTaskReceiptsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$BlackgridDatabase,
+      $ProgressTaskReceiptsTable,
+      ProgressTaskReceipt,
+      $$ProgressTaskReceiptsTableFilterComposer,
+      $$ProgressTaskReceiptsTableOrderingComposer,
+      $$ProgressTaskReceiptsTableAnnotationComposer,
+      $$ProgressTaskReceiptsTableCreateCompanionBuilder,
+      $$ProgressTaskReceiptsTableUpdateCompanionBuilder,
+      (ProgressTaskReceipt, $$ProgressTaskReceiptsTableReferences),
+      ProgressTaskReceipt,
+      PrefetchHooks Function({bool firstEventId})
+    >;
 
 class $BlackgridDatabaseManager {
   final _$BlackgridDatabase _db;
@@ -10932,4 +11767,6 @@ class $BlackgridDatabaseManager {
         _db,
         _db.screenshotCleanupClaims,
       );
+  $$ProgressTaskReceiptsTableTableManager get progressTaskReceipts =>
+      $$ProgressTaskReceiptsTableTableManager(_db, _db.progressTaskReceipts);
 }

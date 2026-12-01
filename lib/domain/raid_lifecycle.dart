@@ -189,31 +189,34 @@ final class FleaSale extends RecordedGameLogEvent {
   final int? roubles;
 }
 
-/// A quest was started.
-final class TaskStarted extends RecordedGameLogEvent {
-  /// Creates the event for [taskId].
-  const TaskStarted(super.id, super.time, this.taskId);
+/// A task observation from a push or backend log record.
+sealed class RecordedTask extends RecordedGameLogEvent {
+  /// Creates a task observation with its physical and shared identities.
+  const RecordedTask(super.id, super.time, this.taskId, {this.messageId});
 
-  /// The quest's task ID.
+  /// The task identity as logged in the message template.
   final String taskId;
+
+  /// The message identity shared by mirrored records, if available.
+  final String? messageId;
+}
+
+/// A quest was started.
+final class TaskStarted extends RecordedTask {
+  /// Creates the event for [taskId].
+  const TaskStarted(super.id, super.time, super.taskId, {super.messageId});
 }
 
 /// A quest failed.
-final class TaskFailed extends RecordedGameLogEvent {
+final class TaskFailed extends RecordedTask {
   /// Creates the event for [taskId].
-  const TaskFailed(super.id, super.time, this.taskId);
-
-  /// The quest's task ID.
-  final String taskId;
+  const TaskFailed(super.id, super.time, super.taskId, {super.messageId});
 }
 
 /// A quest was completed.
-final class TaskFinished extends RecordedGameLogEvent {
+final class TaskFinished extends RecordedTask {
   /// Creates the event for [taskId].
-  const TaskFinished(super.id, super.time, this.taskId);
-
-  /// The quest's task ID.
-  final String taskId;
+  const TaskFinished(super.id, super.time, super.taskId, {super.messageId});
 }
 
 /// The reader moved to another session folder.
@@ -501,7 +504,7 @@ final class FleaSoldTransition extends RaidTransition {
   final GameMode? mode;
 }
 
-/// A task state observed in the push-notifications log.
+/// A task state observed in the push or backend log.
 ///
 /// Carries only the mode logged in the same folder and does not change a raid.
 final class TaskTransition extends RaidTransition {
@@ -511,8 +514,9 @@ final class TaskTransition extends RaidTransition {
     super.time,
     this.taskId,
     this.status,
-    this.mode,
-  );
+    this.mode, {
+    this.messageId,
+  });
 
   /// The task identity as given by the game.
   final String taskId;
@@ -522,6 +526,9 @@ final class TaskTransition extends RaidTransition {
 
   /// The latest applicable same-folder mode, or `null` if it is unknown.
   final GameMode? mode;
+
+  /// The message identity shared by mirrored records, if available.
+  final String? messageId;
 }
 
 const _keep = Object();
@@ -784,39 +791,20 @@ RaidReduction reduce(RaidLifecycleState state, GameLogEvent event) =>
           ),
         ],
       ),
-      final TaskStarted e => (
+      final RecordedTask e => (
         state,
         [
           TaskTransition(
             e.id,
             e.time,
             e.taskId,
-            ProgressTaskStatus.started,
+            switch (e) {
+              TaskStarted() => ProgressTaskStatus.started,
+              TaskFailed() => ProgressTaskStatus.failed,
+              TaskFinished() => ProgressTaskStatus.finished,
+            },
             _taskMode(state, e.time),
-          ),
-        ],
-      ),
-      final TaskFailed e => (
-        state,
-        [
-          TaskTransition(
-            e.id,
-            e.time,
-            e.taskId,
-            ProgressTaskStatus.failed,
-            _taskMode(state, e.time),
-          ),
-        ],
-      ),
-      final TaskFinished e => (
-        state,
-        [
-          TaskTransition(
-            e.id,
-            e.time,
-            e.taskId,
-            ProgressTaskStatus.finished,
-            _taskMode(state, e.time),
+            messageId: e.messageId,
           ),
         ],
       ),

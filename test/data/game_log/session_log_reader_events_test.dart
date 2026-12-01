@@ -8,6 +8,9 @@ import 'package:targrid/domain/map_session.dart';
 import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:test/test.dart';
 
+import '../../support/offline_log_watch.dart';
+import '../../support/task_log_records.dart';
+
 const _older = 'log_2026.10.30_20-27-43_1.3.0.0.48484';
 const _newer = 'log_2026.10.31_21-21-11_1.3.0.0.48484';
 const _version = '1.3.0.0.48484';
@@ -83,20 +86,7 @@ void main() {
   Future<T> withoutWatcher<T>(
     Future<T> Function() body, {
     bool Function(File file)? fails,
-  }) async {
-    final directories = {
-      root.path.replaceAll('\\', '/'): root,
-      await for (final entry in root.list())
-        if (entry is Directory) entry.path.replaceAll('\\', '/'): entry,
-    };
-    return IOOverrides.runZoned(
-      body,
-      createDirectory: (path) => _FailingOpenDirectory(
-        directories[path.replaceAll('\\', '/')]!,
-        fails ?? (_) => false,
-      ),
-    );
-  }
+  }) => withoutLogWatcher(root, body, fails: fails);
 
   List<TaskTransition> taskTransitions() {
     var state = RaidLifecycleState.initial;
@@ -273,20 +263,10 @@ void main() {
     expect(reader.state.incarnation, state.incarnation);
   });
 
-  Future<void> rescanWithPushOpenFailing() async {
-    final directories = {
-      root.path: root,
-      await for (final entry in root.list())
-        if (entry is Directory) entry.path: entry,
-    };
-    await IOOverrides.runZoned(
-      reader.rescan,
-      createDirectory: (path) => _FailingOpenDirectory(
-        directories[path]!,
-        (file) => file.path.endsWith('push-notifications_000.log'),
-      ),
-    );
-  }
+  Future<void> rescanWithPushOpenFailing() => withoutWatcher(
+    reader.rescan,
+    fails: (file) => file.path.endsWith('push-notifications_000.log'),
+  );
 
   test('a read failure clears on the next clean read', () async {
     await write(_newer, 'application_000.log', _app('GameStarted: x'));
@@ -438,6 +418,66 @@ void main() {
   });
 
   test(
+    'raid exit publishes while backend task waits for application',
+    () async {
+      final application = await write(
+        _newer,
+        'application_000.log',
+        _app('Session mode: Pvp'),
+      );
+      final backend = await write(_newer, 'backend_000.log', '');
+      await withoutWatcher(() async {
+        await reader.bind(root.path);
+        await application.writeAsString(
+          _app('Session mode: Pve', '21:30:01.000').trimRight(),
+          mode: FileMode.append,
+          flush: true,
+        );
+        await backend.writeAsString(
+          backendTask('2026-10-31 21:30:02.000', 'quest', 'message') +
+              _backendExit('t1', '21:30:03.000'),
+          flush: true,
+        );
+        await reader.rescan();
+        expect(records().whereType<RaidExit>(), hasLength(1));
+        expect(taskTransitions(), isEmpty);
+        await application.writeAsString(
+          '\n',
+          mode: FileMode.append,
+          flush: true,
+        );
+        await reader.rescan();
+        expect(taskTransitions().single.mode, GameMode.pve);
+        expect(records().whereType<RaidExit>(), hasLength(1));
+      });
+    },
+  );
+
+  test('rewritten backend retires tasks still waiting for mode', () async {
+    final application = await write(
+      _newer,
+      'application_000.log',
+      _app('Session mode: Pvp').trimRight(),
+    );
+    final backend = await write(
+      _newer,
+      'backend_000.log',
+      backendTask('2026-10-31 21:30:01.000', 'retired-quest', 'msg-old'),
+    );
+    await withoutWatcher(() async {
+      await reader.bind(root.path);
+      expect(taskTransitions(), isEmpty);
+      await backend.writeAsString(
+        backendTask('2026-10-31 21:30:01.000', 'active-quest', 'msg-new'),
+        flush: true,
+      );
+      await application.writeAsString('\n', mode: FileMode.append, flush: true);
+      await reader.rescan();
+      expect(taskTransitions().single.taskId, 'active-quest');
+    });
+  });
+
+  test(
     'live snapshot never publishes a task ahead of its mode evidence',
     () async {
       final application = await write(
@@ -446,6 +486,7 @@ void main() {
         _app('Session mode: Pvp'),
       );
       final push = await write(_newer, 'push-notifications_000.log', '');
+      final backend = await write(_newer, 'backend_000.log', '');
       var appendAtSnapshot = true;
       await reader.close();
       reader = newReader(
@@ -463,6 +504,15 @@ void main() {
               mode: FileMode.append,
               flush: true,
             );
+            await backend.writeAsString(
+              backendTask(
+                '2026-10-31 21:30:03.000',
+                'backend-quest',
+                'message',
+              ),
+              mode: FileMode.append,
+              flush: true,
+            );
           }
           return snapshot;
         },
@@ -476,11 +526,13 @@ void main() {
         );
         await reader.rescan();
         final live = taskTransitions();
-        expect(live.single.mode, GameMode.pve);
+        expect(live.map((task) => task.mode), [GameMode.pve, GameMode.pve]);
         final replay = await readSessionFolderTasks('${root.path}/$_newer');
         expect(
           live.map((task) => (task.id, task.time, task.mode)),
-          replay.tasks.map((task) => (task.id, task.time, task.mode)),
+          unorderedEquals(
+            replay.tasks.map((task) => (task.id, task.time, task.mode)),
+          ),
         );
       });
     },
@@ -555,72 +607,6 @@ void main() {
       expect(taskTransitions().single.mode, GameMode.pve);
     }, fails: (file) => fail && file.path.endsWith('application_000.log'));
   });
-}
-
-/// Wraps a real directory so that opening a matching listed file fails.
-class _FailingOpenDirectory implements Directory {
-  _FailingOpenDirectory(this.directory, this.fails);
-
-  final Directory directory;
-  final bool Function(File file) fails;
-
-  @override
-  String get path => directory.path;
-
-  @override
-  Future<bool> exists() => directory.exists();
-
-  @override
-  Stream<FileSystemEntity> list({
-    bool recursive = false,
-    bool followLinks = true,
-  }) async* {
-    await for (final entry in directory.list(
-      recursive: recursive,
-      followLinks: followLinks,
-    )) {
-      if (entry is Directory) {
-        yield _FailingOpenDirectory(entry, fails);
-      } else if (entry is File && fails(entry)) {
-        yield _FailingOpenFile(entry);
-      } else {
-        yield entry;
-      }
-    }
-  }
-
-  @override
-  Stream<FileSystemEvent> watch({
-    int events = FileSystemEvent.all,
-    bool recursive = false,
-  }) => const Stream.empty();
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnsupportedError(
-    'Unexpected directory operation: ${invocation.memberName}',
-  );
-}
-
-/// A listed file whose [open] always fails, as a locked file would.
-class _FailingOpenFile implements File {
-  _FailingOpenFile(this.file);
-
-  final File file;
-
-  @override
-  String get path => file.path;
-
-  @override
-  Future<FileStat> stat() => file.stat();
-
-  @override
-  Future<RandomAccessFile> open({FileMode mode = FileMode.read}) =>
-      throw FileSystemException('locked for the test', path);
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => throw UnsupportedError(
-    'Unexpected file operation: ${invocation.memberName}',
-  );
 }
 
 class _OversizedStat implements FileStat {

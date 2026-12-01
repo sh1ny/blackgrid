@@ -19,7 +19,7 @@ import 'generated/schema.dart';
 
 void main() {
   test(
-    'schema 8 upgrades to 10 preserving progress ledger and user records',
+    'schema 8 upgrades preserving progress ledger and user records',
     () async {
       final directory = await Directory.systemTemp.createTemp(
         'blackgrid-v8-wipes-',
@@ -119,10 +119,14 @@ void main() {
           await db.customSelect('SELECT * FROM progress_wipes').get(),
           isEmpty,
         );
+        expect(
+          await db.customSelect('SELECT * FROM progress_task_receipts').get(),
+          isEmpty,
+        );
         final version = await db
             .customSelect('PRAGMA user_version')
             .getSingle();
-        expect(version.data.values.single, 10);
+        expect(version.data.values.single, db.schemaVersion);
       }
 
       await expectRetained();
@@ -445,7 +449,7 @@ void main() {
       await db.close();
     },
   );
-  for (final from in [1, 2, 3, 4, 5, 6, 7]) {
+  for (final from in [1, 2, 3, 4, 5, 6, 7, 10]) {
     test(
       'schema $from upgrades to the current schema with empty progress storage',
       () async {
@@ -460,6 +464,7 @@ void main() {
           'progress_cycles',
           'progress_events',
           'progress_heads',
+          'progress_task_receipts',
         ]) {
           expect(
             await db.customSelect('SELECT * FROM $table').get(),

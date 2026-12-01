@@ -500,6 +500,163 @@ mixin _LocalProgressOperations on _$BlackgridDatabase
     return result;
   });
 
+  @override
+  Future<ProgressResult<Map<TaskLogMessageKey, TaskLogReceipt>>>
+  readTaskLogReceipts(Set<TaskLogMessageKey> keys) =>
+      _progressOperation(() => _taskLogReceipts(keys));
+
+  Future<Map<TaskLogMessageKey, TaskLogReceipt>> _taskLogReceipts(
+    Set<TaskLogMessageKey> keys,
+  ) async {
+    if (keys.isEmpty) return {};
+    if (keys.length > progressPageLimit) {
+      throw const FormatException('Too many task message identities');
+    }
+    final values = <Object>[];
+    for (final (folder, messageId) in keys) {
+      ProgressEventCodec.validateIdentity(folder);
+      ProgressEventCodec.validateIdentity(messageId);
+      values.add(folder);
+      values.add(messageId);
+    }
+    final rows = await _progressSelect(
+      'WITH keys(folder, message_id) AS (VALUES '
+      '${List.filled(keys.length, '(?, ?)').join(', ')}) '
+      'SELECT r.folder, r.message_id, r.is_backend, r.record_offset, '
+      '$_progressEventColumns FROM keys k CROSS JOIN progress_task_receipts r '
+      'ON r.folder = k.folder AND r.message_id = k.message_id '
+      'LEFT JOIN progress_events e ON e.event_id = r.first_event_id',
+      values,
+    );
+    final result = <TaskLogMessageKey, TaskLogReceipt>{};
+    for (final row in rows) {
+      final folder = row.read<String>('folder');
+      final mode = row.readNullable<String>('mode');
+      final cycle = row.readNullable<String>('cycle_id');
+      if (mode == null || cycle == null) {
+        throw StateError('Task receipt points to a missing progress event');
+      }
+      final scope = ProgressScope(
+        mode: GameMode.values.byName(mode),
+        cycleId: cycle,
+      );
+      final event = _decodeProgressRow(row, scope);
+      final record = LogRecordId(
+        folder,
+        row.read<int>('is_backend') == 1
+            ? LogFile.backend
+            : LogFile.pushNotifications,
+        row.read<int>('record_offset'),
+      );
+      if (!_isTaskLogEvent(event, record)) {
+        throw _ProgressAbort(
+          ProgressUnavailable(scope: scope, reason: 'Invalid task receipt'),
+        );
+      }
+      result[(folder, row.read<String>('message_id'))] = (
+        record: record,
+        event: event,
+      );
+    }
+    return result;
+  }
+
+  bool _isTaskLogEvent(ProgressEvent event, LogRecordId record) =>
+      record.offset >= 0 &&
+      event.source == ProgressSource.log &&
+      event.target.kind == ProgressEntityKind.task &&
+      event.target.field == ProgressField.state &&
+      event.value is ProgressTaskState &&
+      event.eventId == taskLogEventId(record, event.scope.cycleId);
+
+  @override
+  Future<ProgressResult<ProgressAppendResult>> appendTaskLogEvents(
+    ProgressScope scope,
+    List<TaskLogWrite> writes,
+  ) => _progressOperation(() async {
+    _checkProgressScope(scope);
+    if (writes.isEmpty || writes.length > progressPageLimit) {
+      throw const FormatException('Invalid task log batch size');
+    }
+    final keys = <TaskLogMessageKey>{};
+    for (final (:record, :event, :messageId) in writes) {
+      if (event.scope != scope || !_isTaskLogEvent(event, record)) {
+        throw const FormatException('Invalid task log event');
+      }
+      if (messageId != null) keys.add((record.folder, messageId));
+    }
+    final result = await transaction(() async {
+      final receipts = await _taskLogReceipts(keys);
+      final newReceipts = <TaskLogMessageKey, TaskLogReceipt>{};
+      final batch = <String, (ProgressEvent, String)>{};
+      for (final (:record, event: incoming, :messageId) in writes) {
+        var event = incoming;
+        if (messageId != null) {
+          final key = (record.folder, messageId);
+          final receipt = receipts[key] ?? newReceipts[key];
+          if (receipt == null) {
+            newReceipts[key] = (record: record, event: incoming);
+          } else {
+            final saved = receipt.event;
+            if (saved.target != incoming.target ||
+                saved.value != incoming.value ||
+                (receipt.record == record &&
+                    saved.occurredAtMs != incoming.occurredAtMs)) {
+              throw const _ProgressAbort(
+                ProgressIdentityConflict(
+                  'Task message ID has conflicting content',
+                ),
+              );
+            }
+            if (saved.scope.mode != scope.mode) continue;
+            // Recheck the selection in the write transaction: another store
+            // instance can claim a mirror after the controller's lookup.
+            if (receipt.record != record) {
+              event = ProgressEvent(
+                eventId: taskLogEventId(receipt.record, scope.cycleId)!,
+                deviceId: incoming.deviceId,
+                occurredAtMs: saved.occurredAtMs,
+                scope: scope,
+                source: saved.source,
+                target: saved.target,
+                value: saved.value,
+              );
+            }
+          }
+        }
+        final encoded = ProgressEventCodec.encode(event);
+        final previous = batch[event.eventId];
+        if (previous != null && previous.$2 != encoded) {
+          throw const _ProgressAbort(
+            ProgressIdentityConflict(
+              'Event ID is repeated with different content',
+            ),
+          );
+        }
+        batch[event.eventId] = (event, encoded);
+      }
+      final result = await _appendProgressInTransaction(scope, batch);
+      for (final MapEntry(key: (folder, messageId), value: receipt)
+          in newReceipts.entries) {
+        await into(progressTaskReceipts).insert(
+          ProgressTaskReceiptsCompanion.insert(
+            folder: folder,
+            messageId: messageId,
+            firstEventId: receipt.event.eventId,
+            isBackend: receipt.record.file == LogFile.backend,
+            recordOffset: receipt.record.offset,
+          ),
+        );
+      }
+      return result;
+    });
+    if (result.insertedCount != 0) {
+      _validatedProgressScope = scope;
+      _validatedProgressRevision = result.revision;
+    }
+    return result;
+  });
+
   void _checkProgressLimit(int limit) {
     if (limit < 1 || limit > progressPageLimit) {
       throw const _ProgressAbort(ProgressInvalidInput('Invalid page limit'));
