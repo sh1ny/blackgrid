@@ -163,7 +163,7 @@ void main() {
       await _progress(tester);
       expect(_inProgress('Next loyalty: 1'), findsOneWidget);
       expect(_inProgress('Player level: 15'), findsOneWidget);
-      expect(_inProgress('Standing: 0.2 · Unchecked'), findsOneWidget);
+      expect(_inProgress('Standing: 0.20 · Unchecked'), findsOneWidget);
       expect(
         find.descendant(of: _pane, matching: find.byType(TextField)),
         findsNothing,
@@ -321,7 +321,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('nav-quests')));
       await tester.pumpAndSettle();
       await _progress(tester);
-      expect(_inProgress('Standing: 0.0 · Unchecked'), findsOneWidget);
+      expect(_inProgress('Standing: 0.00 · Unchecked'), findsOneWidget);
       expect(_inProgress('Standing: Unknown · Unchecked'), findsOneWidget);
     },
   );

@@ -163,6 +163,7 @@ class _Loyalty extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (:currentLevel, :next) = loyalty;
+    final standing = next?.uncheckedStanding?.toStringAsFixed(2);
     return Padding(
       padding: const EdgeInsets.only(top: EmberSpace.md),
       child: Column(
@@ -173,10 +174,7 @@ class _Loyalty extends StatelessWidget {
           if (next != null) ...[
             Text('Next loyalty: ${next.level}', style: note),
             Text('Player level: ${next.playerLevel ?? 'Unknown'}', style: note),
-            Text(
-              'Standing: ${next.uncheckedStanding ?? 'Unknown'} · Unchecked',
-              style: note,
-            ),
+            Text('Standing: ${standing ?? 'Unknown'} · Unchecked', style: note),
           ] else if (currentLevel != null)
             Text('No next loyalty level', style: note),
         ],
