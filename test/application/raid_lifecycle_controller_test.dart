@@ -10,6 +10,8 @@ import 'package:targrid/domain/local_progress.dart';
 import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/task_log_records.dart';
+
 const _folder = 'log_2026.10.31_22-00-00_1.3.0.0.48484';
 const _version = '1.3.0.0.48484';
 
@@ -370,6 +372,67 @@ void main() {
       );
     }
   });
+
+  test('only the later push mirror publishes a failure transition', () async {
+    await write(
+      LogFile.application,
+      _profile('22:00:00.000') +
+          _line('application', 'Session mode: Pvp', '22:00:00.001'),
+    );
+    await write(
+      LogFile.backend,
+      backendTask('2026-10-31 22:00:01.000', 'quest', 'mirror', type: 11),
+    );
+    final (controller, reader, seen) = open();
+    final tasks = <List<TaskTransition>>[];
+    final subscription = controller.taskBatches.listen(tasks.add);
+    addTearDown(subscription.cancel);
+    await reader.bind(root.path);
+    expect(tasks.single.single.id.file, LogFile.backend);
+    expect(seen.whereType<TaskTransition>(), isEmpty);
+
+    await write(
+      LogFile.pushNotifications,
+      pushTask('2026-10-31 22:00:01.006', 'quest', 'mirror', type: 11),
+    );
+    await reader.rescan();
+    expect(tasks.expand((batch) => batch).map((task) => task.id.file), [
+      LogFile.backend,
+      LogFile.pushNotifications,
+    ]);
+    expect(
+      seen.whereType<TaskTransition>().single.id.file,
+      LogFile.pushNotifications,
+    );
+  });
+
+  test(
+    'backend-only failure reaches progress but not alert transitions',
+    () async {
+      await write(
+        LogFile.application,
+        _profile('22:00:00.000') +
+            _line('application', 'Session mode: Pvp', '22:00:00.001'),
+      );
+      await write(
+        LogFile.backend,
+        backendTask(
+          '2026-10-31 22:00:01.000',
+          'quest',
+          'backend-only',
+          type: 11,
+        ),
+      );
+      final (controller, reader, seen) = open();
+      final tasks = <List<TaskTransition>>[];
+      final subscription = controller.taskBatches.listen(tasks.add);
+      addTearDown(subscription.cancel);
+      await reader.bind(root.path);
+      expect(tasks.single.single.status, ProgressTaskStatus.failed);
+      expect(controller.state.phase, RaidPhase.inMenus);
+      expect(seen.whereType<TaskTransition>(), isEmpty);
+    },
+  );
 
   test('a new folder without its application log yet keeps the raid', () async {
     const next = 'log_2026.10.31_23-00-00_1.3.0.0.48484';

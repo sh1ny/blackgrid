@@ -32,11 +32,11 @@ final class FolderTaskRead {
   final bool unreadable;
 }
 
-/// Reads the application and push logs in [folderPath] without changing them.
+/// Reads the application, backend and push logs in [folderPath] read-only.
 ///
-/// Push is snapshotted before application; tasks wait for complete application
-/// consumption. Unreadable or incomplete application input yields no partial
-/// data. [snapshotStat] supplies an offline filesystem seam.
+/// Both task logs are snapshotted before application; tasks wait for complete
+/// application consumption. Unreadable input yields no partial tasks.
+/// [snapshotStat] supplies an offline filesystem seam.
 /// The default reader is safe to invoke from a separate isolate.
 Future<FolderTaskRead> readSessionFolderTasks(
   String folderPath, {
@@ -54,7 +54,7 @@ Future<FolderTaskRead> readSessionFolderTasks(
   try {
     final directory = Directory(folderPath);
     if (!await directory.exists()) return unreadable();
-    const kinds = [LogFile.application, LogFile.pushNotifications];
+    const kinds = LogFile.values;
     final files = await selectSessionLogFiles(directory, kinds);
     final snapshots = await statSessionLogSnapshot(files, stat: snapshotStat);
     for (final stat in snapshots.values) {
@@ -86,10 +86,7 @@ Future<FolderTaskRead> readSessionFolderTasks(
                 case ParsedNothing():
                   break;
                 case ParsedEvent(:final event):
-                  if (event is SessionModeChanged ||
-                      event is TaskStarted ||
-                      event is TaskFailed ||
-                      event is TaskFinished) {
+                  if (event is SessionModeChanged || event is RecordedTask) {
                     events.add(event);
                   }
               }

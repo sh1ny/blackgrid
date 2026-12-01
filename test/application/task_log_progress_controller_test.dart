@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:targrid/application/raid_timers_controller.dart';
+import 'package:targrid/application/raid_lifecycle_controller.dart';
 import 'package:targrid/application/task_log_progress_controller.dart';
 import 'package:targrid/data/game_log/session_folder_read.dart';
 import 'package:targrid/data/game_log/session_folders.dart';
@@ -50,18 +50,18 @@ FolderTaskRead _read(
   unreadable: unreadable,
 );
 
-class _Lifecycle extends ChangeNotifier implements RaidTimerLifecycleSource {
-  final _events = StreamController<RaidTransition>.broadcast(sync: true);
+class _Lifecycle extends ChangeNotifier implements TaskLogLifecycleSource {
+  final _events = StreamController<List<TaskTransition>>.broadcast(sync: true);
   @override
   RaidLifecycleState state = RaidLifecycleState.initial;
   @override
-  Stream<RaidTransition> get transitions => _events.stream;
+  Stream<List<TaskTransition>> get taskBatches => _events.stream;
   void setState({RaidPhase phase = RaidPhase.inMenus, String? folder}) {
     state = RaidLifecycleState(phase: phase, currentFolder: folder);
     notifyListeners();
   }
 
-  void publish(TaskTransition event) => _events.add(event);
+  void publish(TaskTransition event) => _events.add([event]);
   Future<void> close() async {
     await _events.close();
     dispose();

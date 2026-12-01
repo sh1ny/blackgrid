@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:targrid/application/local_progress_access.dart';
 import 'package:targrid/application/manual_progress_controller.dart';
+import 'package:targrid/application/raid_lifecycle_controller.dart';
 import 'package:targrid/application/raid_timers_controller.dart';
 import 'package:targrid/application/task_log_progress_controller.dart';
 import 'package:targrid/data/database.dart';
@@ -1538,8 +1539,7 @@ class _WriteRaceStore extends BlackgridDatabase {
   }
 }
 
-class _WipeLifecycle extends ChangeNotifier
-    implements RaidTimerLifecycleSource {
+class _WipeLifecycle extends ChangeNotifier implements TaskLogLifecycleSource {
   @override
   final state = RaidLifecycleState(
     phase: RaidPhase.inMenus,
@@ -1547,7 +1547,7 @@ class _WipeLifecycle extends ChangeNotifier
   );
 
   @override
-  Stream<RaidTransition> get transitions => const Stream.empty();
+  Stream<List<TaskTransition>> get taskBatches => const Stream.empty();
 }
 
 class _WriteRace {

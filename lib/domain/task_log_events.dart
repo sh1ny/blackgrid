@@ -12,7 +12,13 @@ ProgressEvent? taskLogEvent({
   if (mode == null || mode == GameMode.unknown) return null;
 
   final id = transition.id;
-  final eventId = 'log1|$cycleId|${id.folder}|pushNotifications|${id.offset}';
+  final file = switch (id.file) {
+    LogFile.backend => 'backend',
+    LogFile.pushNotifications => 'pushNotifications',
+    LogFile.application => null,
+  };
+  if (file == null) return null;
+  final eventId = 'log1|$cycleId|${id.folder}|$file|${id.offset}';
   try {
     ProgressEventCodec.validateIdentity(eventId);
     ProgressEventCodec.validateIdentity(cycleId);

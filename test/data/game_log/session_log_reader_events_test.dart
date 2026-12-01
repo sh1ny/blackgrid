@@ -8,6 +8,8 @@ import 'package:targrid/domain/map_session.dart';
 import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:test/test.dart';
 
+import '../../support/task_log_records.dart';
+
 const _older = 'log_2026.10.30_20-27-43_1.3.0.0.48484';
 const _newer = 'log_2026.10.31_21-21-11_1.3.0.0.48484';
 const _version = '1.3.0.0.48484';
@@ -438,6 +440,66 @@ void main() {
   });
 
   test(
+    'raid exit publishes while backend task waits for application',
+    () async {
+      final application = await write(
+        _newer,
+        'application_000.log',
+        _app('Session mode: Pvp'),
+      );
+      final backend = await write(_newer, 'backend_000.log', '');
+      await withoutWatcher(() async {
+        await reader.bind(root.path);
+        await application.writeAsString(
+          _app('Session mode: Pve', '21:30:01.000').trimRight(),
+          mode: FileMode.append,
+          flush: true,
+        );
+        await backend.writeAsString(
+          backendTask('2026-10-31 21:30:02.000', 'quest', 'message') +
+              _backendExit('t1', '21:30:03.000'),
+          flush: true,
+        );
+        await reader.rescan();
+        expect(records().whereType<RaidExit>(), hasLength(1));
+        expect(taskTransitions(), isEmpty);
+        await application.writeAsString(
+          '\n',
+          mode: FileMode.append,
+          flush: true,
+        );
+        await reader.rescan();
+        expect(taskTransitions().single.mode, GameMode.pve);
+        expect(records().whereType<RaidExit>(), hasLength(1));
+      });
+    },
+  );
+
+  test('rewritten backend retires tasks still waiting for mode', () async {
+    final application = await write(
+      _newer,
+      'application_000.log',
+      _app('Session mode: Pvp').trimRight(),
+    );
+    final backend = await write(
+      _newer,
+      'backend_000.log',
+      backendTask('2026-10-31 21:30:01.000', 'retired-quest', 'msg-old'),
+    );
+    await withoutWatcher(() async {
+      await reader.bind(root.path);
+      expect(taskTransitions(), isEmpty);
+      await backend.writeAsString(
+        backendTask('2026-10-31 21:30:01.000', 'active-quest', 'msg-new'),
+        flush: true,
+      );
+      await application.writeAsString('\n', mode: FileMode.append, flush: true);
+      await reader.rescan();
+      expect(taskTransitions().single.taskId, 'active-quest');
+    });
+  });
+
+  test(
     'live snapshot never publishes a task ahead of its mode evidence',
     () async {
       final application = await write(
@@ -446,6 +508,7 @@ void main() {
         _app('Session mode: Pvp'),
       );
       final push = await write(_newer, 'push-notifications_000.log', '');
+      final backend = await write(_newer, 'backend_000.log', '');
       var appendAtSnapshot = true;
       await reader.close();
       reader = newReader(
@@ -463,6 +526,15 @@ void main() {
               mode: FileMode.append,
               flush: true,
             );
+            await backend.writeAsString(
+              backendTask(
+                '2026-10-31 21:30:03.000',
+                'backend-quest',
+                'message',
+              ),
+              mode: FileMode.append,
+              flush: true,
+            );
           }
           return snapshot;
         },
@@ -476,11 +548,13 @@ void main() {
         );
         await reader.rescan();
         final live = taskTransitions();
-        expect(live.single.mode, GameMode.pve);
+        expect(live.map((task) => task.mode), [GameMode.pve, GameMode.pve]);
         final replay = await readSessionFolderTasks('${root.path}/$_newer');
         expect(
           live.map((task) => (task.id, task.time, task.mode)),
-          replay.tasks.map((task) => (task.id, task.time, task.mode)),
+          unorderedEquals(
+            replay.tasks.map((task) => (task.id, task.time, task.mode)),
+          ),
         );
       });
     },

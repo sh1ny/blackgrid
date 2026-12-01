@@ -14,7 +14,7 @@ import '../domain/quest_state_aliases.dart';
 import '../domain/raid_lifecycle.dart';
 import '../domain/task_log_events.dart';
 import 'local_progress_access.dart';
-import 'raid_timers_controller.dart';
+import 'raid_lifecycle_controller.dart';
 
 /// The operation that produced a log-reading result.
 enum TaskLogRunKind { catchUp, replay, newWipe }
@@ -205,7 +205,7 @@ class TaskLogProgressController extends ChangeNotifier
        _folderReader = folderReader ?? _readInIsolate,
        _clock = clock ?? DateTime.now,
        _newId = newId ?? newProgressId {
-    _subscription = _lifecycle.transitions.listen(_onTransition);
+    _subscription = _lifecycle.taskBatches.listen(_onTaskBatch);
     _lifecycle.addListener(_onLifecycle);
     ready = enqueueProgress(_load);
     _onLifecycle();
@@ -213,14 +213,14 @@ class TaskLogProgressController extends ChangeNotifier
 
   final LocalProgressStore _store;
   final ProgressWipeStore _wipeStore;
-  final RaidTimerLifecycleSource _lifecycle;
+  final TaskLogLifecycleSource _lifecycle;
   final String Function() _logRoot;
   final Future<List<SessionFolder>> Function(String) _folderLister;
   final Future<FolderTaskRead> Function(String) _folderReader;
   final DateTime Function() _clock;
   final String Function() _newId;
   final QuestStateAliases Function(GameMode)? _questAliases;
-  late final StreamSubscription<RaidTransition> _subscription;
+  late final StreamSubscription<List<TaskTransition>> _subscription;
   Future<void> _queue = Future.value();
   Future<void>? _runFuture;
   Future<void>? _closing;
@@ -632,8 +632,14 @@ class TaskLogProgressController extends ChangeNotifier
     }
   }
 
-  void _onTransition(RaidTransition transition) {
-    if (_closed || transition is! TaskTransition) return;
+  void _onTaskBatch(List<TaskTransition> batch) {
+    if (_closed) return;
+    for (final transition in batch) {
+      _onTransition(transition);
+    }
+  }
+
+  void _onTransition(TaskTransition transition) {
     final mode = transition.mode;
     if (mode == null || mode == GameMode.unknown) {
       _liveNoMode++;
