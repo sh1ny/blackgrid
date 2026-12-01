@@ -203,6 +203,69 @@ void main() {
     expect(restored.toJson(), stored);
   });
 
+  test('keeps distinct trader requirements through catalog storage', () {
+    final catalog = ProgressCatalog(
+      tasks: const [],
+      stations: const [],
+      traders: [
+        CatalogTraderLevels(
+          id: 'fence',
+          name: 'Fence',
+          levels: [0, 1, 2],
+          levelRequirements: const {
+            0: (playerLevel: 1, standing: 0.0, commerce: 0),
+            1: (playerLevel: 5, standing: null, commerce: 3000),
+            2: (playerLevel: null, standing: 6.0, commerce: null),
+          },
+        ),
+      ],
+    );
+    final stored = _jsonCopy(catalog.toJson());
+    final restored = ProgressCatalog.fromJson(stored).traders!.single;
+
+    expect(stored['formatVersion'], 1);
+    expect(restored.levels, [0, 1, 2]);
+    expect(restored.levelRequirements, {
+      0: (playerLevel: 1, standing: 0.0, commerce: 0),
+      1: (playerLevel: 5, standing: null, commerce: 3000),
+      2: (playerLevel: null, standing: 6.0, commerce: null),
+    });
+  });
+
+  test('loads original trader rank lists with unknown requirements', () {
+    final stored = _jsonCopy(_catalog().toJson())
+      ..['traders'] = [
+        {
+          'id': 'prapor',
+          'name': 'Prapor',
+          'levels': [1, 2, 3, 4],
+        },
+      ];
+    final restored = ProgressCatalog.fromJson(stored);
+
+    expect(restored.tasksById['bear']!.name, 'Bear task');
+    final prapor = restored.traders!.single;
+    expect(prapor.levels, [1, 2, 3, 4]);
+    expect(prapor.levelRequirements[2], isNull);
+  });
+
+  test('rejects stored trader requirements keyed by an invalid rank', () {
+    for (final invalid in ['abc', '01', '3']) {
+      final stored = _jsonCopy(_catalog().toJson())
+        ..['traders'] = [
+          {
+            'id': 'fence',
+            'name': 'Fence',
+            'levels': [0, 1, 2],
+            'levelRequirements': {
+              invalid: {'commerce': 0},
+            },
+          },
+        ];
+      expect(() => ProgressCatalog.fromJson(stored), throwsFormatException);
+    }
+  });
+
   test('catalog stored without other requirements and delays loads them as unknown', () {
     final json = _jsonCopy(_catalog().toJson());
     for (final task in json['tasks'] as List<dynamic>) {

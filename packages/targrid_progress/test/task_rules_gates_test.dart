@@ -185,6 +185,9 @@ void main() {
           'a',
           traderRequirements: [loyalty('t', comparison, threshold)],
         ),
+        traders: [
+          CatalogTraderLevels(id: 't', name: 'Trader', levels: [1, 2]),
+        ],
       );
       expect(
         result.status,
@@ -203,6 +206,84 @@ void main() {
               ],
         reason: '$comparison $threshold',
       );
+    }
+  });
+
+  test('distinguishes unset, zero and one for a trader with rank zero', () {
+    final quest = testTask(
+      'a',
+      traderRequirements: [loyalty('fence', Comparison.atLeast, 1)],
+    );
+    final traders = [
+      CatalogTraderLevels(id: 'fence', name: 'Fence', levels: [0, 1, 2]),
+    ];
+    final unset = evaluateTestTask(quest, traders: traders);
+    expect(unset.status, AvailabilityStatus.locked);
+    expect(unset.checked, isEmpty);
+    expect(unset.unchecked, [
+      const LoyaltyUnset(
+        traderId: 'fence',
+        comparison: Comparison.atLeast,
+        required: 1,
+      ),
+    ]);
+    final zero = evaluateTestTask(
+      quest,
+      traders: traders,
+      progress: PlayerProgress(traderLoyalty: {'fence': 0}),
+    );
+    expect(zero.status, AvailabilityStatus.locked);
+    expect(zero.checked, [
+      const LoyaltyTooLow(
+        traderId: 'fence',
+        comparison: Comparison.atLeast,
+        required: 1,
+        actual: 0,
+      ),
+    ]);
+    expect(zero.unchecked, isEmpty);
+    final one = evaluateTestTask(
+      quest,
+      traders: traders,
+      progress: PlayerProgress(traderLoyalty: {'fence': 1}),
+    );
+    expect(one.status, AvailabilityStatus.available);
+    expect(one.checked, isEmpty);
+    expect(one.unchecked, isEmpty);
+  });
+
+  test('unknown catalog levels do not establish a positive floor', () {
+    for (final traders in [
+      null,
+      [CatalogTraderLevels(id: 't', name: 'Trader')],
+    ]) {
+      for (final (comparison, threshold, status) in [
+        (Comparison.atLeast, 0, AvailabilityStatus.available),
+        (Comparison.atLeast, 1, AvailabilityStatus.locked),
+        (Comparison.greaterThan, 0, AvailabilityStatus.locked),
+      ]) {
+        final result = evaluateTestTask(
+          testTask(
+            'a',
+            traderRequirements: [loyalty('t', comparison, threshold)],
+          ),
+          traders: traders,
+        );
+        expect(result.status, status);
+        expect(result.checked, isEmpty);
+        expect(
+          result.unchecked,
+          status == AvailabilityStatus.available
+              ? isEmpty
+              : [
+                  LoyaltyUnset(
+                    traderId: 't',
+                    comparison: comparison,
+                    required: threshold,
+                  ),
+                ],
+        );
+      }
     }
   });
 

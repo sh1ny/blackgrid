@@ -53,7 +53,7 @@ class _Mode extends ChangeNotifier {
 }
 
 class _Catalog extends ChangeNotifier implements RaidTimerCatalogSource {
-  _Catalog(this.mode) {
+  _Catalog(this.mode, {List<CatalogTraderLevels>? traders}) {
     snapshot = CatalogSnapshot(
       mode: mode,
       revision: 'fixture',
@@ -63,9 +63,11 @@ class _Catalog extends ChangeNotifier implements RaidTimerCatalogSource {
       requirements: const [],
       progressCatalog: ProgressCatalog(
         tasks: [CatalogTask(id: 'debut', name: 'Debut')],
-        traders: [
-          CatalogTraderLevels(id: 'prapor', name: 'Prapor', levels: [1, 2]),
-        ],
+        traders:
+            traders ??
+            [
+              CatalogTraderLevels(id: 'prapor', name: 'Prapor', levels: [1, 2]),
+            ],
         stations: [
           HideoutStation(
             id: 'workbench',
@@ -208,9 +210,9 @@ class _Access extends ChangeNotifier implements LocalProgressAccess {
 }
 
 class _Rig {
-  _Rig(GameMode initialMode)
+  _Rig(GameMode initialMode, {List<CatalogTraderLevels>? traders})
     : mode = _Mode(initialMode),
-      catalog = _Catalog(initialMode) {
+      catalog = _Catalog(initialMode, traders: traders) {
     controller = ManualProgressController(
       access: access,
       catalog: catalog,
@@ -471,6 +473,58 @@ void main() {
       _task,
       const ProgressUnset(),
     ));
+  });
+
+  testWidgets('Fence selects a catalog level zero and can clear it', (
+    tester,
+  ) async {
+    final catalog = parseProgressCatalog(
+      const {'tasks': <String, Object?>{}},
+      const <String, Object?>{},
+      const {'fence'},
+      null,
+      null,
+      rawTraders: const {
+        'fence': {
+          'id': 'fence',
+          'normalizedName': 'Fence',
+          'levels': [
+            {'level': 2},
+            {'level': 0},
+            {'level': 1},
+          ],
+        },
+      },
+    );
+    const target = ProgressTarget(
+      kind: ProgressEntityKind.trader,
+      id: 'fence',
+      field: ProgressField.loyalty,
+    );
+    final rig = _Rig(GameMode.pve, traders: catalog.traders);
+    rig.access.addWipe(GameMode.pve);
+    await _pump(tester, rig);
+
+    await _choose(tester, 'trader-fence', '0');
+    expect(rig.access.writes.single, (
+      GameMode.pve,
+      target,
+      const ProgressInteger(0),
+    ));
+    expect(
+      tester.widget<DropdownButton<int>>(_control('trader-fence')).value,
+      0,
+    );
+    expect(_within(_row('trader-fence'), 'Set by hand'), findsOneWidget);
+
+    await tester.tap(_within(_row('trader-fence'), 'Clear'));
+    await tester.pumpAndSettle();
+    expect(rig.access.writes.last, (
+      GameMode.pve,
+      target,
+      const ProgressUnset(),
+    ));
+    expect(_within(_row('trader-fence'), 'Set by hand'), findsNothing);
   });
 
   testWidgets('clear, undo and redo act on the selected value', (tester) async {

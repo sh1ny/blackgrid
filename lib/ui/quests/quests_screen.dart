@@ -10,11 +10,12 @@ import '../labels.dart';
 import 'quest_canvas.dart';
 import 'quest_navigation.dart';
 import 'quest_node_menu.dart';
+import 'quest_progress_view.dart';
 import 'quest_search.dart';
 import 'quest_tree_layout.dart';
 import 'quest_visuals.dart';
 
-/// The trader picker, quest search and interactive dependency canvas.
+/// The Quests area's interactive tree and read-only Progress view.
 class QuestsScreen extends StatefulWidget {
   /// Creates the area over the view shared with the inspector.
   const QuestsScreen({
@@ -37,7 +38,7 @@ class QuestsScreen extends StatefulWidget {
   QuestsScreenState createState() => QuestsScreenState();
 }
 
-/// Owns the graph's geometry, scroll offsets and keyboard focus.
+/// Owns the current view, graph geometry, scroll offsets and keyboard focus.
 class QuestsScreenState extends State<QuestsScreen> {
   final _viewport = GlobalKey();
   final _menu = GlobalKey<QuestNodeMenuState>();
@@ -55,19 +56,44 @@ class QuestsScreenState extends State<QuestsScreen> {
   Size _nodeSize = const Size(188, 44);
   QuestScrollRequest? _handledScroll;
   bool _scrollScheduled = false;
+  bool _showingProgress = false;
 
   QuestTreeController get _q => widget.controller;
 
-  /// Focuses the area's enabled search field.
+  /// Opens Tree and focuses its search field when search is available.
   void focusSearch() {
+    if (_showTree()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_showingProgress) _focusTreeSearch();
+      });
+    } else {
+      _focusTreeSearch();
+    }
+  }
+
+  void _focusTreeSearch() {
     if (_q.areaState is QuestReady) _searchFocus.requestFocus();
+  }
+
+  /// Opens Tree and reveals a quest requested by the inspector.
+  void openQuest(String id) {
+    _showTree();
+    _q.openQuest(id);
+  }
+
+  bool _showTree() {
+    if (!_showingProgress) return false;
+    setState(() => _showingProgress = false);
+    return true;
   }
 
   /// Restores the requested node, falling back to the first drawn one.
   ///
   /// Returns false if the shell should focus the inspector toggle instead.
   bool restoreQuestFocus(String id) {
-    if (_q.view == null || _navigation == null) return false;
+    if (_showingProgress || _q.view == null || _navigation == null) {
+      return false;
+    }
     final target = _q.view!.contains(id) ? id : _navigation!.first;
     if (target == null) return false;
     _q.focusQuest(target);
@@ -314,9 +340,56 @@ class QuestsScreenState extends State<QuestsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: SegmentedButton<bool>(
+          segments: const [
+            ButtonSegment(
+              value: false,
+              label: Text('Tree', key: ValueKey('quest-view-tree')),
+            ),
+            ButtonSegment(
+              value: true,
+              label: Text('Progress', key: ValueKey('quest-view-progress')),
+            ),
+          ],
+          selected: {_showingProgress},
+          showSelectedIcon: false,
+          onSelectionChanged: (selected) =>
+              setState(() => _showingProgress = selected.single),
+        ),
+      ),
+      const SizedBox(height: EmberSpace.sm),
+      Expanded(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Offstage(
+              offstage: _showingProgress,
+              child: ExcludeFocus(
+                excluding: _showingProgress,
+                child: _tree(context),
+              ),
+            ),
+            if (_showingProgress)
+              _QuestPane(
+                child: QuestProgressView(
+                  key: const ValueKey('quest-progress'),
+                  controller: _q,
+                  onOpenItemData: widget.onOpenItemData,
+                ),
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
+
+  Widget _tree(BuildContext context) {
     final q = _q;
-    final colors = context.ember;
     final area = q.areaState;
     _measureNode(context);
     return Column(
@@ -374,55 +447,39 @@ class QuestsScreenState extends State<QuestsScreen> {
           const SizedBox(height: 10),
         ],
         Expanded(
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              color: colors.panel,
-              borderRadius: BorderRadius.circular(EmberRadius.l),
-              border: Border.all(color: colors.hairline),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(1),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(EmberRadius.l - 1),
-                child: switch (area) {
-                  QuestReady() => _ready(q.view!, q.currentTrader!),
-                  QuestNoMode() => const Center(
-                    child: Text('Choose a game mode'),
-                  ),
-                  QuestLoading() => const Center(
-                    child: Text('Loading quest data'),
-                  ),
-                  QuestNoData() => Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          'No quest data for ${modeLabel(q.mode)} yet',
-                          style: EmberType.title,
-                        ),
-                        OutlinedButton(
-                          onPressed: widget.onOpenItemData,
-                          child: const Text('Open item data in Settings'),
-                        ),
-                      ],
+          child: _QuestPane(
+            child: switch (area) {
+              QuestReady() => _ready(q.view!, q.currentTrader!),
+              QuestNoMode() => const Center(child: Text('Choose a game mode')),
+              QuestLoading() => const Center(child: Text('Loading quest data')),
+              QuestNoData() => Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'No quest data for ${modeLabel(q.mode)} yet',
+                      style: EmberType.title,
                     ),
-                  ),
-                  QuestInvalid(:final cause) => Align(
-                    alignment: Alignment.topCenter,
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: _QuestBanner(
-                        title:
-                            "Quest prerequisites in this data can't be drawn",
-                        message:
-                            '$cause Prices, item advice and quest progress are not affected. Refreshing item data may fix it.',
-                        action: widget.onOpenItemData,
-                      ),
+                    OutlinedButton(
+                      onPressed: widget.onOpenItemData,
+                      child: const Text('Open item data in Settings'),
                     ),
-                  ),
-                },
+                  ],
+                ),
               ),
-            ),
+              QuestInvalid(:final cause) => Align(
+                alignment: Alignment.topCenter,
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: _QuestBanner(
+                    title: "Quest prerequisites in this data can't be drawn",
+                    message:
+                        '$cause Prices, item advice and quest progress are not affected. Refreshing item data may fix it.',
+                    action: widget.onOpenItemData,
+                  ),
+                ),
+              ),
+            },
           ),
         ),
       ],
@@ -636,6 +693,31 @@ class QuestsScreenState extends State<QuestsScreen> {
         onSelect: () => _pick(id),
         onDetails: () => _details(id),
         onMenu: (event) => _openMenu(id, event.globalPosition),
+      ),
+    );
+  }
+}
+
+class _QuestPane extends StatelessWidget {
+  const _QuestPane({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.ember;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.panel,
+        borderRadius: BorderRadius.circular(EmberRadius.l),
+        border: Border.all(color: colors.hairline),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(1),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(EmberRadius.l - 1),
+          child: child,
+        ),
       ),
     );
   }

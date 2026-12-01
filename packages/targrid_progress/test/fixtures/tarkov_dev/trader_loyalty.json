@@ -1,0 +1,28 @@
+{
+  "source": "https://json.tarkov.dev/regular/traders",
+  "captureDate": "2026-11-05",
+  "sourceSha256": "dfd4b4bdd4be65ece0f875bad6a1bc41f7f8d9cdce931852b3b89aea89401ebd",
+  "data": {
+    "54cb50c76803fa8b248b4571": {
+      "id": "54cb50c76803fa8b248b4571",
+      "name": "54cb50c76803fa8b248b4571 Nickname",
+      "normalizedName": "prapor",
+      "levels": [
+        {"level": 1, "requiredPlayerLevel": 0, "requiredReputation": 0, "requiredCommerce": 0},
+        {"level": 2, "requiredPlayerLevel": 6, "requiredReputation": 0.7, "requiredCommerce": 0},
+        {"level": 3, "requiredPlayerLevel": 21, "requiredReputation": 2.7, "requiredCommerce": 0},
+        {"level": 4, "requiredPlayerLevel": 36, "requiredReputation": 7.9, "requiredCommerce": 0}
+      ]
+    },
+    "579dc571d53a0658a154fbec": {
+      "id": "579dc571d53a0658a154fbec",
+      "name": "579dc571d53a0658a154fbec Nickname",
+      "normalizedName": "fence",
+      "levels": [
+        {"level": 0, "requiredPlayerLevel": 1, "requiredReputation": 0, "requiredCommerce": 0},
+        {"level": 1, "requiredPlayerLevel": 1, "requiredReputation": 0, "requiredCommerce": 0},
+        {"level": 2, "requiredPlayerLevel": 1, "requiredReputation": 6, "requiredCommerce": 0}
+      ]
+    }
+  }
+}
