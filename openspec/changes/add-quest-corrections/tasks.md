@@ -4,14 +4,14 @@
 
 | Requirement | Scenario | Test file | Test name | State |
 |---|---|---|---|---|
-| task-catalog → Quest corrections come from recorded task screen observations | An owner observation is scoped to one mode | `test/application/catalog_controller_quest_corrections_test.dart` | mode correction does not change catalog requests | red |
-| task-catalog → Quest corrections come from recorded task screen observations | Unreadable corrections leave source data available | `test/application/catalog_controller_quest_corrections_test.dart` | bad or unreadable corrections leave the upstream catalog usable | red |
+| task-catalog → Quest corrections come from recorded task screen observations | An owner observation is scoped to one mode | `test/application/catalog_controller_quest_corrections_test.dart` | mode correction does not change catalog requests | green |
+| task-catalog → Quest corrections come from recorded task screen observations | Unreadable corrections leave source data available | `test/application/catalog_controller_quest_corrections_test.dart` | bad or unreadable corrections leave the upstream catalog usable | green |
 | task-catalog → Quest corrections come from recorded task screen observations | An example is not a production correction | `test/data/quest_corrections_test.dart` | production asset validates without bundling the synthetic example | green |
 | task-catalog → Correction keys fit the progress ledger | An authored objective uses the full slug length | `test/data/quest_corrections_test.dart` | maximum authored identity lengths fit the ledger | green |
 | task-catalog → Correction keys fit the progress ledger | A correction key exceeds the slug limit | `test/data/quest_corrections_test.dart` | oversize quest, objective and retired slugs reject the file | green |
-| task-catalog → Quest corrections change the quest view without changing its source snapshot | A corrected quest replaces the original once | `test/application/catalog_controller_quest_corrections_test.dart` | corrected quest replaces the visible row but not the source snapshot | red |
-| task-catalog → Quest corrections change the quest view without changing its source snapshot | A missing quest appears once on cached and fresh loads | `test/application/catalog_controller_quest_corrections_test.dart` | a missing quest appears once in both cached and fresh views | red |
-| task-catalog → Quest corrections change the quest view without changing its source snapshot | The upstream task catalog is not usable | `test/application/catalog_controller_quest_corrections_test.dart` | missing task catalog does not publish a partial correction-only view | red |
+| task-catalog → Quest corrections change the quest view without changing its source snapshot | A corrected quest replaces the original once | `test/application/catalog_controller_quest_corrections_test.dart` | corrected quest replaces the visible row but not the source snapshot | green |
+| task-catalog → Quest corrections change the quest view without changing its source snapshot | A missing quest appears once on cached and fresh loads | `test/application/catalog_controller_quest_corrections_test.dart` | a missing quest appears once in both cached and fresh views | green |
+| task-catalog → Quest corrections change the quest view without changing its source snapshot | The upstream task catalog is not usable | `test/application/catalog_controller_quest_corrections_test.dart` | missing task catalog does not publish a partial correction-only view | green |
 | task-catalog → Quest corrections change the quest view without changing its source snapshot | Advice keeps raw task state after a handoff | `test/application/quest_progress_handoff_test.dart` | quest handoff leaves the keep-sell result based on raw state | red |
 | task-catalog → Quest corrections change the quest view without changing its source snapshot | Spoken quest reminders do not use joined state | `test/application/quest_progress_handoff_test.dart` | a provisional started state does not emit a spoken quest reminder | red |
 | task-catalog → Matched quests take their official identity once | Source adds the previously missing quest | `test/data/quest_corrections_test.dart` | only the official quest remains when the source catches up | green |
@@ -41,8 +41,8 @@
 
 ## 2. Catalog publication and reporting
 
-- [ ] 2.1 Write the `catalog_controller_quest_corrections_test.dart` cases from the test map and a Settings fixture that finds the caught-up diagnostic. Include a late cached completion versus a newer accepted refresh. Run the new cases red.
-- [ ] 2.2 Wire the one-time bundled file read and effective view into both accepted catalog paths; keep cache contents, requests and freshness unchanged. Show diagnostics under Item and map data. Run the new cases green and rerun the existing catalog-controller, cached-store and Settings catalog cases.
+- [x] 2.1 Write the `catalog_controller_quest_corrections_test.dart` cases from the test map and a Settings fixture that finds the caught-up diagnostic. Include a late cached completion versus a newer accepted refresh. Run the new cases red.
+- [x] 2.2 Wire the one-time bundled file read and effective view into both accepted catalog paths; keep cache contents, requests and freshness unchanged. Show diagnostics under Item and map data. Run the new cases green and rerun the existing catalog-controller, cached-store and Settings catalog cases.
 
 ## 3. Guarded ledger Undo
 

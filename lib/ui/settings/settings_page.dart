@@ -433,6 +433,7 @@ class _SettingsPageState extends State<SettingsPage> {
       ?catalog.error,
       for (final failure in catalog.snapshot?.localizationErrors ?? const [])
         'Some item names could not be loaded: $failure',
+      ...catalog.questCorrectionDiagnostics,
     ];
     final itemDataMessage = problems.isEmpty ? null : problems.join('\n');
     return [
