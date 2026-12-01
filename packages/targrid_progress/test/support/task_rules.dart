@@ -41,13 +41,16 @@ CatalogTask testTask(
 );
 
 /// Creates a catalog in the supplied task order.
-ProgressCatalog testCatalog(Iterable<CatalogTask> tasks) =>
-    ProgressCatalog(tasks: tasks, stations: const []);
+ProgressCatalog testCatalog(
+  Iterable<CatalogTask> tasks, {
+  Iterable<CatalogTraderLevels>? traders,
+}) => ProgressCatalog(tasks: tasks, stations: const [], traders: traders);
 
 /// Evaluates a task with catalog-owned prerequisite and alternative IDs.
 TaskAvailability evaluateTestTask(
   CatalogTask task, {
   PlayerProgress? progress,
+  Iterable<CatalogTraderLevels>? traders,
   ProgressMode mode = ProgressMode.regular,
 }) => evaluateTasks(
   testCatalog([
@@ -60,7 +63,7 @@ TaskAvailability evaluateTestTask(
         alternative.taskId,
     })
       if (id != task.id) testTask(id),
-  ]),
+  ], traders: traders),
   mode,
   progress ?? PlayerProgress(),
   table: testEditionTable,

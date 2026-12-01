@@ -78,7 +78,13 @@ Future<void> pumpQuests(
             ),
           ),
           if (inspector)
-            SizedBox(width: 350, child: QuestInspector(controller: controller)),
+            SizedBox(
+              width: 350,
+              child: QuestInspector(
+                controller: controller,
+                onOpenQuest: controller.openQuest,
+              ),
+            ),
         ],
       ),
     ),

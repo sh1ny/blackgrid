@@ -229,11 +229,13 @@ ProgressCatalog parseProgressCatalog(
   CatalogTraderLevels trader(Map<String, dynamic> wire) {
     final id = _id(wire['id']);
     final normalized = _text(wire['normalizedName']);
+    final levels = _traderLevels(wire['levels']);
     return CatalogTraderLevels(
       id: id,
       name: _translation(traderDictionary, wire['name']) ?? normalized ?? id,
       normalizedName: normalized,
-      levels: _traderLevels(wire['levels']),
+      levels: levels?.numbers,
+      levelRequirements: levels?.requirements ?? const {},
     );
   }
 
@@ -246,15 +248,35 @@ ProgressCatalog parseProgressCatalog(
   );
 }
 
-List<int>? _traderLevels(Object? value) {
+({List<int> numbers, Map<int, TraderLevelRequirements> requirements})?
+_traderLevels(Object? value) {
   if (value is! List<Object?> || value.isEmpty) return null;
   final seen = <int>{};
+  Map<int, TraderLevelRequirements>? requirements;
   for (final row in value) {
     if (row is! Map<String, dynamic>) return null;
     final level = _integer(row['level']);
-    if (level == null || level < 1 || !seen.add(level)) return null;
+    if (level == null || level < 0 || !seen.add(level)) return null;
+    final playerLevel = _nonnegativeInteger(row['requiredPlayerLevel']);
+    final standing = _number(row['requiredReputation'])?.toDouble();
+    final commerce = _nonnegativeInteger(row['requiredCommerce']);
+    if (playerLevel != null || standing != null || commerce != null) {
+      (requirements ??= {})[level] = (
+        playerLevel: playerLevel,
+        standing: standing,
+        commerce: commerce,
+      );
+    }
   }
-  return seen.toList()..sort();
+  return (
+    numbers: seen.toList()..sort(),
+    requirements: requirements ?? const {},
+  );
+}
+
+int? _nonnegativeInteger(Object? value) {
+  final number = _integer(value);
+  return number != null && number >= 0 ? number : null;
 }
 
 Iterable<CatalogItemReward>? _itemRewards(Object? value) {

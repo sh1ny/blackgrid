@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:targrid_progress/targrid_progress.dart';
 import 'package:test/test.dart';
 
@@ -29,7 +32,7 @@ Map<String, dynamic> _trader(
 };
 
 void main() {
-  test('keeps trader levels in ascending order', () {
+  test('keeps source trader levels in ascending order, including zero', () {
     final catalog = _parseTraders({
       'trader-a': _trader('trader-a', 'prapor-name', 'prapor', [
         {'level': 4},
@@ -38,9 +41,9 @@ void main() {
         {'level': 2},
       ]),
       'trader-b': _trader('trader-b', 'fence-name', 'fence', [
-        {'level': 3},
-        {'level': 1},
         {'level': 2},
+        {'level': 0},
+        {'level': 1},
       ]),
     });
 
@@ -51,12 +54,12 @@ void main() {
     expect(traders['trader-a']!.levels, [1, 2, 3, 4]);
     expect(traders['trader-b']!.name, 'Fence');
     expect(traders['trader-b']!.normalizedName, 'fence');
-    expect(traders['trader-b']!.levels, [1, 2, 3]);
+    expect(traders['trader-b']!.levels, [0, 1, 2]);
     expect(catalog.tasks.single.id, 'task-a');
     expect(catalog.stations.single.id, 'station-a');
   });
 
-  test('missing or non-positive levels become unknown', () {
+  test('missing or invalid level numbers become unknown', () {
     final malformed = <String, Map<String, dynamic>>{
       'missing': <String, dynamic>{},
       'null': {'levels': null},
@@ -71,11 +74,6 @@ void main() {
         'levels': [
           {'level': 1},
           {'level': 2.5},
-        ],
-      },
-      'zero': {
-        'levels': [
-          {'level': 0},
         ],
       },
       'negative': {
@@ -116,6 +114,58 @@ void main() {
       expect(catalog.tasks.single.id, 'task-a', reason: entry.key);
       expect(catalog.stations.single.id, 'station-a', reason: entry.key);
     }
+  });
+
+  test(
+    'keeps frozen player level, standing and zero commerce for each rank',
+    () {
+      final fixture = jsonDecode(
+        File('test/fixtures/tarkov_dev/trader_loyalty.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
+      final catalog = _parseTraders(fixture['data'] as Map<String, dynamic>);
+      final traders = {
+        for (final trader in catalog.traders!) trader.normalizedName: trader,
+      };
+      final fence = traders['fence']!;
+      expect(fence.levels, [0, 1, 2]);
+      expect(fence.levelRequirements[0], (
+        playerLevel: 1,
+        standing: 0.0,
+        commerce: 0,
+      ));
+      expect(fence.levelRequirements[2]?.standing, 6);
+      final prapor = traders['prapor']!;
+      expect(prapor.levelRequirements[2], (
+        playerLevel: 6,
+        standing: 0.7,
+        commerce: 0,
+      ));
+      expect(prapor.levelRequirements[3]?.playerLevel, 21);
+    },
+  );
+
+  test('keeps known facts beside malformed or missing requirements', () {
+    final catalog = _parseTraders({
+      'trader-a': _trader('trader-a', 'prapor-name', 'prapor', [
+        {'level': 1, 'requiredPlayerLevel': '15', 'requiredReputation': 0},
+        {'level': 2, 'requiredPlayerLevel': -1, 'requiredCommerce': 2000},
+        {'level': 3, 'requiredCommerce': -1, 'requiredReputation': 0.25},
+      ]),
+    });
+    final trader = catalog.traders!.single;
+    expect(trader.levels, [1, 2, 3]);
+    expect(trader.levelRequirements[1], (
+      playerLevel: null,
+      standing: 0.0,
+      commerce: null,
+    ));
+    expect(trader.levelRequirements[2], (
+      playerLevel: null,
+      standing: null,
+      commerce: 2000,
+    ));
+    expect(trader.levelRequirements[3]?.commerce, isNull);
+    expect(trader.levelRequirements[3]?.standing, 0.25);
   });
 
   test('duplicate level numbers become unknown', () {
