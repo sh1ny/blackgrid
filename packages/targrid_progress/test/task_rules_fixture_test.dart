@@ -229,6 +229,90 @@ void main() {
     );
   });
 
+  test('frozen dialogue gate locks until the quest is recorded started', () {
+    for (final MapEntry(key: mode, value: catalog) in catalogs.entries) {
+      final dialogue = catalog.tasksById[_dialogue]!.otherRequirements!
+          .whereType<DialogueRequirement>()
+          .single;
+      final before = PlayerProgress(
+        traderLoyalty: {for (final trader in dialogue.traderIds!) trader: 4},
+        taskStates: {_level: TaskProgressState.started},
+      );
+      final locked = _answer(catalog, mode, _dialogue, before);
+      expect(locked.status, AvailabilityStatus.locked);
+      expect(locked.checked, isEmpty);
+      expect(locked.unchecked, [TraderDialogue(traderIds: dialogue.traderIds)]);
+      final accepted = _answer(
+        catalog,
+        mode,
+        _dialogue,
+        PlayerProgress(taskStates: {_dialogue: TaskProgressState.started}),
+      );
+      expect(accepted.status, AvailabilityStatus.available);
+      expect(accepted.started, isTrue);
+      expect(accepted.unchecked, isEmpty);
+      final cleared = _answer(catalog, mode, _dialogue, before);
+      expect(cleared.status, AvailabilityStatus.locked);
+      expect(cleared.unchecked, locked.unchecked);
+    }
+  });
+
+  test('frozen quest groups honor active prerequisites and distinguish choice locks', () {
+    final catalog = catalogs[ProgressMode.regular]!;
+    const groups = [
+      (
+        '597a0e5786f77426d66c0636',
+        _alternative,
+        _active,
+        '597a171586f77405ba6887d3',
+      ),
+      (
+        '66058ccde8e4f17985230807',
+        '66058ccf06ef1d50a60c1f48',
+        '66058cd19f59e625462acc90',
+        '67e993b1ac26bf29380a320b',
+      ),
+    ];
+    for (final (prerequisite, hub, first, second) in groups) {
+      Map<String, TaskAvailability> evaluate(
+        String id,
+        TaskProgressState state,
+      ) => {
+        for (final result in evaluateTasks(
+          catalog,
+          ProgressMode.regular,
+          PlayerProgress(
+            level: 35,
+            taskStates: {prerequisite: TaskProgressState.finished, id: state},
+          ),
+        ))
+          result.taskId: result,
+      };
+
+      final afterHub = evaluate(hub, TaskProgressState.started);
+      for (final peer in [first, second]) {
+        expect(afterHub[peer]!.status, AvailabilityStatus.available);
+      }
+
+      final afterSibling = evaluate(first, TaskProgressState.started);
+      expect(afterSibling[hub]!.status, AvailabilityStatus.available);
+      expect(afterSibling[second]!.status, AvailabilityStatus.locked);
+      expect(
+        afterSibling[second]!.checked,
+        contains(AlternativeAccepted(taskId: first)),
+      );
+
+      final afterTurnIn = evaluate(second, TaskProgressState.finished);
+      for (final peer in [hub, first]) {
+        expect(afterTurnIn[peer]!.status, AvailabilityStatus.locked);
+        expect(
+          afterTurnIn[peer]!.checked,
+          contains(AlternativeTaken(taskId: second)),
+        );
+      }
+    }
+  });
+
   test('excerpt manifest records source URLs and fetch date', () {
     final source = File('$_root/SOURCE.md').readAsStringSync();
     expect(source, contains('Fetch date: 2026-11-12'));
