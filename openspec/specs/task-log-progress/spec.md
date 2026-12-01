@@ -33,7 +33,7 @@ When a task message is to be recorded for a mode with no active wipe, Blackgrid 
 - **THEN** no PvP wipe exists, no event is recorded, and the Local progress section shows that task progress could not be saved
 
 ### Requirement: Task messages become log-sourced task-state events
-Each task-started, task-failed and task-finished message SHALL be recorded as one log-sourced event setting that task's state to started, failed or finished. The event SHALL carry the record's log time converted from local time to UTC milliseconds, and an event ID derived only from the wipe's cycle and the record identity. The task ID SHALL be stored as the log gives it, whether or not the task catalog knows it.
+Each task-started, task-failed and task-finished notification SHALL become one log-sourced task-state event per wipe. Targrid SHALL store the task ID as logged, whether or not the catalog knows it. The event SHALL use its selected record's header time in UTC milliseconds and a deterministic cycle-specific ID. Existing push IDs, times and event bodies SHALL NOT change.
 
 #### Scenario: Task finished
 - **WHEN** a task-finished message for task `5936d90786f7742b1420ba5b` logged at 2026-11-12 18:40:00.125 local time is recorded in PvP's wipe
@@ -47,6 +47,10 @@ Each task-started, task-failed and task-finished message SHALL be recorded as on
 - **WHEN** a record's derived event ID is longer than the progress identity budget
 - **THEN** that message is not recorded, it is counted as skipped, and the other messages of the batch are recorded
 
+#### Scenario: Replay recovers backend-only quest states
+- **WHEN** a Seasonal replay into the active wipe finds a backend-only finish for Hot Wheels, a backend-only start for Swift Retribution, a backend-only failure with no newer evidence, and a backend-only failure older than a saved finish
+- **THEN** the same wipe records the four log-sourced events; Hot Wheels is finished, Swift Retribution is started, the task with only failure evidence is failed, the newer finish still wins, and a task with no evidence remains unknown
+
 ### Requirement: Reading the same record again changes nothing
 Recording a task message whose record was already recorded in the same wipe SHALL add no event and SHALL NOT advance the wipe's revision, whether the record is read again live, by catch-up or by replay.
 
@@ -59,22 +63,22 @@ Recording a task message whose record was already recorded in the same wipe SHAL
 - **THEN** no new event is added for folder A's task messages
 
 ### Requirement: A message without a known mode is skipped
-A task message logged before any session mode in its log folder, or after a session mode Blackgrid does not recognise, SHALL NOT be recorded. It SHALL be counted as skipped for no mode, never assigned to the app's selected mode or to another folder's mode.
+A task copy logged before any session mode in its folder, or after a mode Targrid does not recognise, SHALL NOT be recorded from that copy. It SHALL be counted as skipped for no mode, never assigned to the app's selected mode or another folder's mode.
 
 #### Scenario: Message before the mode line
-- **WHEN** a folder's push-notifications log has a task-finished message logged before the folder's first session-mode line
-- **THEN** no event is recorded for it and the run result counts one record skipped for no mode
+- **WHEN** either task log has a task-finished message logged before the folder's first session-mode line
+- **THEN** no event is recorded from that copy and the run result counts one record skipped for no mode
 
 #### Scenario: Unrecognised session mode
-- **WHEN** a folder logs a `Session mode:` line whose value Blackgrid does not recognise, then a task-started message
+- **WHEN** a folder logs a `Session mode:` line whose value Targrid does not recognise, then a task-started message
 - **THEN** no event is recorded, the message is counted as skipped for no mode, and no cycle is created
 
 #### Scenario: Mode changes within a folder
-- **WHEN** session mode PvP is logged, a task-started message follows, then session mode PvE is logged and another task-started message follows
-- **THEN** the first message is recorded in PvP's wipe and the second in PvE's wipe
+- **WHEN** session mode PvP is logged, a task-started message follows, then session mode PvE is logged and a distinct task-started message follows
+- **THEN** the first notification is recorded in PvP's wipe and the second in PvE's wipe
 
 ### Requirement: Live task messages are recorded as they are read
-Task transitions published by the raid lifecycle from the live log folder SHALL be recorded in publication order, during raids and outside them. A failed write SHALL be reported until the next successful write, and SHALL NOT stop later messages from being recorded.
+Task observations published by the raid lifecycle from the live log folder SHALL be recorded during raids and outside them. Unrelated notifications SHALL keep publication order; copies of one notification in a read SHALL be considered together. A failed write SHALL be reported until the next successful write, and SHALL NOT stop later messages from being recorded.
 
 #### Scenario: Live task start
 - **WHEN** session mode PvE is logged and a task-started message is then read from the live folder
@@ -87,6 +91,10 @@ Task transitions published by the raid lifecycle from the live log folder SHALL 
 #### Scenario: One conflicting record in a live batch
 - **WHEN** a live batch holds three task messages and the store rejects one of them as conflicting
 - **THEN** the other two are recorded and the rejected one is reported as not saved
+
+#### Scenario: First upgraded live read finds a prior push event
+- **WHEN** one live read after upgrade sees a backend copy with an earlier header than its push mirror and the push event is already saved
+- **THEN** no backend event is appended and the wipe revision is unchanged
 
 ### Requirement: Startup catch-up reads the folders missed since the last run
 After launch, once the raid lifecycle has read the live folder, and while the player is not in a raid, Blackgrid SHALL read every log folder of each mode's wipe that is dated on or after the wipe's start, later than its last folder read and older than the live folder, by folder date and time. It SHALL read them in that order and advance the last folder read after each folder's events are stored. Catch-up refused for a raid SHALL run when the player is next outside a raid.
@@ -182,3 +190,38 @@ Every catch-up, replay and new-wipe run SHALL produce one result naming its kind
 #### Scenario: Older replay fails below an existing watermark
 - **WHEN** the wipe's last folder is November 11, a replay from October 20 stores that date and fails before October 21
 - **THEN** the November 11 watermark stays unchanged and the failed result instructs replaying again from October 20, without promising startup catch-up will resume the older replay
+
+### Requirement: A task notification found in both logs is recorded once
+Targrid SHALL match copies by the message ID within their session folder, not by quest or time. With both eligible copies in one read and no saved event, the push copy supplies the ID and time. Once saved, a later copy SHALL NOT change the event's ID, timestamp, mode or wipe revision. Replaying into a fresh cycle of the recorded mode SHALL still be able to record the notification once.
+
+#### Scenario: Mirrored notification already recorded before the upgrade
+- **WHEN** replay finds backend and push copies with the same message ID and different header times, and the old push event is already in the wipe
+- **THEN** the old push event stays unchanged, no backend duplicate is appended, and repeating the replay leaves the ledger revision unchanged
+
+#### Scenario: The initial live push snapshot cannot be read
+- **WHEN** live binding finds the push log but cannot read its initial snapshot, and reads the backend mirror of a push event already saved
+- **THEN** the Raid logs line reports the push failure, and the backend copy is not recorded before the push snapshot is read or appended as a duplicate afterward
+
+#### Scenario: Both eligible copies first seen together
+- **WHEN** a first read sees both eligible copies with the same message ID and header times a few milliseconds apart, and neither is in the ledger
+- **THEN** one event is saved with the push identity and header time
+
+#### Scenario: A copy arrives on a later read or after restart
+- **WHEN** either eligible copy is saved first and the other copy is read later, in both arrival orders and including across a restart
+- **THEN** the ledger still holds one event, with the originally recorded identity and header time, and the duplicate does not advance revision
+
+#### Scenario: Same quest but different notification
+- **WHEN** two notifications have the same quest ID, type and header time but different message IDs
+- **THEN** each is a separate event
+
+#### Scenario: Mirrored headers straddle a mode change
+- **WHEN** two copies of one notification have different attributed modes and one is already saved
+- **THEN** the later copy is not recorded in the other mode's wipe
+
+#### Scenario: Contradictory copies
+- **WHEN** a second copy uses a saved message ID for a different task or state in the same folder
+- **THEN** the conflict is reported, the prior event is unchanged, and the conflicting copy contributes no event
+
+#### Scenario: Same notification replayed into a fresh cycle
+- **WHEN** a new wipe for the recorded mode includes a folder whose notification is already saved in a previous cycle
+- **THEN** one event is saved in the new cycle with the same selected record and time, and the previous cycle is unchanged

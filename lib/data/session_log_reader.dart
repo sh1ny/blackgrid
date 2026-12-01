@@ -17,10 +17,9 @@ typedef SessionLogBatch = ({
 
 /// Configured-root-only replay and tail of the three raid-lifecycle logs.
 ///
-/// Each scan snapshots push first and application last, reads to those sizes,
-/// and emits events sorted by log time, file (application, backend, push), then
-/// byte offset. Push consumption waits for complete application consumption;
-/// recovered push records may arrive in a later scan than their mode evidence.
+/// Both task logs are snapshotted before application. Tasks wait for complete
+/// application evidence, but binary raid exits do not. Within a scan, events
+/// are sorted by log time, file (application, backend, push), then byte offset.
 ///
 /// [states] describes the application log alone: status, incarnation, map and
 /// mode never depend on the backend or push files. Problems with those two go
@@ -106,6 +105,8 @@ class SessionLogReader {
   /// replaces a rejection still in [_problems].
   final _unreadable = <LogFile>{};
   final _pendingControl = <GameLogEvent>[];
+  final _deferredBackendTasks = <RecordedTask>[];
+  bool _needsInitialPush = true;
   bool _needReset = false;
   String? _newestObservedSession;
   bool _rootListed = false;
@@ -183,6 +184,8 @@ class SessionLogReader {
       tail.reset();
     }
     _backendReadPath = null;
+    _deferredBackendTasks.clear();
+    _needsInitialPush = true;
     _problems.clear();
     _unreadable.clear();
     _recordRejected = false;
@@ -502,13 +505,22 @@ class SessionLogReader {
     }
     // The tail revalidates the consumed prefix through its own read handle,
     // so an in-place rewrite restarts the file instead of adopting bytes.
-    final batch = await _tail.read(
-      application,
-      snapshots[LogFile.application]?.size ?? 0,
-      isCancelled: cancelled,
-    );
-    if (batch.cancelled || cancelled()) return false;
-    if (batch.restarted) {
+    TailBatch? batch;
+    try {
+      batch = await _tail.read(
+        application,
+        snapshots[LogFile.application]?.size ?? 0,
+        isCancelled: cancelled,
+      );
+    } on FileSystemException catch (error) {
+      if (cancelled()) return false;
+      _publish(
+        MapInputStatus.error,
+        message: 'Configured log input is inaccessible: $error',
+      );
+    }
+    if (batch?.cancelled == true || cancelled()) return false;
+    if (batch?.restarted == true) {
       _baselineSnapshot(snapshots);
       _reset(null, null);
       _publish(MapInputStatus.reading);
@@ -517,10 +529,10 @@ class SessionLogReader {
       _pending = true;
       return false;
     }
-    if (batch.bytesRead > 0) _recordRejected = false;
+    if ((batch?.bytesRead ?? 0) > 0) _recordRejected = false;
     _batch = true;
     try {
-      for (final item in batch.items) {
+      for (final item in batch?.items ?? const <TailItem>[]) {
         switch (item) {
           case TailRecord(:final text):
             _record(text);
@@ -546,6 +558,7 @@ class SessionLogReader {
       _batch = false;
     }
     final applicationComplete =
+        batch != null &&
         _tail.offset == snapshots[LogFile.application]?.size &&
         !_tail.hasPendingLine;
     for (final kind in _raidLogs) {
@@ -553,6 +566,7 @@ class SessionLogReader {
       final file = files[kind];
       if (file == null || !snapshots.containsKey(kind)) {
         if (kind == LogFile.backend) {
+          _deferredBackendTasks.clear();
           if (file?.path == _backendReadPath && _tails[kind]!.offset > 0) {
             // Discarding this cursor will replay its consumed bytes.
             _setBoundary(kind, null);
@@ -573,6 +587,18 @@ class SessionLogReader {
         return false;
       }
     }
+    final pushSnapshot = snapshots[LogFile.pushNotifications];
+    if (applicationComplete &&
+        (pushSnapshot == null ||
+            (!_unreadable.contains(LogFile.pushNotifications) &&
+                _tails[LogFile.pushNotifications]!.offset ==
+                    pushSnapshot.size))) {
+      _needsInitialPush = false;
+    }
+    if (applicationComplete && !_needsInitialPush) {
+      found.addAll(_deferredBackendTasks);
+      _deferredBackendTasks.clear();
+    }
     final problems = [
       for (final kind in _raidLogs)
         ?(_unreadable.contains(kind)
@@ -581,7 +607,9 @@ class SessionLogReader {
     ];
     _setRaidLogsMessage(problems.isEmpty ? null : problems.join('; '));
     // A rejected record stays visible until newer bytes read cleanly.
-    if (_state.status != MapInputStatus.unavailable && !_recordRejected) {
+    if (batch != null &&
+        _state.status != MapInputStatus.unavailable &&
+        !_recordRejected) {
       _publish(
         applicationComplete ? MapInputStatus.watching : MapInputStatus.reading,
         message: applicationComplete
@@ -607,11 +635,15 @@ class SessionLogReader {
     final backend = kind == LogFile.backend;
     final sameBackendPath = backend && file.path == _backendReadPath;
     if (backend) _backendReadPath = file.path;
+    if (backend && (!sameBackendPath || size < tail.offset)) {
+      _deferredBackendTasks.clear();
+    }
     if (sameBackendPath && size < tail.offset) _setBoundary(kind, size);
     try {
       var batch = await tail.read(file, size, isCancelled: cancelled);
       if (batch.cancelled || cancelled()) return false;
       final rewritten = batch.restarted;
+      if (backend && rewritten) _deferredBackendTasks.clear();
       // A path change already has the new path's first snapshot, which may
       // precede this read. Only a restart within a path changes its boundary.
       if (rewritten && sameBackendPath) _setBoundary(kind, size);
@@ -628,7 +660,11 @@ class SessionLogReader {
           case TailRecord():
             switch (parseGameLogRecord(folder, kind, item)) {
               case ParsedEvent(:final event):
-                found.add(event);
+                if (backend && event is RecordedTask) {
+                  _deferredBackendTasks.add(event);
+                } else {
+                  found.add(event);
+                }
               case ParseRejected():
                 rejected = true;
               case ParsedNothing():
@@ -638,7 +674,11 @@ class SessionLogReader {
             rejected = true;
         }
       }
-      _unreadable.remove(kind);
+      if (tail.offset == size) {
+        _unreadable.remove(kind);
+      } else {
+        _unreadable.add(kind);
+      }
       final name = _fileNames[kind]!;
       if (rejected) {
         _problems[kind] = '$name log: a record was rejected';

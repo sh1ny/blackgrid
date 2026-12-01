@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:targrid/application/catalog_controller.dart';
 import 'package:targrid/application/manual_progress_controller.dart';
 import 'package:targrid/application/quest_tree_controller.dart';
-import 'package:targrid/application/raid_timers_controller.dart';
+import 'package:targrid/application/raid_lifecycle_controller.dart';
 import 'package:targrid/application/task_log_progress_controller.dart';
 import 'package:targrid/data/catalog_client.dart';
 import 'package:targrid/data/database.dart';
@@ -82,7 +82,7 @@ final class QuestTestRig {
     DateTime when,
     int offset,
   ) {
-    _lifecycle.events.add(
+    _lifecycle.events.add([
       TaskTransition(
         LogRecordId(folder, LogFile.pushNotifications, offset),
         when,
@@ -90,7 +90,7 @@ final class QuestTestRig {
         status,
         modes.value,
       ),
-    );
+    ]);
   }
 
   Future<void> when(bool Function() condition) async {
@@ -154,8 +154,8 @@ final class _Client extends CatalogClient {
 }
 
 final class _Lifecycle extends ChangeNotifier
-    implements RaidTimerLifecycleSource {
-  final events = StreamController<RaidTransition>.broadcast(sync: true);
+    implements TaskLogLifecycleSource {
+  final events = StreamController<List<TaskTransition>>.broadcast(sync: true);
 
   @override
   final state = RaidLifecycleState(
@@ -164,7 +164,7 @@ final class _Lifecycle extends ChangeNotifier
   );
 
   @override
-  Stream<RaidTransition> get transitions => events.stream;
+  Stream<List<TaskTransition>> get taskBatches => events.stream;
 
   @override
   void dispose() {

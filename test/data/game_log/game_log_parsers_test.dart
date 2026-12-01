@@ -8,6 +8,8 @@ import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:targrid/domain/settings.dart';
 import 'package:test/test.dart';
 
+import '../../support/task_log_records.dart';
+
 const _app = '2026-10-28 19:41:06.991|1.2.5.0.48146|Info|application|';
 const _backend = '2026-10-28 19:41:07.250|1.2.5.0.48146|Info|backend|';
 const _push = '2026-10-28 19:41:08.100|1.2.5.0.48146|Info|push-notifications|';
@@ -250,6 +252,53 @@ void main() {
         _parse(LogFile.backend, line('groupMatchRaidReady')),
         isA<ParsedNothing>(),
       );
+    });
+
+    const time = '2026-10-28 19:41:07.250';
+
+    test('backend task state comes from type, not text', () {
+      final event = _event(
+        LogFile.backend,
+        backendTask(time, 'quest', 'msg', type: 12).trimRight(),
+      );
+      expect(
+        event,
+        isA<TaskFinished>().having((e) => e.taskId, 'task', 'quest'),
+      );
+      expect(event!.time, DateTime(2026, 10, 28, 19, 41, 7, 250));
+      expect(event.id, const LogRecordId(_folder, LogFile.backend, 7));
+    });
+
+    test('malformed backend tasks are rejected and later records parse', () {
+      for (final body in [
+        '[{',
+        '[{"message":{"type":10,"templateId":"quest description"}}]',
+        '[{"message":{"_id":"message","type":12,"templateId":""}}]',
+      ]) {
+        expect(
+          _parse(LogFile.backend, backendNotification(time, body).trimRight()),
+          isA<ParseRejected>(),
+        );
+      }
+      expect(
+        _event(
+          LogFile.backend,
+          backendTask(time, 'quest', 'next', type: 11).trimRight(),
+        ),
+        isA<TaskFailed>(),
+      );
+    });
+
+    test('backend chat and sale messages give no task or sale events', () {
+      for (final type in [4, 15]) {
+        expect(
+          _parse(
+            LogFile.backend,
+            backendTask(time, 'quest', 'msg', type: type).trimRight(),
+          ),
+          isA<ParsedNothing>(),
+        );
+      }
     });
   });
 

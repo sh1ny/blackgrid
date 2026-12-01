@@ -1,16 +1,23 @@
 import 'dart:convert';
 
+import '../../domain/local_progress.dart';
 import '../../domain/raid_lifecycle.dart';
 import 'game_locations.dart';
 import 'log_file_tail.dart';
 
 /// Why a record that looked like a lifecycle message was rejected.
 enum GameLogRejection {
-  /// The push notification body is not valid JSON.
+  /// A notification body is not valid JSON.
   invalidJson,
 
   /// A flea sale message lacks the sold item or its count.
   malformedSale,
+
+  /// The backend notification does not contain exactly one message body.
+  malformedNotification,
+
+  /// A backend task has no usable shared message identity.
+  missingMessageId,
 
   /// A task message carries no task ID in its `templateId`.
   missingTaskId,
@@ -132,11 +139,28 @@ ParseResult _application(LogRecordId id, DateTime time, String message) {
   };
 }
 
-ParseResult _backend(LogRecordId id, DateTime time, String message) =>
-    message.contains('binary message received:') &&
-        message.contains('payloadType=userMatchOver')
-    ? _event(RaidExit(id, time))
-    : const ParsedNothing();
+final _backendMessage = RegExp(
+  r'^WebSocketSharp - message received: NOTIFICATION \S+ new_message(?: +(.*))?$',
+);
+
+ParseResult _backend(LogRecordId id, DateTime time, String message) {
+  if (message.startsWith('WebSocketSharp - binary message received:') &&
+      message.contains('payloadType=userMatchOver')) {
+    return _event(RaidExit(id, time));
+  }
+  final envelope = _backendMessage.firstMatch(message);
+  if (envelope == null) return const ParsedNothing();
+  final Object? json;
+  try {
+    json = jsonDecode(envelope[1] ?? '');
+  } on FormatException {
+    return const ParseRejected(GameLogRejection.invalidJson);
+  }
+  if (json case [{'message': {'type': final int type} && final Map body}]) {
+    return _task(id, time, type, body);
+  }
+  return const ParseRejected(GameLogRejection.malformedNotification);
+}
 
 ParseResult _push(LogRecordId id, DateTime time, String message, String body) {
   if (!message.contains('Got notification | ChatMessageReceived')) {
@@ -149,27 +173,47 @@ ParseResult _push(LogRecordId id, DateTime time, String message, String body) {
     return const ParseRejected(GameLogRejection.invalidJson);
   }
   if (json case {'message': {'type': final int type} && final Map message}) {
-    return switch (type) {
-      4 => _sale(id, time, message),
-      10 => _task(message, (taskId) => TaskStarted(id, time, taskId)),
-      11 => _task(message, (taskId) => TaskFailed(id, time, taskId)),
-      12 => _task(message, (taskId) => TaskFinished(id, time, taskId)),
-      _ => const ParsedNothing(),
-    };
+    return type == 4
+        ? _sale(id, time, message)
+        : _task(id, time, type, message);
   }
   return const ParsedNothing();
 }
 
 ParseResult _task(
+  LogRecordId id,
+  DateTime time,
+  int type,
   Map<Object?, Object?> message,
-  RecordedGameLogEvent Function(String taskId) build,
 ) {
-  if (message case {'templateId': final String template}) {
-    final taskId = template.trim().split(RegExp(r'\s+')).first;
-    if (taskId.isNotEmpty) return _event(build(taskId));
+  if (type != 10 && type != 11 && type != 12) return const ParsedNothing();
+  final template = message['templateId'];
+  final match = template is String ? _taskId.firstMatch(template) : null;
+  final taskId = match?[0];
+  if (taskId == null) {
+    return const ParseRejected(GameLogRejection.missingTaskId);
   }
-  return const ParseRejected(GameLogRejection.missingTaskId);
+  final rawId = message['_id'];
+  String? messageId;
+  if (rawId is String && rawId.trim().isNotEmpty) {
+    try {
+      ProgressEventCodec.validateIdentity(rawId);
+      messageId = rawId;
+    } on FormatException {
+      // Push records remain usable by physical identity.
+    }
+  }
+  if (messageId == null && id.file == LogFile.backend) {
+    return const ParseRejected(GameLogRejection.missingMessageId);
+  }
+  return _event(switch (type) {
+    10 => TaskStarted(id, time, taskId, messageId: messageId),
+    11 => TaskFailed(id, time, taskId, messageId: messageId),
+    _ => TaskFinished(id, time, taskId, messageId: messageId),
+  });
 }
+
+final _taskId = RegExp(r'\S+');
 
 ParseResult _sale(
   LogRecordId id,

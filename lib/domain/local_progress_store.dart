@@ -1,6 +1,7 @@
 import 'catalog.dart';
 import 'local_progress.dart';
 import 'quest_state_aliases.dart';
+import 'task_log_events.dart';
 
 /// The outcome of a local progress operation.
 sealed class ProgressResult<T> {
@@ -260,6 +261,22 @@ abstract interface class LocalProgressStore {
   Future<ProgressResult<ProgressAppendResult>> appendProgressEvents(
     ProgressScope scope,
     Iterable<ProgressEvent> events,
+  );
+
+  /// Reads the first saved record for each known task message in [keys].
+  ///
+  /// At most [progressPageLimit] keys are accepted. Missing keys are omitted.
+  Future<ProgressResult<Map<TaskLogMessageKey, TaskLogReceipt>>>
+  readTaskLogReceipts(Set<TaskLogMessageKey> keys);
+
+  /// Appends log task [writes] and their message receipts in one transaction.
+  ///
+  /// A receipt already pointing to an equivalent notification preserves its
+  /// first event, including its mode and occurrence time. Claiming an exact
+  /// legacy event or seeing a mirror adds nothing to the cycle's revision.
+  Future<ProgressResult<ProgressAppendResult>> appendTaskLogEvents(
+    ProgressScope scope,
+    List<TaskLogWrite> writes,
   );
 
   /// Reads the event identified by [eventId] in [scope].

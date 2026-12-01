@@ -123,8 +123,8 @@ Future<Map<LogFile, File>> selectSessionLogFiles(
 
 /// Snapshots selected files with push first and application last.
 ///
-/// Tasks in the push snapshot must wait for complete consumption of the later
-/// application snapshot. [stat] supplies a filesystem seam for offline tests.
+/// Tasks in either notification snapshot wait for complete consumption of the
+/// later application snapshot. [stat] supplies a filesystem seam for tests.
 Future<Map<LogFile, FileStat>> statSessionLogSnapshot(
   Map<LogFile, File?> files, {
   Future<FileStat> Function(File file)? stat,

@@ -14,7 +14,7 @@ import '../domain/quest_state_aliases.dart';
 import '../domain/raid_lifecycle.dart';
 import '../domain/task_log_events.dart';
 import 'local_progress_access.dart';
-import 'raid_timers_controller.dart';
+import 'raid_lifecycle_controller.dart';
 
 /// The operation that produced a log-reading result.
 enum TaskLogRunKind { catchUp, replay, newWipe }
@@ -148,6 +148,68 @@ T _value<T>(ProgressResult<T> result) => switch (result) {
   ),
 };
 
+bool _sameTask(TaskTransition left, TaskTransition right) =>
+    left.taskId == right.taskId && left.status == right.status;
+
+final class _TaskCopies {
+  _TaskCopies(this.preferred, [this.key]);
+
+  TaskTransition preferred;
+  TaskTransition? mirror;
+
+  final TaskLogMessageKey? key;
+
+  void add(TaskTransition task, _Run run) {
+    final existing = preferred.id.file == task.id.file ? preferred : mirror;
+    if (existing != null) {
+      if (!_sameTask(existing, task)) run.conflictingRecords++;
+    } else if (task.id.file == LogFile.pushNotifications) {
+      mirror = preferred;
+      preferred = task;
+    } else {
+      mirror = task;
+    }
+  }
+}
+
+Iterable<List<_TaskCopies>> _taskCopyChunks(
+  List<TaskTransition> tasks,
+  _Run run,
+) sync* {
+  final groups = <_TaskCopies>[];
+  final keyed = <TaskLogMessageKey, _TaskCopies>{};
+  for (final task in tasks) {
+    if (task.mode == null || task.mode == GameMode.unknown) {
+      run.skippedNoMode++;
+      continue;
+    }
+    final id = task.messageId;
+    if (id == null) {
+      groups.add(_TaskCopies(task));
+    } else {
+      final key = (task.id.folder, id);
+      final existing = keyed[key];
+      if (existing == null) {
+        final group = _TaskCopies(task, key);
+        keyed[key] = group;
+        groups.add(group);
+      } else {
+        existing.add(task, run);
+      }
+    }
+  }
+  if (groups.length <= progressPageLimit) {
+    if (groups.isNotEmpty) yield groups;
+    return;
+  }
+  for (var start = 0; start < groups.length; start += progressPageLimit) {
+    yield groups.sublist(
+      start,
+      (start + progressPageLimit).clamp(0, groups.length),
+    );
+  }
+}
+
 class _Run {
   _Run(this.kind, this.modes);
   final TaskLogRunKind kind;
@@ -205,7 +267,7 @@ class TaskLogProgressController extends ChangeNotifier
        _folderReader = folderReader ?? _readInIsolate,
        _clock = clock ?? DateTime.now,
        _newId = newId ?? newProgressId {
-    _subscription = _lifecycle.transitions.listen(_onTransition);
+    _subscription = _lifecycle.taskBatches.listen(_onTaskBatch);
     _lifecycle.addListener(_onLifecycle);
     ready = enqueueProgress(_load);
     _onLifecycle();
@@ -213,14 +275,14 @@ class TaskLogProgressController extends ChangeNotifier
 
   final LocalProgressStore _store;
   final ProgressWipeStore _wipeStore;
-  final RaidTimerLifecycleSource _lifecycle;
+  final TaskLogLifecycleSource _lifecycle;
   final String Function() _logRoot;
   final Future<List<SessionFolder>> Function(String) _folderLister;
   final Future<FolderTaskRead> Function(String) _folderReader;
   final DateTime Function() _clock;
   final String Function() _newId;
   final QuestStateAliases Function(GameMode)? _questAliases;
-  late final StreamSubscription<RaidTransition> _subscription;
+  late final StreamSubscription<List<TaskTransition>> _subscription;
   Future<void> _queue = Future.value();
   Future<void>? _runFuture;
   Future<void>? _closing;
@@ -632,40 +694,105 @@ class TaskLogProgressController extends ChangeNotifier
     }
   }
 
-  void _onTransition(RaidTransition transition) {
-    if (_closed || transition is! TaskTransition) return;
-    final mode = transition.mode;
-    if (mode == null || mode == GameMode.unknown) {
-      _liveNoMode++;
-      _notify();
-      return;
-    }
+  void _onTaskBatch(List<TaskTransition> batch) {
+    if (_closed) return;
     unawaited(
       enqueueProgress(() async {
-        final run = _Run(TaskLogRunKind.catchUp, {mode});
+        final run = _Run(TaskLogRunKind.catchUp, {});
         try {
-          final folderDate = _date(
-            parseSessionFolderTime(transition.id.folder) ?? transition.time,
-          );
-          final wipe = _wipes[mode];
-          if (wipe != null && folderDate.isBefore(_date(wipe.startDate))) {
-            return;
+          for (final chunk in _taskCopyChunks(batch, run)) {
+            for (final transition in await _resolveTaskCopies(chunk, run)) {
+              await _recordLiveTask(transition, run);
+            }
           }
-          await _recordChunk(mode, [transition], folderDate, run);
           if (run.identityOverBudget != 0) {
             _error = 'Some task progress could not be saved because a record identity is invalid.';
-            _notify();
           }
         } catch (error) {
           _error = 'Some task progress could not be saved: $error';
-          _notify();
         } finally {
+          _liveNoMode += run.skippedNoMode;
           _liveIdentityOverBudget += run.identityOverBudget;
           _liveConflicting += run.conflictingRecords;
           _notify();
         }
       }),
     );
+  }
+
+  Future<void> _recordLiveTask(TaskTransition transition, _Run run) async {
+    final mode = transition.mode!;
+    final folderDate = _date(
+      parseSessionFolderTime(transition.id.folder) ?? transition.time,
+    );
+    final wipe = _wipes[mode];
+    if (wipe != null && folderDate.isBefore(_date(wipe.startDate))) return;
+    try {
+      await _recordChunk(mode, [transition], folderDate, run);
+    } catch (error) {
+      _error = 'Some task progress could not be saved: $error';
+      _notify();
+    }
+  }
+
+  Future<List<TaskTransition>> _resolveTaskCopies(
+    List<_TaskCopies> groups,
+    _Run run,
+  ) async {
+    final keys = {for (final group in groups) ?group.key};
+    final receipts = keys.isEmpty
+        ? const <TaskLogMessageKey, TaskLogReceipt>{}
+        : _value(await _store.readTaskLogReceipts(keys));
+    final resolved = <TaskTransition>[];
+    for (final group in groups) {
+      final preferred = group.preferred;
+      final mirror = group.mirror;
+      final receipt = receipts[group.key];
+      if (receipt == null) {
+        if (mirror != null && !_sameTask(preferred, mirror)) {
+          run.conflictingRecords++;
+        }
+        resolved.add(preferred);
+        continue;
+      }
+      final primary = _matchingTaskCopy(preferred, receipt, run);
+      final secondary = mirror == null
+          ? null
+          : _matchingTaskCopy(mirror, receipt, run);
+      final current = secondary?.id == receipt.record
+          ? secondary
+          : primary ?? secondary;
+      if (current == null) continue;
+      resolved.add(
+        current.id == receipt.record
+            ? current
+            : TaskTransition(
+                receipt.record,
+                DateTime.fromMillisecondsSinceEpoch(receipt.event.occurredAtMs),
+                current.taskId,
+                current.status,
+                current.mode,
+                messageId: current.messageId,
+              ),
+      );
+    }
+    return resolved;
+  }
+
+  TaskTransition? _matchingTaskCopy(
+    TaskTransition copy,
+    TaskLogReceipt receipt,
+    _Run run,
+  ) {
+    final saved = receipt.event;
+    if (copy.taskId != saved.target.id ||
+        ProgressTaskState(copy.status) != saved.value ||
+        (copy.id == receipt.record &&
+            copy.time.millisecondsSinceEpoch != saved.occurredAtMs)) {
+      run.conflictingRecords++;
+      return null;
+    }
+    return copy.mode == saved.scope.mode ? copy : null;
   }
 
   Future<ProgressWipe> _createWipe(GameMode mode, DateTime start) async {
@@ -709,7 +836,7 @@ class TaskLogProgressController extends ChangeNotifier
     if (device == null) {
       throw _OperationFailure('The local device identity is unavailable.');
     }
-    final events = <ProgressEvent>[];
+    final writes = <TaskLogWrite>[];
     for (final task in tasks) {
       final event = taskLogEvent(
         transition: task,
@@ -719,11 +846,19 @@ class TaskLogProgressController extends ChangeNotifier
       if (event == null) {
         run.identityOverBudget++;
       } else {
-        events.add(event);
+        writes.add((record: task.id, event: event, messageId: task.messageId));
       }
     }
-    if (events.isEmpty) return;
-    final result = await _store.appendProgressEvents(wipe.scope, events);
+    if (writes.isEmpty) return;
+    Future<ProgressResult<ProgressAppendResult>> append(
+      List<TaskLogWrite> batch,
+    ) => batch.any((write) => write.messageId != null)
+        ? _store.appendTaskLogEvents(wipe.scope, batch)
+        : _store.appendProgressEvents(
+            wipe.scope,
+            batch.map((write) => write.event),
+          );
+    final result = await append(writes);
     if (result is ProgressSuccess<ProgressAppendResult>) {
       run.eventsRecorded += result.value.insertedCount;
       if (result.value.insertedCount > 0) _progressChanged();
@@ -737,7 +872,7 @@ class TaskLogProgressController extends ChangeNotifier
         failure is! ProgressInvalidInput) {
       throw _OperationFailure(_failureMessage(failure));
     }
-    if (events.length == 1) {
+    if (writes.length == 1) {
       run.conflictingRecords++;
       _error =
           'Some task progress could not be saved: ${_failureMessage(failure)}';
@@ -745,8 +880,8 @@ class TaskLogProgressController extends ChangeNotifier
       return;
     }
     var rejected = false;
-    for (final event in events) {
-      final single = await _store.appendProgressEvents(wipe.scope, [event]);
+    for (final write in writes) {
+      final single = await append([write]);
       if (single is ProgressSuccess<ProgressAppendResult>) {
         run.eventsRecorded += single.value.insertedCount;
         if (single.value.insertedCount > 0) _progressChanged();
@@ -905,37 +1040,38 @@ class TaskLogProgressController extends ChangeNotifier
             }
           }
         }
-        final tasks = <TaskTransition>[];
-        for (final task in read.tasks) {
-          final mode = task.mode;
-          if (mode == null || mode == GameMode.unknown) {
-            run.skippedNoMode++;
-            continue;
-          }
-          if (target != null && mode != target) continue;
-          if (target == null && _unavailable.contains(mode)) continue;
-          if (target == null &&
-              _wipes.containsKey(mode) &&
-              !eligible.contains(mode)) {
-            continue;
-          }
-          eligible.add(mode);
-          tasks.add(task);
-        }
-        for (var index = 0; index < tasks.length;) {
-          final mode = tasks[index].mode!;
-          var end = index + 1;
-          while (end < tasks.length &&
-              tasks[end].mode == mode &&
-              end - index < progressPageLimit) {
-            end++;
-          }
-          final chunk = tasks.sublist(index, end);
-          await enqueueProgress(
-            () => _recordChunk(mode, chunk, _date(folder.time), run),
-          );
-          run.modes.add(mode);
-          index = end;
+        final folderDate = _date(folder.time);
+        for (final group in _taskCopyChunks(read.tasks, run)) {
+          await enqueueProgress(() async {
+            final tasks = <TaskTransition>[];
+            for (final task in await _resolveTaskCopies(group, run)) {
+              final mode = task.mode!;
+              if (target != null && mode != target) continue;
+              if (target == null && _unavailable.contains(mode)) continue;
+              if (target == null &&
+                  _wipes.containsKey(mode) &&
+                  !eligible.contains(mode)) {
+                continue;
+              }
+              eligible.add(mode);
+              tasks.add(task);
+            }
+            for (var index = 0; index < tasks.length;) {
+              final mode = tasks[index].mode!;
+              var end = index + 1;
+              while (end < tasks.length && tasks[end].mode == mode) {
+                end++;
+              }
+              await _recordChunk(
+                mode,
+                tasks.sublist(index, end),
+                folderDate,
+                run,
+              );
+              run.modes.add(mode);
+              index = end;
+            }
+          });
         }
         await enqueueProgress(() async {
           final now = _clock().millisecondsSinceEpoch;

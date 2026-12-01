@@ -8,6 +8,8 @@ import 'package:targrid/domain/catalog.dart';
 import 'package:targrid/domain/raid_lifecycle.dart';
 import 'package:test/test.dart';
 
+import '../../support/task_log_records.dart';
+
 const _folder = 'log_2026.10.31_21-21-11_1.3.0.0.48484';
 const _taskA = '5936d90786f7742b1420ba5b';
 const _taskB = '5936d90786f7742b1420ba5c';
@@ -56,6 +58,10 @@ void main() {
           _push(_task(_taskB), '21:30:02.000') +
           _push(_task(_taskA), '21:30:03.000'),
     );
+    await writeLog(
+      'backend_000.log',
+      backendTask('2026-10-31 21:30:04.000', _taskB, 'backend-only'),
+    );
 
     final live = SessionLogReader(pollInterval: const Duration(days: 1));
     addTearDown(live.close);
@@ -71,11 +77,12 @@ void main() {
       state = next;
       transitions.addAll(published.whereType<TaskTransition>());
     }
-    expect(transitions, hasLength(4));
+    expect(transitions, hasLength(5));
     expect(transitions.map((task) => task.mode), [
       null,
       GameMode.pve,
       GameMode.pve,
+      GameMode.pvp,
       GameMode.pvp,
     ]);
 
@@ -86,7 +93,7 @@ void main() {
     expect(result.unreadable, isFalse);
     expect(result.skippedNoMode, 1);
     expect(result.rejected, 0);
-    expect(result.tasks, hasLength(3));
+    expect(result.tasks, hasLength(4));
     expect(
       result.tasks.map(
         (task) => (task.id, task.time, task.taskId, task.status, task.mode),
@@ -99,18 +106,22 @@ void main() {
     expect(events, hasLength(eventCount));
   });
 
-  test('push log without application log gives tasks with no mode', () async {
+  test('both task logs without application give tasks with no mode', () async {
     await writeLog(
       'push-notifications_000.log',
       _push(_task(_taskA), '21:30:01.000') +
           _push(_task(_taskB), '21:30:02.000'),
+    );
+    await writeLog(
+      'backend_000.log',
+      backendTask('2026-10-31 21:30:03.000', _taskA, 'without-mode'),
     );
 
     final result = await readSessionFolderTasks(folder.path);
     expect(result.folder, _folder);
     expect(result.unreadable, isFalse);
     expect(result.tasks, isEmpty);
-    expect(result.skippedNoMode, 2);
+    expect(result.skippedNoMode, 3);
     expect(result.rejected, 0);
   });
 
@@ -230,9 +241,11 @@ void main() {
   test('active folder snapshot includes all preceding mode evidence', () async {
     await writeLog('application_000.log', _mode('Pvp', '21:30:00.000'));
     await writeLog('push-notifications_000.log', '');
+    await writeLog('backend_000.log', '');
     var appendAtSnapshot = true;
     final application = File('${folder.path}/application_000.log');
     final push = File('${folder.path}/push-notifications_000.log');
+    final backend = File('${folder.path}/backend_000.log');
     final result = await readSessionFolderTasks(
       folder.path,
       snapshotStat: (file) async {
@@ -249,15 +262,21 @@ void main() {
             mode: FileMode.append,
             flush: true,
           );
+          await backend.writeAsString(
+            backendTask('2026-10-31 21:30:03.000', _taskB, 'backend-only'),
+            mode: FileMode.append,
+            flush: true,
+          );
         }
         return snapshot;
       },
     );
     expect(result.unreadable, isFalse);
-    expect(result.tasks.map((task) => task.mode), everyElement(GameMode.pve));
+    expect(result.tasks.single.id.file, LogFile.backend);
+    expect(result.tasks.single.mode, GameMode.pve);
     final replay = await readSessionFolderTasks(folder.path);
-    expect(replay.tasks.single.mode, GameMode.pve);
-    expect(replay.tasks.single.taskId, _taskA);
+    expect(replay.tasks.map((task) => task.mode), [GameMode.pve, GameMode.pve]);
+    expect(replay.tasks.map((task) => task.taskId), [_taskA, _taskB]);
   });
 }
 
