@@ -41,6 +41,8 @@ Changes 2 and 3 ship in one release; no release goes out between them.
 
 The whole app gets one frame, following the UI pass design the owner approved on 2026-12-01: a labelled rail on the left for every area, the area's views as tabs in the top bar, a right-hand inspector with tabs, and a status bar that says whether the screenshots folder is being watched. The answer strip becomes a card that appears when there is a current item and stays first on the Scanner. Ember stays; amber marks only the selection and the one primary action. Areas still to come show dimmed in the rail, so the frame doesn't change shape later.
 
+Confirm M13's draft exit criteria with the owner at the M12 close.
+
 **Exit criteria** (draft):
 - Layout tests with the real fonts show the rail, top bar, inspector and status bar at 960 px and full width, with no overflow, in both Ember rooms. (agent)
 - Widget tests prove the answer card appears on Map only with a current item and stays first on the Scanner. (agent)
@@ -65,7 +67,7 @@ The whole app gets one frame, following the UI pass design the owner approved on
 
 The milestones below follow M13. See [Renumbering](#renumbering-on-2026-12-01) for the order the owner approved.
 
-Exit criteria for M14 to M16 are drafts. From M17 on, draft them when the milestone becomes Next.
+Confirm the draft exit criteria for M14 to M16 when each becomes Next. From M17 on, draft them when the milestone becomes Next.
 
 ### M14 - quests in the new frame
 
