@@ -168,6 +168,8 @@ class _MapWorkspaceState extends State<MapWorkspace> {
       pin.mapId == maps.selectedMapId &&
       widget.services.settings.settings.markerFilters['CustomPins'] != false;
 
+  bool get _canvasAvailable => maps.preparedMap != null && !maps.unavailable;
+
   ViewportPoint get _viewportCenter =>
       ViewportPoint(maps.viewportSize.width / 2, maps.viewportSize.height / 2);
 
@@ -213,7 +215,7 @@ class _MapWorkspaceState extends State<MapWorkspace> {
   void _rehover() {
     final point = _hoverPoint;
     if (point == null || !mounted) return;
-    final id = maps.preparedMap == null
+    final id = !_canvasAvailable
         ? null
         : maps
               .hitTestMarker(point, radius: 22, hoveredMarkerId: _liveHover)
@@ -401,6 +403,7 @@ class _MapWorkspaceState extends State<MapWorkspace> {
       ),
     );
     if (!mounted ||
+        !_canvasAvailable ||
         mapId != maps.selectedMapId ||
         generation != maps.contentGeneration ||
         id == null) {
@@ -672,7 +675,7 @@ class _MapWorkspaceState extends State<MapWorkspace> {
   );
 
   /// The icon stack at the map's right edge.
-  Widget _actionStack(PreparedMap? map, List<ProjectedMapMarker> visible) {
+  Widget _actionStack(bool canvasAvailable, List<ProjectedMapMarker> visible) {
     final settings = widget.services.settings;
     return DecoratedBox(
       key: const Key('map-actions'),
@@ -683,40 +686,44 @@ class _MapWorkspaceState extends State<MapWorkspace> {
           _actionButton(
             tooltip: 'Fit map',
             icon: Icons.fit_screen,
-            onPressed: map == null ? null : maps.fit,
+            onPressed: canvasAvailable ? maps.fit : null,
           ),
           _actionButton(
             tooltip: 'Zoom in',
             icon: Icons.add,
-            onPressed: map == null
-                ? null
-                : () => maps.zoomAt(_viewportCenter, 1.25),
+            onPressed: canvasAvailable
+                ? () => maps.zoomAt(_viewportCenter, 1.25)
+                : null,
           ),
           _actionButton(
             tooltip: 'Zoom out',
             icon: Icons.remove,
-            onPressed: map == null
-                ? null
-                : () => maps.zoomAt(_viewportCenter, .8),
+            onPressed: canvasAvailable
+                ? () => maps.zoomAt(_viewportCenter, .8)
+                : null,
           ),
           _actionButton(
             tooltip: 'Center on player',
             icon: Icons.my_location,
-            onPressed: maps.playerPosition == null ? null : maps.centerOnPlayer,
+            onPressed: canvasAvailable && maps.playerPosition != null
+                ? maps.centerOnPlayer
+                : null,
           ),
           _actionButton(
             tooltip: 'Pin at view center',
             icon: Icons.add_location_alt_outlined,
-            onPressed: map == null || settings.busy
-                ? null
-                : () => _createPinAt(_viewportCenter),
+            onPressed: canvasAvailable && !settings.busy
+                ? () => _createPinAt(_viewportCenter)
+                : null,
           ),
           _actionButton(
             tooltip: 'Browse markers',
             icon: Icons.list,
-            onPressed: visible.isEmpty && !settings.pins.any(_isVisiblePin)
-                ? null
-                : _browse,
+            onPressed:
+                canvasAvailable &&
+                    (visible.isNotEmpty || settings.pins.any(_isVisiblePin))
+                ? _browse
+                : null,
           ),
           _actionButton(
             tooltip: 'Map help',
@@ -793,17 +800,21 @@ class _MapWorkspaceState extends State<MapWorkspace> {
     ]),
     builder: (context, _) {
       final map = maps.preparedMap;
+      final canvasAvailable = _canvasAvailable;
       final selectedId = maps.selectedMapId;
       final checkingArtwork =
           selectedId != null &&
           widget.services.artwork?.checkingSaved(selectedId) == true;
-      final visible = maps.unavailable
-          ? const <ProjectedMapMarker>[]
-          : maps.visibleMarkers();
-      final selectedProjection = maps.selectedMarkerProjection;
+      final visible = canvasAvailable
+          ? maps.visibleMarkers()
+          : const <ProjectedMapMarker>[];
+      final selectedProjection = canvasAvailable
+          ? maps.selectedMarkerProjection
+          : null;
       final selected = selectedProjection?.marker;
       CustomPin? selectedPin;
-      if (_selectedPinMapId == maps.selectedMapId &&
+      if (canvasAvailable &&
+          _selectedPinMapId == maps.selectedMapId &&
           widget.services.settings.settings.markerFilters['CustomPins'] !=
               false) {
         for (final pin in pins) {
@@ -852,10 +863,12 @@ class _MapWorkspaceState extends State<MapWorkspace> {
                 children: [
                   Focus(
                     focusNode: _focus,
-                    onKeyEvent: (_, event) => _key(event),
+                    onKeyEvent: canvasAvailable
+                        ? (_, event) => _key(event)
+                        : null,
                     child: Listener(
                       onPointerSignal: (event) {
-                        if (event is PointerScrollEvent && map != null) {
+                        if (canvasAvailable && event is PointerScrollEvent) {
                           GestureBinding.instance.pointerSignalResolver
                               .register(event, (_) {
                                 maps.zoomAt(
@@ -869,24 +882,25 @@ class _MapWorkspaceState extends State<MapWorkspace> {
                         }
                       },
                       child: MouseRegion(
-                        onHover: _hover,
+                        onHover: canvasAvailable ? _hover : null,
                         onExit: (_) => _leave(),
                         child: GestureDetector(
                           key: const Key('native-map-viewport'),
                           behavior: HitTestBehavior.opaque,
-                          onPanUpdate: map == null
-                              ? null
-                              : (event) =>
-                                    maps.panBy(event.delta.dx, event.delta.dy),
-                          onTapUp: (event) => _select(
-                            ViewportPoint(
-                              event.localPosition.dx,
-                              event.localPosition.dy,
-                            ),
-                          ),
-                          onSecondaryTapUp: map == null
-                              ? null
-                              : (event) {
+                          onPanUpdate: canvasAvailable
+                              ? (event) =>
+                                    maps.panBy(event.delta.dx, event.delta.dy)
+                              : null,
+                          onTapUp: canvasAvailable
+                              ? (event) => _select(
+                                  ViewportPoint(
+                                    event.localPosition.dx,
+                                    event.localPosition.dy,
+                                  ),
+                                )
+                              : null,
+                          onSecondaryTapUp: canvasAvailable
+                              ? (event) {
                                   if (!widget.services.settings.busy) {
                                     _createPinAt(
                                       ViewportPoint(
@@ -895,36 +909,38 @@ class _MapWorkspaceState extends State<MapWorkspace> {
                                       ),
                                     );
                                   }
-                                },
+                                }
+                              : null,
                           child: Stack(
                             fit: StackFit.expand,
                             children: [
-                              CustomPaint(
-                                painter: _MapPainter(
-                                  maps,
-                                  widget.services.markerIcons,
-                                  pins,
-                                  showPins:
-                                      widget
-                                          .services
-                                          .settings
-                                          .settings
-                                          .markerFilters['CustomPins'] !=
-                                      false,
-                                  selectedMarker: selected?.id,
-                                  hoveredMarker: _liveHover,
-                                  selectedPin: selectedPin?.id,
-                                  selectMarker: _selectMarker,
-                                  selectPin: (id) {
-                                    _focus.requestFocus();
-                                    maps.setSelectedMarker(null);
-                                    setState(() {
-                                      _selectedPin = id;
-                                      _selectedPinMapId = maps.selectedMapId;
-                                    });
-                                  },
+                              if (canvasAvailable)
+                                CustomPaint(
+                                  painter: _MapPainter(
+                                    maps,
+                                    widget.services.markerIcons,
+                                    pins,
+                                    showPins:
+                                        widget
+                                            .services
+                                            .settings
+                                            .settings
+                                            .markerFilters['CustomPins'] !=
+                                        false,
+                                    selectedMarker: selected?.id,
+                                    hoveredMarker: _liveHover,
+                                    selectedPin: selectedPin?.id,
+                                    selectMarker: _selectMarker,
+                                    selectPin: (id) {
+                                      _focus.requestFocus();
+                                      maps.setSelectedMarker(null);
+                                      setState(() {
+                                        _selectedPin = id;
+                                        _selectedPinMapId = maps.selectedMapId;
+                                      });
+                                    },
+                                  ),
                                 ),
-                              ),
                               if (maps.loading)
                                 const Align(
                                   alignment: Alignment.topCenter,
@@ -1007,7 +1023,7 @@ class _MapWorkspaceState extends State<MapWorkspace> {
                       ),
                       LayoutId(
                         id: _MapOverlay.actions,
-                        child: _actionStack(map, visible),
+                        child: _actionStack(canvasAvailable, visible),
                       ),
                       if (selectedPin != null)
                         LayoutId(

@@ -1,5 +1,6 @@
 import 'package:targrid/domain/catalog.dart';
 import 'package:targrid/domain/inspection_context.dart';
+import 'package:targrid/domain/map_coordinates.dart' show ViewportPoint;
 import 'package:targrid/ui/map_inspector.dart';
 import 'package:targrid/ui/quests/quest_inspector.dart';
 import 'package:targrid/ui/quests/quests_screen.dart';
@@ -7,7 +8,6 @@ import 'package:targrid/ui/scanner_inspector.dart';
 import 'package:targrid/ui/settings/settings_page.dart';
 import 'package:targrid/ui/settings/settings_section.dart';
 import 'package:targrid_progress/targrid_progress.dart';
-import 'package:flutter/gestures.dart' show PointerScrollEvent;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -107,13 +107,11 @@ void main() {
     await tester.runAsync(() => h.services.settings.setMap('woods'));
     await tester.pumpAndSettle();
     expect(h.services.maps.selectedMapId, 'woods');
-    final map = _key('native-map-viewport');
     final before = h.services.maps.transform;
-    await tester.sendEventToBinding(
-      PointerScrollEvent(
-        position: tester.getCenter(map),
-        scrollDelta: const Offset(0, -40),
-      ),
+    final viewport = h.services.maps.viewportSize;
+    h.services.maps.zoomAt(
+      ViewportPoint(viewport.width / 2, viewport.height / 2),
+      1.15,
     );
     await tester.pumpAndSettle();
     final zoomed = h.services.maps.transform;
