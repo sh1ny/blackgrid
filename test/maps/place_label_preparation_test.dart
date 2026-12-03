@@ -3,7 +3,8 @@ import 'dart:io';
 
 import 'package:test/test.dart';
 
-import '../../tool/maps/calibration.dart' show interactiveMetadata;
+import 'package:targrid/maps/artwork_geometry.dart' show interactiveMetadata;
+
 import '../../tool/maps/place_labels.dart';
 
 /// The active pack's frozen interactive metadata and its prepared maps.

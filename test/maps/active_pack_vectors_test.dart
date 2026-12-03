@@ -9,7 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 // ignore: depend_on_referenced_packages
 import 'package:vector_graphics_codec/vector_graphics_codec.dart';
 
-import '../../tool/maps/pack.dart' show encodeMapVector, vectorPayloadFormat;
+import 'package:targrid/maps/artwork_prepare.dart'
+    show encodeMapVector, vectorPayloadFormat;
 
 /// Proves the committed active generation against the installed toolchain:
 /// every vector recompiles to its committed bytes, decodes with the shipped
