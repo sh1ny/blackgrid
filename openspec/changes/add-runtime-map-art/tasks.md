@@ -5,7 +5,7 @@
 | Requirement | Scenario | Test file | Test name | State |
 |---|---|---|---|---|
 | runtime-map-artwork / Artwork requests stay within the release allowlist | An allowed source is requested | `test/maps/runtime_artwork_download_test.dart` | requests only the pinned artwork URL with fixed format and encoding headers and no credentials | red |
-| runtime-map-artwork / Artwork requests stay within the release allowlist | A vector has served and repository URLs | `test/maps/runtime_artwork_plan_test.dart` | prefers the reviewed repository URL, including Interchange | red |
+| runtime-map-artwork / Artwork requests stay within the release allowlist | A vector has served and repository URLs | `test/maps/runtime_artwork_plan_test.dart` | prefers the reviewed repository URL, including Interchange | green |
 | runtime-map-artwork / Artwork requests stay within the release allowlist | Unapproved request target | `test/maps/runtime_artwork_download_test.dart` | refuses disallowed HTTPS targets before sending | red |
 | runtime-map-artwork / Artwork requests stay within the release allowlist | A pinned URL redirects | `test/maps/runtime_artwork_download_test.dart` | does not follow a redirect even to an allowed host | red |
 | runtime-map-artwork / Artwork downloads are bounded | Shared sources stay within the limits | `test/maps/runtime_artwork_download_test.dart` | fetches a shared pin once and admits at most four requests | red |
@@ -51,10 +51,10 @@
 
 ## 1. Decisions and input evidence
 
-- [ ] 1.1 Record ADR-0062 and update the component, ownership, runtime contract and resource sections and index in `openspec/architecture.md`. Carry C1, C4, C8 and C10–C14; check links and run `openspec validate add-runtime-map-art --strict`. Record the effect of a future unsupported codec or preparation version on offline maps.
-- [ ] 1.2 Record the completed byte and pixel audit and the owner's decision to keep the baseline. The production-header and admission recheck for A1 is a pre-ship gate in task 6.1.
-- [ ] 1.3 Add and run failing plan tests for exact production input closure, exact revision URL selection, complete canonical PNG pins (including transparent witnesses) and A2 size headroom. Cover all-original, all-canonical and worst mixed representations for maximum input body, distinct-source sum, per-map and total outputs, receipts, witnesses and control documents.
-- [ ] 1.4 Implement the release plan and confirm the plan tests pass. Bind all 13 manifests to their exact planned source paths, scene fields and output inventory. Derive and verify the versioned PNG pin table and canonical file lengths from committed originals without changing the existing pack. An independent decoder must compare canonical RGBA8 from every original and its fresh canonical file, and the originals must not carry color-management metadata that changes the scene. Carry C2 and C9.
+- [x] 1.1 Record ADR-0062 and update the component, ownership, runtime contract and resource sections and index in `openspec/architecture.md`. Carry C1, C4, C8 and C10–C14; check links and run `openspec validate add-runtime-map-art --strict`. Record the effect of a future unsupported codec or preparation version on offline maps.
+- [x] 1.2 Record the completed byte and pixel audit and the owner's decision to keep the baseline. The production-header and admission recheck for A1 is a pre-ship gate in task 6.1.
+- [x] 1.3 Add and run failing plan tests for exact production input closure, exact revision URL selection, complete canonical PNG pins (including transparent witnesses) and A2 size headroom. Cover all-original, all-canonical and worst mixed representations for maximum input body, distinct-source sum, per-map and total outputs, receipts, witnesses and control documents.
+- [x] 1.4 Implement the release plan and confirm the plan tests pass. Bind all 13 manifests to their exact planned source paths, scene fields and output inventory. Derive and verify the versioned PNG pin table and canonical file lengths from committed originals without changing the existing pack. An independent decoder must compare canonical RGBA8 from every original and its fresh canonical file, and the originals must not carry color-management metadata that changes the scene. Carry C2 and C9.
 
 ## 2. Verified preparation and downloads
 

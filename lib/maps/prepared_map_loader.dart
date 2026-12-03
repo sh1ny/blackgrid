@@ -5,16 +5,6 @@ import 'package:flutter/services.dart';
 import '../domain/settings.dart' show supportedMaps;
 import 'prepared_map.dart';
 
-/// The vector payload format this build of the app decodes.
-///
-/// A pack records the codec format its `.vec` payloads were written in. The
-/// loader compares that format, not a package version, because the format is
-/// the only part of the toolchain that decides whether `vector_graphics` can
-/// decode a payload; the packages that wrote it may be updated freely while the
-/// format stays the same. Change this value only together with a codec update
-/// that changes the format, and rebuild the pack in the same change.
-const int preparedVectorCodecFormat = 1;
-
 /// Explains that a pack's vector format differs from [supported].
 ///
 /// [recorded] is the format the pack records. The message names both formats
