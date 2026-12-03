@@ -18,6 +18,7 @@ import 'alerts_settings.dart';
 import 'commit_field.dart';
 import 'live_scan_settings.dart';
 import 'local_progress_settings.dart';
+import 'map_artwork_settings.dart';
 import 'raid_timer_input.dart';
 import 'settings_diagnostics_body.dart';
 import 'settings_row.dart';
@@ -309,7 +310,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _section(context, SettingsSection.alerts, [
           AlertsSettings(settings: settings, alerts: widget.alerts),
         ], contentKey: const Key('settings-alerts')),
-        _section(context, SettingsSection.map, _map()),
+        _section(context, SettingsSection.maps, _maps()),
         _section(context, SettingsSection.diagnostics, [
           CollapsibleGridPanel(
             title: 'Technical detail',
@@ -602,7 +603,7 @@ class _SettingsPageState extends State<SettingsPage> {
     ];
   }
 
-  List<Widget> _map() {
+  List<Widget> _maps() {
     final settings = _services.settings;
     return [
       SettingsRow.toggle(
@@ -615,6 +616,8 @@ class _SettingsPageState extends State<SettingsPage> {
           settings.save(settings.settings.copyWith(saveMarkerFilters: value)),
         ),
       ),
+      if (_services.artwork case final artwork?)
+        MapArtworkSettings(artwork: artwork),
     ];
   }
 }

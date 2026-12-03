@@ -23,9 +23,9 @@
 | runtime-map-artwork / A map is available as soon as its generation commits | An independent map follows a failed map | `test/maps/runtime_artwork_install_test.dart` | installs independent Customs after Factory fails source verification | green |
 | runtime-map-artwork / A map is available as soon as its generation commits | Another window is installing | `test/maps/runtime_artwork_install_test.dart` | a competing profile writer does not download or fail a map | green |
 | runtime-map-artwork / A map is available as soon as its generation commits | Another window finished installing | `test/maps/runtime_artwork_install_test.dart` | an install action picks up another window's commits without downloading them | green |
-| runtime-map-artwork / Artwork download starts only with consent | Player accepts first-run download | `test/ui/runtime_artwork_settings_test.dart` | first-run consent starts once and opens Maps | red |
-| runtime-map-artwork / Artwork download starts only with consent | Player postpones download | `test/ui/runtime_artwork_settings_test.dart` | Not now persists across restart and Settings can start installation | red |
-| runtime-map-artwork / Artwork download starts only with consent | The app cannot remember postponement | `test/ui/runtime_artwork_settings_test.dart` | a failed prompt write never starts an artwork request | red |
+| runtime-map-artwork / Artwork download starts only with consent | Player accepts first-run download | `test/ui/runtime_artwork_settings_test.dart` | first-run consent starts once and opens Maps | green |
+| runtime-map-artwork / Artwork download starts only with consent | Player postpones download | `test/ui/runtime_artwork_settings_test.dart` | Not now persists across restart and Settings can start installation | green |
+| runtime-map-artwork / Artwork download starts only with consent | The app cannot remember postponement | `test/ui/runtime_artwork_settings_test.dart` | a failed prompt write never starts an artwork request | green |
 | runtime-map-artwork / Artwork download starts only with consent | Repeated action during installation | `test/maps/runtime_artwork_install_test.dart` | overlapping actions do not enqueue another install | green |
 | prepared-map-packs / Only the active generation is ever used | Active generation loads | `test/maps/runtime_artwork_store_test.dart` | no local generation leaves the active bundled artwork in use | green |
 | prepared-map-packs / Only the active generation is ever used | Local artwork is installed for some maps | `test/maps/runtime_artwork_store_test.dart` | resolves local Factory and bundled Customs by immutable source | green |
@@ -39,15 +39,15 @@
 | runtime-map-data / Last-good data and honest fallback | Cache unavailable | `test/application/live_map_data_controller_test.dart` | file-backed art uses honestly labelled regular marker fallback | green |
 | runtime-map-data / Last-good data and honest fallback | Broken bundle | `test/application/live_map_data_controller_test.dart` | a broken pack reports the map unavailable and does no work | green |
 | runtime-map-data / Last-good data and honest fallback | Map artwork is installed without a marker refresh | `test/application/live_map_data_controller_test.dart` | artwork publication preserves mode markers or re-derives changed bindings locally with no new GET | green |
-| settings-page / Settings sections and their order | Sidebar order | `test/ui/settings_page_test.dart` | sections sidebar lists the sections in order | red |
+| settings-page / Settings sections and their order | Sidebar order | `test/ui/settings_page_test.dart` | sections sidebar lists the sections in order | green |
 | settings-page / Settings sections and their order | Jump to a section | `test/ui/settings_page_test.dart` | sections settings-page: Jump to a section | green |
 | settings-page / Settings sections and their order | Jump to Alerts | `test/ui/settings_page_test.dart` | sections settings-page: Jump to Alerts | green |
 | settings-page / Settings sections and their order | Jump to Diagnostics | `test/ui/settings_page_test.dart` | sections settings-page: Jump to Diagnostics | green |
 | settings-page / General, Live scan and Map sections | Game mode | `test/ui/settings_page_test.dart` | settings-page: Game mode | green |
 | settings-page / General, Live scan and Map sections | Scan key refused | `test/ui/settings_page_test.dart` | settings-page: Scan key refused | green |
 | settings-page / General, Live scan and Map sections | Live scan unavailable | `test/ui/settings_page_test.dart` | settings-page: Live scan unavailable | green |
-| settings-page / Maps shows artwork installation progress | Installation in progress | `test/ui/runtime_artwork_settings_test.dart` | Maps names the ready and in-progress maps and prevents a duplicate install | red |
-| settings-page / Maps shows artwork installation progress | Installation fails with a usable map | `test/ui/runtime_artwork_settings_test.dart` | Maps explains a failed Labyrinth update and offers a retry | red |
+| settings-page / Maps shows artwork installation progress | Installation in progress | `test/ui/runtime_artwork_settings_test.dart` | Maps names the ready and in-progress maps and prevents a duplicate install | green |
+| settings-page / Maps shows artwork installation progress | Installation fails with a usable map | `test/ui/runtime_artwork_settings_test.dart` | Maps explains a failed Labyrinth update and offers a retry | green |
 
 ## 1. Decisions and input evidence
 
@@ -76,8 +76,8 @@
 
 ## 5. Settings and first run
 
-- [ ] 5.1 Add and run failing widget tests for host-naming first-run consent, remembered dismissal, failed preference write, per-map progress and failure/retry. Update the existing sidebar-order assertion to Maps.
-- [ ] 5.2 Add the Maps section and first-run dialog with existing Ember controls and document the section in X12. Leave the marker-data refresh action independent and Save marker filters reachable. Rerun the affected widget tests, including the unchanged Settings map rows, and flip the UI rows green. Carry C7. Verify the actual surface only with an offline test setup after confirming the game is closed; the owner's clean-profile download stays at milestone close.
+- [x] 5.1 Add and run failing widget tests for host-naming first-run consent, remembered dismissal, failed preference write, per-map progress and failure/retry. Update the existing sidebar-order assertion to Maps.
+- [x] 5.2 Add the Maps section and first-run dialog with existing Ember controls and document the section in X12. Leave the marker-data refresh action independent and Save marker filters reachable. Rerun the affected widget tests, including the unchanged Settings map rows, and flip the UI rows green. Verify the actual surface only with an offline test setup after confirming the game is closed; the owner's clean-profile download stays at milestone close.
 
 ## 6. Integration evidence
 

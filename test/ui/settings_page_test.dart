@@ -423,7 +423,7 @@ void main() {
         'Game files',
         'Raid timers',
         'Alerts',
-        'Map',
+        'Maps',
         'Diagnostics',
       ]);
       // The scrolling column lists the same sections in the same order.

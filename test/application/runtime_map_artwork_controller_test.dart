@@ -23,7 +23,7 @@ void main() {
     addTearDown(() => profile.delete(recursive: true));
     var gets = 0;
     AppServices open() => AppServices(
-      artworkProfile: profile,
+      artworkStore: RuntimeArtworkStore(profile),
       loadArtworkPlan: () async => fixture.plan,
       database: BlackgridDatabase(NativeDatabase.memory()),
       client: MockClient((req) async {
