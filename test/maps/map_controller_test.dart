@@ -1486,6 +1486,86 @@ void main() {
     expect(controller.preparedMap, isNull);
   });
 
+  test('selected replacement keeps its old map and scene until the winning file demand is ready', () async {
+    final reading = Completer<void>();
+    final release = Completer<void>();
+    var fileReads = 0;
+    final controller = _controller(
+      artwork: (path) async {
+        if (path.startsWith('local-map-art/')) {
+          fileReads++;
+          if (!reading.isCompleted) reading.complete();
+          await release.future;
+        }
+        return _picture();
+      },
+    );
+    addTearDown(controller.dispose);
+    controller.updateViewport(const Size(320, 320));
+    await controller.initialize(selectedMapId: 'interchange');
+    final settled = Completer<void>();
+    controller.addListener(() {
+      if (controller.scene != null &&
+          !controller.loading &&
+          !settled.isCompleted) {
+        settled.complete();
+      }
+    });
+    controller.toggleFloor('Upper');
+    controller.panBy(12, 4);
+    await settled.future;
+    final oldMap = controller.preparedMap!;
+    final oldScene = controller.scene!;
+    final transform = controller.transform;
+    final local = PreparedMap.fromJson(
+      jsonDecode(jsonEncode(_map('interchange'))) as Map<String, dynamic>,
+      assetRoot: 'local-map-art/interchange/new/',
+    );
+    final changing = controller.replaceArtwork(local);
+    await reading.future;
+    expect(controller.preparedMap, same(oldMap));
+    expect(controller.scene, same(oldScene));
+    release.complete();
+    await changing;
+    expect(fileReads, 2);
+    expect(controller.preparedMap, same(local));
+    expect(controller.scene!.map, same(local));
+    expect(controller.floorSelection!.selectedOverlayIds, {'Upper'});
+    expect(controller.transform, same(transform));
+    final point = GamePoint(8, 24);
+    expect(local.gameToScene(point).x, oldMap.gameToScene(point).x);
+    expect(local.gameToScene(point).y, oldMap.gameToScene(point).y);
+  });
+
+  test('a late artwork handoff cannot restore a previous selection', () async {
+    final blocked = Completer<void>();
+    final entered = Completer<void>();
+    final controller = _controller(
+      artwork: (path) async {
+        if (path.startsWith('local-map-art/')) {
+          entered.complete();
+          await blocked.future;
+        }
+        return _picture();
+      },
+    );
+    addTearDown(controller.dispose);
+    controller.updateViewport(const Size(320, 320));
+    await controller.initialize(selectedMapId: 'interchange');
+    final local = PreparedMap.fromJson(
+      jsonDecode(jsonEncode(_map('interchange'))) as Map<String, dynamic>,
+      assetRoot: 'local-map-art/interchange/new/',
+    );
+    final changing = controller.replaceArtwork(local);
+    await entered.future;
+    await controller.selectPersistedMap('icebreaker');
+    blocked.complete();
+    await changing;
+    expect(controller.preparedMap!.id, 'icebreaker');
+    expect(controller.scene!.map.id, 'icebreaker');
+    expect(controller.pack!.byId['interchange'], same(local));
+  });
+
   group('place labels', () {
     final labels = [
       _label('Hall', 8, 8, ['Base']),

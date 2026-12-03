@@ -10,6 +10,7 @@ import '../domain/map_marker_query.dart';
 import '../domain/map_zone_style.dart';
 import '../domain/quest_objective_ref.dart';
 import '../domain/settings.dart';
+import '../maps/live_map_normalizer.dart' show canonicalJson;
 import '../maps/native_map_scene.dart';
 import '../maps/prepared_map.dart';
 import '../maps/prepared_map_loader.dart';
@@ -49,6 +50,7 @@ class MapController extends ChangeNotifier implements QuestMapSource {
   final UnknownHeightVisibility unknownHeightVisibility;
   PreparedMapPack? _pack;
   PreparedMap? _preparedMap;
+  PreparedMap? _artworkReplacement;
   NativeMapScene? _scene;
   // Only deliberate pan/zoom views are retained; absence means auto-fit.
   final Map<String, MapViewTransform> _views = {};
@@ -67,6 +69,7 @@ class MapController extends ChangeNotifier implements QuestMapSource {
   int _generation = 0;
   int _inventoryGeneration = 0;
   int _contentGeneration = 0;
+  int _artworkGeneration = 0;
   String _search = '';
   List<String> _searchTerms = const [];
   String _questName = '';
@@ -87,6 +90,9 @@ class MapController extends ChangeNotifier implements QuestMapSource {
 
   /// The already-loaded prepared pack, or `null` before inventory loading.
   PreparedMapPack? get pack => _pack;
+
+  /// Advances when another verified artwork source replaces a pack record.
+  int get artworkGeneration => _artworkGeneration;
 
   /// The most recent prepared-pack load failure, cleared by a successful load.
   Object? get packLoadFailure => _packLoadFailure;
@@ -176,6 +182,7 @@ class MapController extends ChangeNotifier implements QuestMapSource {
     _invalidateMarkers();
     _invalidateLabels();
     _clearScene();
+    _artworkReplacement = null;
     _preparedMap = null;
     _loading = true;
     _inventoryLoading = true;
@@ -222,6 +229,10 @@ class MapController extends ChangeNotifier implements QuestMapSource {
     _invalidateLabels();
     _clearScene();
     _preparedMap = null;
+    if (_artworkReplacement case final ready?) {
+      _artworkReplacement = null;
+      _publishArtworkRecord(ready);
+    }
     if (_pack == null) {
       notifyListeners();
       return;
@@ -229,6 +240,82 @@ class MapController extends ChangeNotifier implements QuestMapSource {
     _error = null;
     _bindSelectedMap();
     await _requestScene();
+  }
+
+  /// Offers a verified immutable replacement without mixing scene geometry.
+  Future<void> replaceArtwork(PreparedMap replacement) async {
+    final old = _pack?.byId[replacement.id];
+    if (_disposed || old == null || identical(old, replacement)) return;
+    if (replacement.id != _selectedMapId) {
+      _publishArtworkRecord(replacement);
+      notifyListeners();
+      return;
+    }
+    _artworkReplacement = replacement;
+    await _requestScene();
+  }
+
+  void _publishArtworkRecord(PreparedMap map) {
+    final previous = _pack!;
+    if (identical(
+      _activeMarkerInventories[map.id],
+      previous.byId[map.id]?.markers,
+    )) {
+      _activeMarkerInventories.remove(map.id);
+    }
+    final old = previous.byId[map.id];
+    if (map.id != _selectedMapId && old != null) {
+      final saved = _floors[map.id];
+      if (_sameFrame(old, map)) {
+        if (saved != null) {
+          _floors[map.id] = saved.rebind(map.floorPolicy, null);
+        }
+      } else {
+        _views.remove(map.id);
+        if (saved != null) _floors[map.id] = saved.resetFor(map.floorPolicy);
+      }
+    }
+    _markerPositions.remove(map.id);
+    _pack = PreparedMapPack(
+      version: previous.version,
+      assetRoot: previous.assetRoot,
+      maps: previous.maps.map((entry) => entry.id == map.id ? map : entry),
+    );
+    ++_artworkGeneration;
+  }
+
+  void _finishArtwork(
+    PreparedMap map,
+    MapFloorState state,
+    MapViewTransform transform, {
+    required bool compatible,
+  }) {
+    _artworkReplacement = null;
+    _publishArtworkRecord(map);
+    _preparedMap = map;
+    _floors[map.id] = state;
+    _transform = transform;
+    if (!compatible) _views.remove(map.id);
+    _bindMarkers(map);
+    _clearSelectionIfIneligible();
+    ++_contentGeneration;
+    _invalidateMarkers();
+    _invalidateLabels();
+  }
+
+  bool _sameFrame(PreparedMap a, PreparedMap b) {
+    final ac = a.displayFrame.crop;
+    final bc = b.displayFrame.crop;
+    return ac.left == bc.left &&
+        ac.top == bc.top &&
+        ac.width == bc.width &&
+        ac.height == bc.height &&
+        a.displayFrame.originalArtwork.width ==
+            b.displayFrame.originalArtwork.width &&
+        a.displayFrame.originalArtwork.height ==
+            b.displayFrame.originalArtwork.height &&
+        canonicalJson(a.liveMapCalibration['geometry']) ==
+            canonicalJson(b.liveMapCalibration['geometry']);
   }
 
   /// Applies the current map's latest position before its first scene demand.
@@ -629,15 +716,49 @@ class MapController extends ChangeNotifier implements QuestMapSource {
 
   Future<void> _requestScene() async {
     if (_disposed) return;
-    final map = _preparedMap;
-    final floors = floorSelection;
+    final replacement = _artworkReplacement;
+    final current = _preparedMap;
+    final map = replacement ?? current;
+    final state = floorState;
+    final compatible =
+        replacement == null ||
+        (current != null && _sameFrame(current, replacement));
+    final nextState = replacement == null
+        ? state
+        : state == null
+        ? MapFloorState.initial(replacement.floorPolicy)
+              .withPlayerPosition(_playerPosition)
+        : compatible
+        ? state.rebind(replacement.floorPolicy, _playerPosition)
+        : state
+              .resetFor(replacement.floorPolicy)
+              .withPlayerPosition(_playerPosition);
+    final floors = nextState?.selection;
+    final viewport = _viewport;
+    final transform = compatible || !_hasViewport || map == null
+        ? _transform
+        : MapViewTransform.fit(
+            scene: map.displayFrame.sceneExtent,
+            viewport: MapExtent(viewport.width, viewport.height),
+            padding: _fitPadding,
+          );
     if (map == null || floors == null || !_hasViewport) {
+      if (replacement != null && nextState != null) {
+        _clearScene();
+        _finishArtwork(
+          replacement,
+          nextState,
+          transform,
+          compatible: compatible,
+        );
+      }
       ++_generation;
       _loading = _inventoryLoading;
       notifyListeners();
       return;
     }
-    if (_scene?.matchesDemand(floors, _transform, _viewport) == true) {
+    if (replacement == null &&
+        _scene?.matchesDemand(floors, transform, viewport) == true) {
       ++_generation;
       _loading = false;
       _error = null;
@@ -645,8 +766,6 @@ class MapController extends ChangeNotifier implements QuestMapSource {
       return;
     }
     final generation = ++_generation;
-    final transform = _transform;
-    final viewport = _viewport;
     _loading = true;
     _error = null;
     notifyListeners();
@@ -665,11 +784,24 @@ class MapController extends ChangeNotifier implements QuestMapSource {
       if (scene == null) return;
       final previous = _scene;
       _scene = scene;
+      if (replacement != null) {
+        _finishArtwork(
+          replacement,
+          nextState!,
+          transform,
+          compatible: compatible,
+        );
+      }
       previous?.dispose();
       _loading = false;
       notifyListeners();
     } catch (error) {
       if (_disposed || generation != _generation) return;
+      if (replacement != null && current != null) {
+        _artworkReplacement = null;
+        await _requestScene();
+        return;
+      }
       _loading = false;
       _error = 'Map picture could not be loaded: $error';
       // Previous-good viewport resources are retained only under the same

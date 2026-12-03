@@ -72,10 +72,12 @@ void main() {
     expect(earlier.availability, RuntimeArtworkAvailability.earlier);
     await earlier.generation!.close();
     await File('${installed.directory.path}/$vec').writeAsBytes([1]);
-    expect(
-      (await store.resolve(current, bundled: false)).availability,
-      RuntimeArtworkAvailability.unavailable,
-    );
+    final rejected = await store.resolve(current, bundled: false);
+    expect(rejected.availability, RuntimeArtworkAvailability.unavailable);
+    expect(rejected.rejectedLocal, isTrue);
+    final fallback = await store.resolve(current, bundled: true);
+    expect(fallback.availability, RuntimeArtworkAvailability.bundled);
+    expect(fallback.rejectedLocal, isTrue);
   });
 
   test(

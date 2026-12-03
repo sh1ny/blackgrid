@@ -13,28 +13,33 @@ String unsupportedVectorFormatMessage(int recorded, int supported) =>
     'Pack vector format $recorded is not supported; this app decodes format '
     '$supported. Run: mise run maps:rebuild';
 
-/// Loads one coherent immutable version from a local active pointer.
+/// Loads the active bundled pack and reads assets from immutable sources.
 ///
-/// The optional byte callback receives complete asset paths, including
-/// [assetPrefix]. It can read a prepared directory for offline qualification;
-/// no runtime acquisition or platform-specific file dependency is required.
+/// [loadBytes] is the bundle or offline fixture reader. [loadLocalBytes]
+/// handles only the profile-local namespace; it never receives control assets.
 class PreparedMapPackLoader {
   PreparedMapPackLoader({
     AssetBundle? bundle,
     String assetPrefix = 'assets/maps/',
     Future<ByteData> Function(String path)? loadBytes,
+    this._loadLocalBytes,
   }) : assetPrefix = assetPrefix.endsWith('/') ? assetPrefix : '$assetPrefix/',
        _loadBytes = loadBytes ?? (bundle ?? rootBundle).load;
 
   final String assetPrefix;
   final Future<ByteData> Function(String path) _loadBytes;
+  final Future<ByteData> Function(String path)? _loadLocalBytes;
   Future<PreparedMapPack>? _pack;
 
   /// Loads and caches metadata without decoding native artwork.
   Future<PreparedMapPack> load() => _pack ??= _readPack();
 
-  /// Loads a complete local asset path from the injected byte source.
-  Future<ByteData> loadAsset(String path) => _loadBytes(path);
+  /// Loads a complete asset path in its original immutable source namespace.
+  Future<ByteData> loadAsset(String path) =>
+      (path.startsWith(localArtworkAssetPrefix) ? _loadLocalBytes : null)?.call(
+        path,
+      ) ??
+      _loadBytes(path);
 
   Future<Map<String, dynamic>> _json(String path) async {
     final bytes = await _loadBytes(path);

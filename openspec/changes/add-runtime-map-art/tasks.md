@@ -19,7 +19,7 @@
 | runtime-map-artwork / Local artwork preparation reproduces the reviewed pack | Preparation is incomplete or differs | `test/maps/runtime_artwork_prepare_test.dart` | rejects scene drift, missing files, bad codec and wrong output hashes | green |
 | runtime-map-artwork / A map is available as soon as its generation commits | A map becomes ready while more are queued | `test/maps/runtime_artwork_install_test.dart` | publishes a map before the next map finishes | green |
 | runtime-map-artwork / A map is available as soon as its generation commits | A replacement download is interrupted | `test/maps/runtime_artwork_install_test.dart` | restart keeps earlier commits and the last usable interrupted map | green |
-| runtime-map-artwork / A map is available as soon as its generation commits | Currently displayed artwork is replaced | `test/maps/map_controller_test.dart` | swaps the selected map record and verified scene together | red |
+| runtime-map-artwork / A map is available as soon as its generation commits | Currently displayed artwork is replaced | `test/maps/map_controller_test.dart`, `test/application/runtime_map_artwork_controller_test.dart` | swaps the map and its file-backed scene together, preserving compatible view/floors and durable pins | green |
 | runtime-map-artwork / A map is available as soon as its generation commits | An independent map follows a failed map | `test/maps/runtime_artwork_install_test.dart` | installs independent Customs after Factory fails source verification | green |
 | runtime-map-artwork / A map is available as soon as its generation commits | Another window is installing | `test/maps/runtime_artwork_install_test.dart` | a competing profile writer does not download or fail a map | green |
 | runtime-map-artwork / A map is available as soon as its generation commits | Another window finished installing | `test/maps/runtime_artwork_install_test.dart` | an install action picks up another window's commits without downloading them | green |
@@ -30,15 +30,15 @@
 | prepared-map-packs / Only the active generation is ever used | Active generation loads | `test/maps/runtime_artwork_store_test.dart` | no local generation leaves the active bundled artwork in use | green |
 | prepared-map-packs / Only the active generation is ever used | Local artwork is installed for some maps | `test/maps/runtime_artwork_store_test.dart` | resolves local Factory and bundled Customs by immutable source | green |
 | prepared-map-packs / Only the active generation is ever used | A local map installed from canonical PNGs is current | `test/maps/runtime_artwork_store_test.dart` | prefers a verified canonical map as current and rejects a mismatched receipt representation | green |
-| prepared-map-packs / Only the active generation is ever used | The newest local artwork is unusable | `test/maps/runtime_artwork_store_test.dart` | skips a damaged generation and never reads staging | green |
+| prepared-map-packs / Only the active generation is ever used | The newest local artwork is unusable | `test/maps/runtime_artwork_store_test.dart` | reports a damaged generation and resolves only an approved fallback | green |
 | prepared-map-packs / Only the active generation is ever used | An older installed map does not replace newer bundled artwork | `test/maps/runtime_artwork_store_test.dart` | current bundle wins when the earlier local release differs | green |
 | prepared-map-packs / Only the active generation is ever used | An older installed map remains available without bundled artwork | `test/maps/runtime_artwork_install_test.dart` | older local artwork is labelled and updated when the bundle has no map | green |
-| prepared-map-packs / Only the active generation is ever used | Active generation is broken | `test/maps/runtime_artwork_store_test.dart` | no usable source surfaces the load error and does not search old bundles | red |
+| prepared-map-packs / Only the active generation is ever used | Active generation is broken | `test/maps/map_controller_test.dart`, `test/maps/runtime_artwork_store_test.dart` | no usable source surfaces the load error and does not search old bundles | green |
 | prepared-map-packs / Only the active generation is ever used | Older preparation version | `test/maps/runtime_artwork_store_test.dart` | refuses a validly sealed version 4 generation without reading its artwork | green |
 | runtime-map-data / Last-good data and honest fallback | Old cache and failure | `test/application/live_map_data_controller_test.dart` | a failed refresh keeps the cache and reports the failure | green |
-| runtime-map-data / Last-good data and honest fallback | Cache unavailable | `test/application/live_map_data_controller_test.dart` | file-backed art uses honestly labelled regular marker fallback | red |
+| runtime-map-data / Last-good data and honest fallback | Cache unavailable | `test/application/live_map_data_controller_test.dart` | file-backed art uses honestly labelled regular marker fallback | green |
 | runtime-map-data / Last-good data and honest fallback | Broken bundle | `test/application/live_map_data_controller_test.dart` | a broken pack reports the map unavailable and does no work | green |
-| runtime-map-data / Last-good data and honest fallback | Map artwork is installed without a marker refresh | `test/application/live_map_data_controller_test.dart` | artwork publication preserves mode markers without a new GET | red |
+| runtime-map-data / Last-good data and honest fallback | Map artwork is installed without a marker refresh | `test/application/live_map_data_controller_test.dart` | artwork publication preserves mode markers or re-derives changed bindings locally with no new GET | green |
 | settings-page / Settings sections and their order | Sidebar order | `test/ui/settings_page_test.dart` | sections sidebar lists the sections in order | red |
 | settings-page / Settings sections and their order | Jump to a section | `test/ui/settings_page_test.dart` | sections settings-page: Jump to a section | green |
 | settings-page / Settings sections and their order | Jump to Alerts | `test/ui/settings_page_test.dart` | sections settings-page: Jump to Alerts | green |
@@ -71,8 +71,8 @@
 
 ## 4. Map handoff and marker independence
 
-- [ ] 4.1 Add and run failing tests for in-view publication, source-specific cache identities, stale scene work, retention of durable pin coordinates and marker refresh independence across unchanged and changed bindings.
-- [ ] 4.2 Wire `AppServices`, the map controller and the scene loader to per-map availability. Keep old selected-map metadata and scene until the winning replacement is ready; reuse mode markers or rederive from stored data without a GET. Verify map-controller and live-map data consumer tests and flip their rows green. Carry C5, C6 and C8.
+- [x] 4.1 Add and run failing tests for in-view publication, source-specific cache identities, stale scene work, retention of durable pin coordinates and marker refresh independence across unchanged and changed bindings.
+- [x] 4.2 Wire `AppServices`, the map controller and the scene loader to per-map availability. Keep old selected-map metadata and scene until the winning replacement is ready; reuse mode markers or rederive from stored data without a GET. Verify map-controller and live-map data consumer tests and flip their rows green. Carry C5, C6 and C8.
 
 ## 5. Settings and first run
 
