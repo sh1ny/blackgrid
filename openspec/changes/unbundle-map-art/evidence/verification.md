@@ -18,6 +18,14 @@ The active downloaded-art generation is `6023bcbc2752bbe6581df7f37ef7602eb555bda
 - `mise run release-notes -- --check openspec/changes/unbundle-map-art/proposal.md` and `openspec validate unbundle-map-art --strict` passed.
 - `mise run build:release` built `0.11.0+574` and `bundle:check` passed all nine steps, including `downloaded-map-artwork`, `map-marker-icons`, and `app-icon`. The first run timed out at the NuGet v2 package endpoint. The package from NuGet's v3 flat container matched the existing lock's size and SHA-256; the build re-verified it in the cache. Neither the lock nor any map pin changed.
 
+## Pre-ship review input
+
+Pre-ship review input scoped by owner decision (item 294): binary image deletions and the generated pin file listed by name; full diff overflowed Claude's context window.
+
+The 1,232 removed binaries are 1,192 PNGs and 40 compiled vectors. All remaining text, including the 90 removed SVGs, is in the review input. The active generation's `runtime-png-pins.json` is a generated schema-version-1 table with 1,176 rows: original byte SHA-256, canonical RGBA pixel SHA-256, canonical PNG byte SHA-256, and canonical byte length.
+
+The `runtime_png_pins.dart originals` smoke test used a hash-verified Customs tile, reproduced its committed pin row exactly, and passed the independent Pillow pixel comparison. The warm map check and release AOT test regenerate every canonical PNG and verify its pinned byte hash.
+
 ## Remaining owner checks
 
 The owner's first launch with a clean profile, CI on `main` after merge, and the separately planned history purge are unverified here. This change did not tag or publish a release or rewrite history.
