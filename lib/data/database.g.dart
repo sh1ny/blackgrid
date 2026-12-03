@@ -919,8 +919,25 @@ class $CatalogRecordsTable extends CatalogRecords
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _sourceCacheMeta = const VerificationMeta(
+    'sourceCache',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, cacheKey, revision, payload];
+  late final GeneratedColumn<String> sourceCache = GeneratedColumn<String>(
+    'source_cache',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    cacheKey,
+    revision,
+    payload,
+    sourceCache,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -960,6 +977,15 @@ class $CatalogRecordsTable extends CatalogRecords
     } else if (isInserting) {
       context.missing(_payloadMeta);
     }
+    if (data.containsKey('source_cache')) {
+      context.handle(
+        _sourceCacheMeta,
+        sourceCache.isAcceptableOrUnknown(
+          data['source_cache']!,
+          _sourceCacheMeta,
+        ),
+      );
+    }
     return context;
   }
 
@@ -989,6 +1015,10 @@ class $CatalogRecordsTable extends CatalogRecords
         DriftSqlType.string,
         data['${effectivePrefix}payload'],
       )!,
+      sourceCache: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_cache'],
+      ),
     );
   }
 
@@ -1003,11 +1033,13 @@ class CatalogRecord extends DataClass implements Insertable<CatalogRecord> {
   final String cacheKey;
   final String revision;
   final String payload;
+  final String? sourceCache;
   const CatalogRecord({
     required this.id,
     required this.cacheKey,
     required this.revision,
     required this.payload,
+    this.sourceCache,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1016,6 +1048,9 @@ class CatalogRecord extends DataClass implements Insertable<CatalogRecord> {
     map['cache_key'] = Variable<String>(cacheKey);
     map['revision'] = Variable<String>(revision);
     map['payload'] = Variable<String>(payload);
+    if (!nullToAbsent || sourceCache != null) {
+      map['source_cache'] = Variable<String>(sourceCache);
+    }
     return map;
   }
 
@@ -1025,6 +1060,9 @@ class CatalogRecord extends DataClass implements Insertable<CatalogRecord> {
       cacheKey: Value(cacheKey),
       revision: Value(revision),
       payload: Value(payload),
+      sourceCache: sourceCache == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceCache),
     );
   }
 
@@ -1038,6 +1076,7 @@ class CatalogRecord extends DataClass implements Insertable<CatalogRecord> {
       cacheKey: serializer.fromJson<String>(json['cacheKey']),
       revision: serializer.fromJson<String>(json['revision']),
       payload: serializer.fromJson<String>(json['payload']),
+      sourceCache: serializer.fromJson<String?>(json['sourceCache']),
     );
   }
   @override
@@ -1048,6 +1087,7 @@ class CatalogRecord extends DataClass implements Insertable<CatalogRecord> {
       'cacheKey': serializer.toJson<String>(cacheKey),
       'revision': serializer.toJson<String>(revision),
       'payload': serializer.toJson<String>(payload),
+      'sourceCache': serializer.toJson<String?>(sourceCache),
     };
   }
 
@@ -1056,11 +1096,13 @@ class CatalogRecord extends DataClass implements Insertable<CatalogRecord> {
     String? cacheKey,
     String? revision,
     String? payload,
+    Value<String?> sourceCache = const Value.absent(),
   }) => CatalogRecord(
     id: id ?? this.id,
     cacheKey: cacheKey ?? this.cacheKey,
     revision: revision ?? this.revision,
     payload: payload ?? this.payload,
+    sourceCache: sourceCache.present ? sourceCache.value : this.sourceCache,
   );
   CatalogRecord copyWithCompanion(CatalogRecordsCompanion data) {
     return CatalogRecord(
@@ -1068,6 +1110,9 @@ class CatalogRecord extends DataClass implements Insertable<CatalogRecord> {
       cacheKey: data.cacheKey.present ? data.cacheKey.value : this.cacheKey,
       revision: data.revision.present ? data.revision.value : this.revision,
       payload: data.payload.present ? data.payload.value : this.payload,
+      sourceCache: data.sourceCache.present
+          ? data.sourceCache.value
+          : this.sourceCache,
     );
   }
 
@@ -1077,13 +1122,14 @@ class CatalogRecord extends DataClass implements Insertable<CatalogRecord> {
           ..write('id: $id, ')
           ..write('cacheKey: $cacheKey, ')
           ..write('revision: $revision, ')
-          ..write('payload: $payload')
+          ..write('payload: $payload, ')
+          ..write('sourceCache: $sourceCache')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, cacheKey, revision, payload);
+  int get hashCode => Object.hash(id, cacheKey, revision, payload, sourceCache);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1091,7 +1137,8 @@ class CatalogRecord extends DataClass implements Insertable<CatalogRecord> {
           other.id == this.id &&
           other.cacheKey == this.cacheKey &&
           other.revision == this.revision &&
-          other.payload == this.payload);
+          other.payload == this.payload &&
+          other.sourceCache == this.sourceCache);
 }
 
 class CatalogRecordsCompanion extends UpdateCompanion<CatalogRecord> {
@@ -1099,17 +1146,20 @@ class CatalogRecordsCompanion extends UpdateCompanion<CatalogRecord> {
   final Value<String> cacheKey;
   final Value<String> revision;
   final Value<String> payload;
+  final Value<String?> sourceCache;
   const CatalogRecordsCompanion({
     this.id = const Value.absent(),
     this.cacheKey = const Value.absent(),
     this.revision = const Value.absent(),
     this.payload = const Value.absent(),
+    this.sourceCache = const Value.absent(),
   });
   CatalogRecordsCompanion.insert({
     this.id = const Value.absent(),
     required String cacheKey,
     required String revision,
     required String payload,
+    this.sourceCache = const Value.absent(),
   }) : cacheKey = Value(cacheKey),
        revision = Value(revision),
        payload = Value(payload);
@@ -1118,12 +1168,14 @@ class CatalogRecordsCompanion extends UpdateCompanion<CatalogRecord> {
     Expression<String>? cacheKey,
     Expression<String>? revision,
     Expression<String>? payload,
+    Expression<String>? sourceCache,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (cacheKey != null) 'cache_key': cacheKey,
       if (revision != null) 'revision': revision,
       if (payload != null) 'payload': payload,
+      if (sourceCache != null) 'source_cache': sourceCache,
     });
   }
 
@@ -1132,12 +1184,14 @@ class CatalogRecordsCompanion extends UpdateCompanion<CatalogRecord> {
     Value<String>? cacheKey,
     Value<String>? revision,
     Value<String>? payload,
+    Value<String?>? sourceCache,
   }) {
     return CatalogRecordsCompanion(
       id: id ?? this.id,
       cacheKey: cacheKey ?? this.cacheKey,
       revision: revision ?? this.revision,
       payload: payload ?? this.payload,
+      sourceCache: sourceCache ?? this.sourceCache,
     );
   }
 
@@ -1156,6 +1210,9 @@ class CatalogRecordsCompanion extends UpdateCompanion<CatalogRecord> {
     if (payload.present) {
       map['payload'] = Variable<String>(payload.value);
     }
+    if (sourceCache.present) {
+      map['source_cache'] = Variable<String>(sourceCache.value);
+    }
     return map;
   }
 
@@ -1165,7 +1222,8 @@ class CatalogRecordsCompanion extends UpdateCompanion<CatalogRecord> {
           ..write('id: $id, ')
           ..write('cacheKey: $cacheKey, ')
           ..write('revision: $revision, ')
-          ..write('payload: $payload')
+          ..write('payload: $payload, ')
+          ..write('sourceCache: $sourceCache')
           ..write(')'))
         .toString();
   }
@@ -7388,6 +7446,7 @@ typedef $$CatalogRecordsTableCreateCompanionBuilder =
       required String cacheKey,
       required String revision,
       required String payload,
+      Value<String?> sourceCache,
     });
 typedef $$CatalogRecordsTableUpdateCompanionBuilder =
     CatalogRecordsCompanion Function({
@@ -7395,6 +7454,7 @@ typedef $$CatalogRecordsTableUpdateCompanionBuilder =
       Value<String> cacheKey,
       Value<String> revision,
       Value<String> payload,
+      Value<String?> sourceCache,
     });
 
 final class $$CatalogRecordsTableReferences
@@ -7459,6 +7519,11 @@ class $$CatalogRecordsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get sourceCache => $composableBuilder(
+    column: $table.sourceCache,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> activeCatalogsRefs(
     Expression<bool> Function($$ActiveCatalogsTableFilterComposer f) f,
   ) {
@@ -7513,6 +7578,11 @@ class $$CatalogRecordsTableOrderingComposer
     column: $table.payload,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<String> get sourceCache => $composableBuilder(
+    column: $table.sourceCache,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CatalogRecordsTableAnnotationComposer
@@ -7535,6 +7605,11 @@ class $$CatalogRecordsTableAnnotationComposer
 
   GeneratedColumn<String> get payload =>
       $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceCache => $composableBuilder(
+    column: $table.sourceCache,
+    builder: (column) => column,
+  );
 
   Expression<T> activeCatalogsRefs<T extends Object>(
     Expression<T> Function($$ActiveCatalogsTableAnnotationComposer a) f,
@@ -7596,11 +7671,13 @@ class $$CatalogRecordsTableTableManager
                 Value<String> cacheKey = const Value.absent(),
                 Value<String> revision = const Value.absent(),
                 Value<String> payload = const Value.absent(),
+                Value<String?> sourceCache = const Value.absent(),
               }) => CatalogRecordsCompanion(
                 id: id,
                 cacheKey: cacheKey,
                 revision: revision,
                 payload: payload,
+                sourceCache: sourceCache,
               ),
           createCompanionCallback:
               ({
@@ -7608,11 +7685,13 @@ class $$CatalogRecordsTableTableManager
                 required String cacheKey,
                 required String revision,
                 required String payload,
+                Value<String?> sourceCache = const Value.absent(),
               }) => CatalogRecordsCompanion.insert(
                 id: id,
                 cacheKey: cacheKey,
                 revision: revision,
                 payload: payload,
+                sourceCache: sourceCache,
               ),
           withReferenceMapper: (p0) => p0
               .map(

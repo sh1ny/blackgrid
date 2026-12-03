@@ -54,6 +54,7 @@ class CatalogRecords extends Table {
   TextColumn get cacheKey => text()();
   TextColumn get revision => text()();
   TextColumn get payload => text()();
+  TextColumn get sourceCache => text().nullable()();
   @override
   List<Set<Column>> get uniqueKeys => [
     {cacheKey, revision},
@@ -334,13 +335,13 @@ class BlackgridDatabase extends _$BlackgridDatabase
   factory BlackgridDatabase.open(File file) =>
       BlackgridDatabase(NativeDatabase.createInBackground(file));
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
     onUpgrade: (m, from, to) async {
       if (from > to) throw NewerDatabaseException(onDisk: from, supported: to);
-      if (from < 1 || to != 11 || from >= to) {
+      if (from < 1 || to != 12 || from >= to) {
         throw StateError('Unsupported database upgrade.');
       }
       await transaction(() async {
@@ -376,6 +377,9 @@ class BlackgridDatabase extends _$BlackgridDatabase
         if (from < 9) await m.createTable(progressWipes);
         if (from < 10) await m.createTable(screenshotCleanupClaims);
         if (from < 11) await m.createTable(progressTaskReceipts);
+        if (from < 12) {
+          await m.addColumn(catalogRecords, catalogRecords.sourceCache);
+        }
       });
     },
     beforeOpen: (details) async {
@@ -400,48 +404,78 @@ class BlackgridDatabase extends _$BlackgridDatabase
   }
 
   String _catalogKey(GameMode mode) => 'json.tarkov.dev:${mode.name}';
+  Future<String?> _loadCatalogColumn(
+    GameMode mode,
+    GeneratedColumn<String> column,
+  ) async {
+    if (mode == GameMode.unknown) return null;
+    final query = selectOnly(catalogRecords)
+      ..addColumns([column])
+      ..join([
+        innerJoin(
+          activeCatalogs,
+          activeCatalogs.recordId.equalsExp(catalogRecords.id) &
+              activeCatalogs.cacheKey.equalsExp(catalogRecords.cacheKey),
+          useColumns: false,
+        ),
+      ])
+      ..where(activeCatalogs.cacheKey.equals(_catalogKey(mode)));
+    return (await query.getSingleOrNull())?.read(column);
+  }
+
+  /// Loads the active normalized snapshot without reading its source cache.
   @override
   Future<CatalogSnapshot?> loadCatalog(GameMode mode) async {
-    if (mode == GameMode.unknown) return null;
-    final pointer = await (select(
-      activeCatalogs,
-    )..where((p) => p.cacheKey.equals(_catalogKey(mode)))).getSingleOrNull();
-    if (pointer == null) return null;
-    final row = await (select(
-      catalogRecords,
-    )..where((p) => p.id.equals(pointer.recordId))).getSingle();
-    final payload = row.payload;
-    return _decodeCatalogOffRender(payload);
+    final payload = await _loadCatalogColumn(mode, catalogRecords.payload);
+    return payload == null ? null : _decodeCatalogOffRender(payload);
   }
 
   @override
-  Future<void> commitCatalog(CatalogSnapshot snapshot) async {
+  Future<CatalogSources> loadCatalogSources(GameMode mode) async {
+    final payload = await _loadCatalogColumn(mode, catalogRecords.sourceCache);
+    return payload == null ? const {} : _decodeCatalogSourcesOffRender(payload);
+  }
+
+  @override
+  Future<void> commitCatalog(
+    CatalogSnapshot snapshot, {
+    CatalogSources sources = const {},
+  }) async {
     if (snapshot.mode == GameMode.unknown ||
         snapshot.source != 'json.tarkov.dev') {
       throw ArgumentError('Unsupported catalog authority.');
     }
-    final payload = await _encodeCatalogOffRender(snapshot);
+    final (payload, sourceCache) = await _encodeCatalogOffRender(
+      snapshot,
+      sources,
+    );
     final key = _catalogKey(snapshot.mode);
     await transaction(() async {
-      final existing =
-          await (select(catalogRecords)..where(
-                (r) =>
-                    r.cacheKey.equals(key) &
-                    r.revision.equals(snapshot.revision),
-              ))
-              .getSingleOrNull();
+      final lookup = selectOnly(catalogRecords)
+        ..addColumns([catalogRecords.id])
+        ..where(
+          catalogRecords.cacheKey.equals(key) &
+              catalogRecords.revision.equals(snapshot.revision),
+        );
+      final existing = (await lookup.getSingleOrNull())?.read(
+        catalogRecords.id,
+      );
       final id =
-          existing?.id ??
+          existing ??
           await into(catalogRecords).insert(
             CatalogRecordsCompanion.insert(
               cacheKey: key,
               revision: snapshot.revision,
               payload: payload,
+              sourceCache: Value(sourceCache),
             ),
           );
       if (existing != null) {
         await (update(catalogRecords)..where((r) => r.id.equals(id))).write(
-          CatalogRecordsCompanion(payload: Value(payload)),
+          CatalogRecordsCompanion(
+            payload: Value(payload),
+            sourceCache: Value(sourceCache),
+          ),
         );
       }
       await into(activeCatalogs).insertOnConflictUpdate(
@@ -840,5 +874,33 @@ Future<CatalogSnapshot> _decodeCatalogOffRender(String payload) => Isolate.run(
   ),
 );
 
-Future<String> _encodeCatalogOffRender(CatalogSnapshot snapshot) =>
-    Isolate.run(() => jsonEncode(snapshot.toJson()));
+Future<CatalogSources> _decodeCatalogSourcesOffRender(String payload) =>
+    Isolate.run(() {
+      try {
+        if (jsonDecode(payload) case final Map<String, dynamic> entries) {
+          return <String, CatalogSource>{
+            for (final MapEntry(:key, :value) in entries.entries)
+              if (value
+                  case {'etag': final String etag, 'body': final String body}
+                  when etag.isNotEmpty)
+                key: (etag: etag, body: body),
+          };
+        }
+      } on FormatException {
+        // Invalid optional metadata cannot prevent a full refresh.
+      }
+      return const <String, CatalogSource>{};
+    });
+
+Future<(String, String?)> _encodeCatalogOffRender(
+  CatalogSnapshot snapshot,
+  CatalogSources sources,
+) => Isolate.run(() {
+  final sourceCache = sources.isEmpty
+      ? null
+      : jsonEncode({
+          for (final MapEntry(:key, :value) in sources.entries)
+            key: {'etag': value.etag, 'body': value.body},
+        });
+  return (jsonEncode(snapshot.toJson()), sourceCache);
+});

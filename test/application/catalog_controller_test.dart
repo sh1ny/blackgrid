@@ -27,7 +27,13 @@ class MemoryCatalogStore implements CatalogStore {
   }
 
   @override
-  Future<void> commitCatalog(CatalogSnapshot snapshot) async {
+  Future<CatalogSources> loadCatalogSources(GameMode mode) async => const {};
+
+  @override
+  Future<void> commitCatalog(
+    CatalogSnapshot snapshot, {
+    CatalogSources sources = const {},
+  }) async {
     commits++;
     await commitBarrier?.future;
     if (failure != null) throw failure!;
@@ -41,9 +47,15 @@ class ControlledCatalogClient extends CatalogClient {
   final Future<CatalogSnapshot> Function(GameMode) handler;
   int calls = 0;
   @override
-  Future<CatalogSnapshot> fetch(GameMode mode) {
+  Future<CatalogDownload> fetch(
+    GameMode mode, {
+    CatalogSources previous = const {},
+  }) async {
     calls++;
-    return handler(mode);
+    return (
+      snapshot: await handler(mode),
+      sources: const <String, CatalogSource>{},
+    );
   }
 }
 
