@@ -15,7 +15,7 @@
 
 ## 1. Record catalog storage decision
 
-- [ ] 1.1 Write ADR-0061 and update the architecture index and catalog rows for C2 and C5. Check ADR-0003's partial supersession and the links in `openspec/architecture.md`.
+- [x] 1.1 Write ADR-0061 and update the architecture index and catalog rows for C2 and C5. Check ADR-0003's partial supersession and the links in `openspec/architecture.md`.
 
 ## 2. Bound and revalidate catalog downloads
 
