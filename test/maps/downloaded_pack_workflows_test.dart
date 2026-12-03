@@ -19,6 +19,7 @@ import '../../tool/maps/calibration.dart';
 import '../../tool/maps/pack.dart';
 import '../../tool/maps/pinned_artwork.dart';
 import '../../tool/maps/reviewed_artwork.dart';
+import '../../tool/maps/runtime_png_pins.dart' as pin_tool;
 import '../support/map_preparation_fixtures.dart';
 import 'support/runtime_artwork_fixture.dart';
 
@@ -350,6 +351,28 @@ void main() {
     );
     expect(await cached.readAsBytes(), legacyBytes);
     expect((await pack.active()).id, old);
+  });
+
+  test('encoder pin derivation names a missing cached source', () async {
+    final plan = await readPinnedArtworkPlan(pack.packs);
+    final source = plan.sourcesByHash.values.firstWhere(
+      (source) => source.png != null,
+    );
+    await File('${pack.cache.path}/${source.sha256}').delete();
+    await expectLater(
+      pin_tool.main(['encoder', pack.packs.path, pack.cache.path]),
+      throwsA(
+        isA<FormatException>().having(
+          (error) => error.message,
+          'message',
+          allOf(
+            contains(source.path),
+            contains('previously approved map toolchain'),
+          ),
+        ),
+      ),
+    );
+    expect((await pack.active()).id, plan.version);
   });
 }
 

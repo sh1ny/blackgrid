@@ -3,15 +3,19 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:drift/native.dart';
+import 'package:flutter/gestures.dart'
+    show PointerScrollEvent, kSecondaryMouseButton;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:targrid/application/app_services.dart';
 import 'package:targrid/data/database.dart';
+import 'package:targrid/domain/map_coordinates.dart' show ViewportPoint;
 import 'package:targrid/maps/runtime_artwork_plan.dart';
 import 'package:targrid/maps/runtime_artwork_store.dart';
 import 'package:targrid/ui/app.dart';
+import 'package:targrid/ui/marker_popup.dart';
 import 'package:targrid/ui/settings/settings_page.dart';
 import 'package:targrid/ui/settings/settings_section.dart';
 
@@ -89,6 +93,10 @@ void main() {
       expect(find.textContaining('tarkov.dev'), findsOneWidget);
       expect(find.textContaining('GitHub'), findsOneWidget);
       expect(artworkGets, isEmpty);
+      await pumpUntilComplete(
+        tester,
+        () => services.settings.setMap('factory'),
+      );
       await tester.tap(downloadInDialog());
       try {
         await pumpUntilComplete(tester, () => customsEntered.future);
@@ -103,6 +111,16 @@ void main() {
         await tester.pumpAndSettle();
         expect(find.byType(SettingsPage), findsNothing);
         expect(services.artwork!.installing, isTrue);
+        final viewport = find.byKey(const Key('native-map-viewport'));
+        final before = services.maps.transform;
+        await tester.sendEventToBinding(
+          PointerScrollEvent(
+            position: tester.getCenter(viewport),
+            scrollDelta: const Offset(0, -40),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(services.maps.transform, isNot(before));
       } finally {
         releaseCustoms.complete();
       }
@@ -116,6 +134,62 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 2)),
   );
+
+  testWidgets('unavailable viewport exposes no canvas markers or pins', (
+    tester,
+  ) async {
+    final semantics = tester.ensureSemantics();
+    try {
+      final services = await show(tester);
+      await tester.tap(find.text('Not now'));
+      await pumpUntilComplete(tester, () => store.promptWritten.future);
+      await pumpUntilComplete(
+        tester,
+        () => services.settings.setMap('customs'),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Map unavailable'), findsOneWidget);
+
+      final viewport = find.byKey(const Key('native-map-viewport'));
+      final rect = tester.getRect(viewport);
+      final retry = tester
+          .getRect(find.text('Open Maps in Settings'))
+          .inflate(16);
+      Offset anchor(ViewportPoint point) =>
+          rect.topLeft + Offset(point.x, point.y);
+      final marker = services.maps.visibleMarkers().firstWhere((item) {
+        final position = anchor(item.viewportPoint);
+        return rect.deflate(100).contains(position) &&
+            !retry.contains(position);
+      });
+      final point = anchor(marker.viewportPoint);
+      await tester.tapAt(point);
+      await tester.pumpAndSettle();
+      expect(find.byType(MarkerPopup), findsNothing);
+      expect(
+        find.bySemanticsLabel(
+          RegExp('^${RegExp.escape(marker.marker.name)}, '),
+        ),
+        findsNothing,
+      );
+
+      await tester.tapAt(point, buttons: kSecondaryMouseButton);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: dialog, matching: find.text('Add pin')),
+        findsNothing,
+      );
+      final before = services.maps.transform;
+      await tester.sendEventToBinding(
+        PointerScrollEvent(position: point, scrollDelta: const Offset(0, -40)),
+      );
+      await tester.pumpAndSettle();
+      expect(services.maps.transform, before);
+      expect(artworkGets, isEmpty);
+    } finally {
+      semantics.dispose();
+    }
+  });
 
   testWidgets(
     'Not now survives reopening and Settings offers an explicit retry after a refused Labyrinth map',
