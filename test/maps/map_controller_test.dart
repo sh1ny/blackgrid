@@ -1501,6 +1501,9 @@ void main() {
       },
     );
     addTearDown(controller.dispose);
+    addTearDown(() {
+      if (!release.isCompleted) release.complete();
+    });
     controller.updateViewport(const Size(320, 320));
     await controller.initialize(selectedMapId: 'interchange');
     final settled = Completer<void>();
@@ -1522,7 +1525,12 @@ void main() {
       assetRoot: 'local-map-art/interchange/new/',
     );
     final changing = controller.replaceArtwork(local);
-    await reading.future;
+    await Future.any([
+      reading.future,
+      changing.then<void>(
+        (_) => fail('Replacement finished before requesting its artwork'),
+      ),
+    ]);
     expect(controller.preparedMap, same(oldMap));
     expect(controller.scene, same(oldScene));
     release.complete();
@@ -1543,13 +1551,16 @@ void main() {
     final controller = _controller(
       artwork: (path) async {
         if (path.startsWith('local-map-art/')) {
-          entered.complete();
+          if (!entered.isCompleted) entered.complete();
           await blocked.future;
         }
         return _picture();
       },
     );
     addTearDown(controller.dispose);
+    addTearDown(() {
+      if (!blocked.isCompleted) blocked.complete();
+    });
     controller.updateViewport(const Size(320, 320));
     await controller.initialize(selectedMapId: 'interchange');
     final local = PreparedMap.fromJson(
@@ -1557,7 +1568,12 @@ void main() {
       assetRoot: 'local-map-art/interchange/new/',
     );
     final changing = controller.replaceArtwork(local);
-    await entered.future;
+    await Future.any([
+      entered.future,
+      changing.then<void>(
+        (_) => fail('Replacement finished before requesting its artwork'),
+      ),
+    ]);
     await controller.selectPersistedMap('icebreaker');
     blocked.complete();
     expect(await changing, isTrue);
@@ -1840,6 +1856,7 @@ MapController _controller({
       ),
       other: (path) async => artwork == null ? _picture() : artwork(path),
     ),
+    loadLocalBytes: artwork,
   );
   return MapController(
     loader: loader,
