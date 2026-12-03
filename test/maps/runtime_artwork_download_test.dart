@@ -1,6 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -9,15 +7,20 @@ import 'package:targrid/maps/runtime_artwork_download.dart';
 import 'package:targrid/maps/runtime_artwork_plan.dart';
 import 'package:test/test.dart';
 
+import 'support/runtime_artwork_fixture.dart';
+
 void main() {
   late RuntimeArtworkPlan plan;
   late RuntimeArtworkSource source;
   late Uint8List original;
+  late Map<Uri, Uint8List> originals;
 
   setUpAll(() async {
-    plan = await RuntimeArtworkPlan.load((path) => File(path).readAsBytes());
+    final fixture = await syntheticArtwork();
+    plan = fixture.plan;
+    originals = fixture.originals;
     source = plan.maps['interchange']!.sources.values.single;
-    original = await _original(plan, source);
+    original = originals[source.uri]!;
   });
 
   test(
@@ -53,21 +56,14 @@ void main() {
       'https://raw.githubusercontent.com:443/the-hideout/tarkov-dev-svg-maps/5a8b6115d1c0cf56f2ebaac1a96fa5ae3074d178/Interchange.svg',
     ];
     for (final target in targets) {
-      Future<Uint8List> read(String path) async {
-        final file = File(path);
-        final bytes = await file.readAsBytes();
-        if (!path.endsWith('/evidence/sources.json')) return bytes;
-        return Uint8List.fromList(
-          utf8.encode(
-            utf8.decode(bytes).replaceFirst(source.uri.toString(), target),
-          ),
-        );
-      }
-
-      await expectLater(
-        RuntimeArtworkPlan.load(read),
+      expect(
+        () => RuntimeArtworkSource.fromRecord({
+          'path': source.path,
+          'repositoryRevision': source.uri.pathSegments[2],
+          'sha256': source.sha256,
+          'url': target,
+        }, tile: false),
         throwsFormatException,
-        reason: target,
       );
     }
   });
@@ -91,9 +87,7 @@ void main() {
         .where((item) => item.png == null)
         .take(6)
         .toList();
-    final originals = {
-      for (final item in six) item.uri: await _original(plan, item),
-    };
+    final responses = {for (final item in six) item.uri: originals[item.uri]!};
     final fourStarted = Completer<void>();
     final finish = Completer<void>();
     var active = 0;
@@ -103,7 +97,7 @@ void main() {
       if (active == 4) fourStarted.complete();
       await finish.future;
       active--;
-      return http.StreamedResponse(Stream.value(originals[request.url]!), 200);
+      return http.StreamedResponse(Stream.value(responses[request.url]!), 200);
     });
     final saved = <String>[];
     final pending = RuntimeArtworkDownloader(client).acquire(
@@ -200,13 +194,6 @@ class _Http extends http.BaseClient {
     return respond(request);
   }
 }
-
-Future<Uint8List> _original(
-  RuntimeArtworkPlan plan,
-  RuntimeArtworkSource source,
-) =>
-    File('assets/maps/versions/${plan.version}/evidence/${source.path}')
-        .readAsBytes();
 
 Future<void> _acquire(
   RuntimeArtworkDownloader downloader,

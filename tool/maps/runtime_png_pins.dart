@@ -2,13 +2,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
-import 'package:targrid/maps/runtime_artwork_plan.dart';
+import 'package:targrid/maps/downloaded_map_pack.dart';
 import 'package:targrid/maps/runtime_artwork_png.dart';
 
 /// Derives pin metadata and scratch canonical files from the active fixture.
 ///
 /// Run with a fresh absolute scratch directory. Independently compare the
-/// canonical PNGs with the original fixture before replacing [runtimeArtworkPngPinsPath].
+/// canonical PNGs with the original fixture before replacing [mapPngPinsPath].
 Future<void> main(List<String> args) async {
   if (args.length != 1 || !Directory(args.single).isAbsolute) {
     throw ArgumentError('Provide a fresh absolute scratch directory');

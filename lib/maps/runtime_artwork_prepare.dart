@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'artwork_prepare.dart';
 import 'live_map_normalizer.dart' show canonicalJson;
 import 'prepared_map.dart' show preparedVectorCodecFormat;
+import 'runtime_artwork_cache.dart';
 import 'runtime_artwork_plan.dart';
 
 /// The verified artwork inventory of a complete unpublished map.
@@ -29,6 +30,7 @@ Future<VerifiedRuntimeArtwork> prepareRuntimeArtwork({
   if (vectorFormat != preparedVectorCodecFormat) {
     throw const FormatException('Unsupported artwork vector format');
   }
+  final sources = RuntimeArtworkCache(cache);
   final witnesses = <String, ArtworkInput>{};
   final canonicalSources = <String, String>{};
   final outputs = <String, String>{};
@@ -41,22 +43,9 @@ Future<VerifiedRuntimeArtwork> prepareRuntimeArtwork({
       }
       final hash = source.sha256;
       if (witnesses[hash] case final verified?) return verified;
-      final file = File('${cache.path}/$hash');
-      final bytes = await readBoundedArtworkFile(
-        file,
-        limit: runtimeArtworkBodyLimit,
-      );
-      final actual = sha256.convert(bytes).toString();
-      if (actual != hash) {
-        final png = source.png;
-        if (png == null ||
-            actual != png.fileSha256 ||
-            bytes.length != png.length) {
-          throw FormatException('Cached artwork hash did not match: $path');
-        }
-        canonicalSources[hash] = actual;
-      }
-      final input = (bytes: bytes, originalSha256: hash);
+      final checked = await sources.read(source);
+      if (checked.sha256 != hash) canonicalSources[hash] = checked.sha256;
+      final input = (bytes: checked.bytes, originalSha256: hash);
       if (map.outputs.containsKey(emptyTileWitnessPath(hash))) {
         witnesses[hash] = input;
       }
@@ -229,38 +218,5 @@ Future<void> _prepareWorker(
     Isolate.exit(reply, verified);
   } on Exception catch (error, stack) {
     Isolate.exit(reply, (error, stack.toString()));
-  }
-}
-
-/// Reads an owned regular file without buffering more than [limit] bytes.
-Future<Uint8List> readBoundedArtworkFile(
-  File file, {
-  required int limit,
-}) async {
-  if (await FileSystemEntity.type(file.path, followLinks: false) !=
-      FileSystemEntityType.file) {
-    throw FileSystemException(
-      'Artwork file is missing or not a regular file',
-      file.path,
-    );
-  }
-  final handle = await file.open();
-  try {
-    final length = await handle.length();
-    if (length > limit) {
-      throw FormatException(
-        'Artwork file exceeds its byte limit: ${file.path}',
-      );
-    }
-    final bytes = await handle.read(length);
-    if (bytes.length != length || await handle.readByte() != -1) {
-      throw FileSystemException(
-        'Artwork file changed during verification',
-        file.path,
-      );
-    }
-    return bytes;
-  } finally {
-    await handle.close();
   }
 }

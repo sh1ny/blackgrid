@@ -142,6 +142,17 @@ void main() {
       mapPackAssetLines('assets/maps', assetDirectoriesOf(version, manifest)),
       reason: 'pubspec.yaml is stale: run mise run maps:rebuild',
     );
+    expect(block, contains('    - assets/maps/active.json'));
+    expect(
+      block.every((line) => RegExp(r'\.(json|txt|md|html)$').hasMatch(line)),
+      isTrue,
+    );
+    expect(
+      block.any(
+        (line) => line.contains('/artwork/') || line.contains('/tile-alpha/'),
+      ),
+      isFalse,
+    );
   });
 
   group('mapPackAssetLines', () {
