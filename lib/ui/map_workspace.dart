@@ -89,10 +89,17 @@ final _overlaySurface = BoxDecoration(
 /// and changes arriving meanwhile coalesced into one more read.
 class MapWorkspace extends StatefulWidget {
   /// Creates the map viewport and its session-connected selection controls.
-  const MapWorkspace({super.key, required this.services});
+  const MapWorkspace({
+    super.key,
+    required this.services,
+    this.onOpenMapsSettings,
+  });
 
   /// The initialized application services shared with the Map screen.
   final AppServices services;
+
+  /// Opens Maps in Settings without starting a download.
+  final VoidCallback? onOpenMapsSettings;
 
   @override
   State<MapWorkspace> createState() => _MapWorkspaceState();
@@ -782,10 +789,17 @@ class _MapWorkspaceState extends State<MapWorkspace> {
       widget.services.settings,
       widget.services.catalog,
       widget.services.mapSession,
+      widget.services.artwork,
     ]),
     builder: (context, _) {
       final map = maps.preparedMap;
-      final visible = maps.visibleMarkers();
+      final selectedId = maps.selectedMapId;
+      final checkingArtwork =
+          selectedId != null &&
+          widget.services.artwork?.checkingSaved(selectedId) == true;
+      final visible = maps.unavailable
+          ? const <ProjectedMapMarker>[]
+          : maps.visibleMarkers();
       final selectedProjection = maps.selectedMarkerProjection;
       final selected = selectedProjection?.marker;
       CustomPin? selectedPin;
@@ -920,15 +934,32 @@ class _MapWorkspaceState extends State<MapWorkspace> {
                                 Center(
                                   child: Padding(
                                     padding: const EdgeInsets.all(24),
-                                    child: Text(
-                                      maps.error ?? 'Artwork is not bundled for this map. Saved preferences and pins remain available.',
-                                      textAlign: TextAlign.center,
-                                      // The map ground stays dark in
-                                      // both rooms (DESIGN.md X6), so
-                                      // text on it takes dark-room ink.
-                                      style: TextStyle(
-                                        color: EmberColors.dark.inkSecondary,
-                                      ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          maps.error ??
+                                              (checkingArtwork
+                                                  ? 'Checking saved artwork…'
+                                                  : 'Map unavailable'),
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            color:
+                                                EmberColors.dark.inkSecondary,
+                                          ),
+                                        ),
+                                        if (!checkingArtwork &&
+                                            maps.unavailable &&
+                                            widget.services.artwork != null &&
+                                            widget.onOpenMapsSettings != null)
+                                          TextButton(
+                                            onPressed:
+                                                widget.onOpenMapsSettings,
+                                            child: const Text(
+                                              'Open Maps in Settings',
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                   ),
                                 ),

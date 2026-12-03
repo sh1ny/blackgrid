@@ -96,8 +96,8 @@
 
 ## 4. Remove runtime artwork fallback
 
-- [ ] 4.1 Add failing tests for no scene demand on metadata-only startup, saved-map verification pending, partial installs, unavailable retry and failed or corrupted local art. Record actual artwork reads/requests, not controller wiring; use explicit event gates. Update tests that assumed bundled fallback and keep test-only scene fixtures art-free or independently synthetic.
-- [ ] 4.2 Remove the runtime bundle branch and connect Map/Settings to local-only availability while preserving per-map verification, consent, earlier compatible generation, last-good scene and separate marker refresh (C5). Rerun the widget and service suites in the test map; capture the clean-profile and unavailable states in an offline widget test, not against the owner's profile.
+- [x] 4.1 Add failing tests for no scene demand on metadata-only startup, saved-map verification pending, partial installs, unavailable retry and failed or corrupted local art. Record actual artwork reads/requests, not controller wiring; use explicit event gates. Update tests that assumed bundled fallback and keep test-only scene fixtures art-free or independently synthetic.
+- [x] 4.2 Remove the runtime bundle branch and connect Map/Settings to local-only availability while preserving per-map verification, consent, earlier compatible generation, last-good scene and separate marker refresh (C5). Rerun the widget and service suites in the test map; capture the clean-profile and unavailable states in an offline widget test, not against the owner's profile.
 
 ## 5. Bundle, CI and documentation
 

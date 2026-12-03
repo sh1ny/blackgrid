@@ -96,7 +96,7 @@ class RuntimeArtworkInstaller {
       _checkActive();
       final pending = <RuntimeArtworkMap>[];
       for (final map in plan.maps.values) {
-        final existing = await _store.resolve(map, bundled: true);
+        final existing = await _store.resolve(map);
         await existing.generation?.close();
         _checkActive();
         if (existing.availability == RuntimeArtworkAvailability.current) {

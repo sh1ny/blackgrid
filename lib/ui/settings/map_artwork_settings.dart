@@ -57,9 +57,11 @@ class MapArtworkSettings extends StatelessWidget {
     final progress = artwork.progressFor(id);
     final label = switch (availability) {
       RuntimeArtworkAvailability.current => 'Downloaded map available',
-      RuntimeArtworkAvailability.bundled => 'Bundled map available',
       RuntimeArtworkAvailability.earlier => 'Earlier download available',
-      RuntimeArtworkAvailability.unavailable => 'Map unavailable',
+      RuntimeArtworkAvailability.unavailable =>
+        artwork.checkingSaved(id)
+            ? 'Checking saved artwork…'
+            : 'Map unavailable',
     };
     final status = switch (progress?.stage) {
       RuntimeArtworkStage.queued => 'Queued',

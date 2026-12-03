@@ -17,7 +17,7 @@ final _digest = RegExp(r'^[a-f0-9]{64}$');
 final _processWriters = <String>{};
 
 /// Which verified artwork, if any, can be used for a map.
-enum RuntimeArtworkAvailability { current, bundled, earlier, unavailable }
+enum RuntimeArtworkAvailability { current, earlier, unavailable }
 
 /// A resolved map source. Close the local [generation] when no longer used.
 typedef RuntimeArtworkChoice = ({
@@ -115,16 +115,11 @@ class RuntimeArtworkStore {
   Future<bool> hasLocalArtwork() async =>
       await _directory(_root) && await _directory(_maps);
 
-  /// Resolves one map under current-local, bundle, then verified-earlier precedence.
-  Future<RuntimeArtworkChoice> resolve(
-    RuntimeArtworkMap plan, {
-    required bool bundled,
-  }) async {
+  /// Resolves one map using verified current, then verified earlier artwork.
+  Future<RuntimeArtworkChoice> resolve(RuntimeArtworkMap plan) async {
     var rejectedLocal = false;
     RuntimeArtworkChoice fallback() => (
-      availability: bundled
-          ? RuntimeArtworkAvailability.bundled
-          : RuntimeArtworkAvailability.unavailable,
+      availability: RuntimeArtworkAvailability.unavailable,
       generation: null,
       rejectedLocal: rejectedLocal,
     );
@@ -154,7 +149,7 @@ class RuntimeArtworkStore {
               rejectedLocal: rejectedLocal,
             );
           }
-          if (!bundled && earlier == null) {
+          if (earlier == null) {
             earlier = opened;
           } else {
             await opened.close();

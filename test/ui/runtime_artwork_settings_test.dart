@@ -125,6 +125,13 @@ void main() {
       await tester.tap(find.text('Not now'));
       await pumpUntilComplete(tester, () => store.promptWritten.future);
       await tester.pumpAndSettle();
+      expect(find.text('Map unavailable'), findsOneWidget);
+      await tester.tap(find.text('Open Maps in Settings'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<SettingsPage>(find.byType(SettingsPage)).section,
+        SettingsSection.maps,
+      );
       expect(artworkGets, isEmpty);
       await tester.pumpWidget(const SizedBox.shrink());
       await pumpUntilComplete(tester, first.dispose);
@@ -159,7 +166,7 @@ void main() {
       await tester.tap(find.widgetWithText(FilledButton, 'Download maps'));
       await pumpUntilComplete(tester, () => requestedLabyrinth.future);
       await pumpUntilComplete(tester, services.artwork!.install);
-      expect(row('labyrinth', 'Previous map still available'), findsOneWidget);
+      expect(row('labyrinth', 'Map unavailable'), findsOneWidget);
       expect(row('labyrinth', 'Labyrinth'), findsOneWidget);
       expect(
         find.descendant(
