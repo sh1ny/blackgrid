@@ -6,6 +6,8 @@ import 'package:crypto/crypto.dart';
 import 'package:image/image.dart' as image;
 import 'package:test/test.dart';
 
+import 'package:targrid/maps/artwork_geometry.dart';
+
 import '../../tool/maps/calibration.dart';
 import '../../tool/maps/pack.dart';
 

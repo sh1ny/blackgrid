@@ -105,6 +105,7 @@ class LiveMapDataController extends ChangeNotifier {
   int _selection = 0;
   int _publications = 0;
   PreparedMapPack? _pack;
+  PreparedMapPack? _acquisitionPack;
   LiveMapSnapshot? _published;
 
   /// The selected mode's map-data status.
@@ -125,6 +126,7 @@ class LiveMapDataController extends ChangeNotifier {
     if (_isClosed) return;
     final selection = ++_selection;
     _pack = pack;
+    _acquisitionPack = pack;
     final usable = pack != null && packFailure == null;
     _setState(
       LiveMapDataState(
@@ -146,8 +148,12 @@ class LiveMapDataController extends ChangeNotifier {
     try {
       final cached = await _store.read(mode);
       if (cached != null) {
-        final markers = await _buildMarkers(cached, pack.liveMapBindings);
-        if (selection == _selection && publications == _publications) {
+        if (_isClosed || selection != _selection) return;
+        final bindings = _pack!;
+        final markers = await _buildMarkers(cached, bindings.liveMapBindings);
+        if (selection == _selection &&
+            publications == _publications &&
+            identical(_pack, bindings)) {
           _show(cached, markers);
           _setState(
             _state._copyWith(
@@ -166,11 +172,63 @@ class LiveMapDataController extends ChangeNotifier {
     if (selection == _selection) unawaited(refresh());
   });
 
+  /// Rebinds reviewed map geometry without issuing or restarting a download.
+  ///
+  /// Unchanged bindings keep the published objects and status. Changed
+  /// bindings rederive the current mode's locally held snapshot.
+  Future<void> rebindArtwork(PreparedMapPack pack) => _track(() async {
+    final old = _pack;
+    if (_isClosed ||
+        old == null ||
+        _state.source == LiveMapDataSource.unavailable ||
+        _sameBindings(old.liveMapBindings, pack.liveMapBindings)) {
+      return;
+    }
+    _pack = pack;
+    final mode = _state.mode;
+    if (mode == GameMode.unknown) return;
+    final selection = _selection;
+    final publications = _publications;
+    bool current() =>
+        !_isClosed &&
+        selection == _selection &&
+        publications == _publications &&
+        identical(_pack, pack);
+    try {
+      final snapshot = _published ?? await _store.read(mode);
+      if (snapshot == null || !current()) return;
+      final markers = await _buildMarkers(snapshot, pack.liveMapBindings);
+      if (current()) {
+        _show(snapshot, markers, true);
+        if (_state.source == LiveMapDataSource.bundled) {
+          _setState(
+            _state._copyWith(
+              source: LiveMapDataSource.cached,
+              dataMode: mode,
+              checkedAt: snapshot.checkedAt,
+            ),
+          );
+        }
+      }
+    } catch (failure) {
+      if (current()) {
+        _show(null);
+        _setState(
+          _state._copyWith(
+            source: LiveMapDataSource.bundled,
+            dataMode: GameMode.pvp,
+            failure: failure,
+          ),
+        );
+      }
+    }
+  });
+
   /// Refreshes the selected mode, joining a refresh already in flight for the
   /// same mode and pack.
   Future<void> refresh() {
     final mode = _state.mode;
-    final pack = _pack;
+    final pack = _acquisitionPack;
     if (_isClosed ||
         mode == GameMode.unknown ||
         pack == null ||
@@ -187,7 +245,7 @@ class LiveMapDataController extends ChangeNotifier {
 
   Future<void> _refresh(GameMode mode, PreparedMapPack pack) async {
     bool selected() =>
-        !_isClosed && _state.mode == mode && identical(_pack, pack);
+        !_isClosed && _state.mode == mode && identical(_acquisitionPack, pack);
     try {
       final previous = await _store.read(mode);
       final fresh = await _fetcher.fetch(
@@ -195,19 +253,33 @@ class LiveMapDataController extends ChangeNotifier {
         previous: previous,
         cancel: _closed.future,
       );
-      final markers = await _buildMarkers(fresh, pack.liveMapBindings);
-      if (_isClosed) return;
-      await _store.commit(fresh);
-      if (!selected()) return;
-      _show(fresh, markers);
-      _setState(
-        _state._copyWith(
-          source: LiveMapDataSource.refreshed,
-          dataMode: mode,
-          checkedAt: fresh.checkedAt,
-          clearFailure: true,
-        ),
-      );
+      var bindings = selected() ? _pack! : pack;
+      var markers = await _buildMarkers(fresh, bindings.liveMapBindings);
+      var saved = false;
+      while (!_isClosed) {
+        final current = selected() ? _pack! : bindings;
+        if (!identical(bindings, current)) {
+          bindings = current;
+          markers = await _buildMarkers(fresh, bindings.liveMapBindings);
+          continue;
+        }
+        if (!saved) {
+          await _store.commit(fresh);
+          saved = true;
+          continue;
+        }
+        if (!selected()) return;
+        _show(fresh, markers);
+        _setState(
+          _state._copyWith(
+            source: LiveMapDataSource.refreshed,
+            dataMode: mode,
+            checkedAt: fresh.checkedAt,
+            clearFailure: true,
+          ),
+        );
+        break;
+      }
     } catch (failure) {
       if (selected()) _setState(_state._copyWith(failure: failure));
     } finally {
@@ -219,10 +291,11 @@ class LiveMapDataController extends ChangeNotifier {
   void _show(
     LiveMapSnapshot? snapshot, [
     Map<String, List<PreparedMarker>>? markers,
+    bool reprojected = false,
   ]) {
     final changed = snapshot == null
         ? _published != null
-        : !snapshot.sameContent(_published);
+        : reprojected || !snapshot.sameContent(_published);
     _published = snapshot;
     ++_publications;
     _publish(markers, changed: changed);
@@ -248,6 +321,21 @@ class LiveMapDataController extends ChangeNotifier {
       for (final work in _work.toList()) work.catchError((Object _) {}),
     ]);
   }
+}
+
+bool _sameBindings(List<LiveMapBinding> before, List<LiveMapBinding> after) {
+  if (before.length != after.length) return false;
+  for (var i = 0; i < before.length; i++) {
+    final a = before[i];
+    final b = after[i];
+    if (a.mapId != b.mapId ||
+        a.sourceKey != b.sourceKey ||
+        (!identical(a.calibration, b.calibration) &&
+            canonicalJson(a.calibration) != canonicalJson(b.calibration))) {
+      return false;
+    }
+  }
+  return true;
 }
 
 Future<Map<String, List<PreparedMarker>>> _buildMarkersOffUi(

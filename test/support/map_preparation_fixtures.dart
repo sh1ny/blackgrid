@@ -6,6 +6,8 @@ import 'package:crypto/crypto.dart';
 import 'package:image/image.dart' as image;
 import 'package:test/test.dart' show Timeout;
 
+import 'package:targrid/maps/artwork_geometry.dart';
+
 import '../../tool/maps/calibration.dart';
 import '../../tool/maps/pack.dart';
 import '../../tool/maps/place_labels.dart';

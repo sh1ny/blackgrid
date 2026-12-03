@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:targrid/maps/prepared_map.dart';
 import 'package:targrid/maps/prepared_map_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 // The codec is the runtime's own transitive dependency; a direct pin would
@@ -9,7 +10,7 @@ import 'package:vector_graphics_codec/vector_graphics_codec.dart';
 import 'package:vector_graphics_compiler/vector_graphics_compiler.dart'
     as compiler;
 
-import '../../tool/maps/pack.dart' show vectorPayloadFormat;
+import 'package:targrid/maps/artwork_prepare.dart' show vectorPayloadFormat;
 
 const _svg =
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 8">'

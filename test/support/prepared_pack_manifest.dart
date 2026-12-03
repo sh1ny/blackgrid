@@ -2,7 +2,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:targrid/maps/prepared_map.dart';
-import 'package:targrid/maps/prepared_map_loader.dart';
 
 import '../../tool/maps/calibration.dart' show supportedMapSources;
 
