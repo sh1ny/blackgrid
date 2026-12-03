@@ -1,5 +1,34 @@
 # Targrid Changelog
 
+## v0.11.0 - 2026-12-03
+
+This is the first release under the Targrid name. Targrid installs separately from Blackgrid and starts fresh; your old Blackgrid data stays in %LOCALAPPDATA%\Blackgrid. It adds quest planning: each trader's quests as a graph, search by quest or reward item, quest states you can set and undo, Kappa, Lightkeeper and trader loyalty progress, and quest updates read from the game logs.
+
+Added:
+- Quests area: each trader's quests as a prerequisite graph, with the unlock path of the selected quest highlighted and prerequisites from other traders shown in place. (#156)
+- Search for a quest by name, or for an item to see every quest that rewards it. (#156)
+- Right-click a quest to mark it started, finished or failed, clear it, or undo the last change. The newest change wins, and the game logs can still update it. (#156)
+- Quest corrections can fill gaps in the quest catalog. When an official quest replaces one, its recorded states and undo history stay available. (#164)
+- In Quests, choose Progress to see finished and required quests for Kappa and Lightkeeper. Quests with unknown goal flags are counted separately. (#163)
+- See your recorded trader loyalty and the next level's player-level and standing requirements. Targrid shows standing as unchecked because it cannot read it yet. (#163)
+- Check "I have Lightkeeper access" to record your own access. You can undo it, and it doesn't change any quest states. (#165)
+
+Changed:
+- Updated the map vector compiler to 1.3.6 and the XML parser to 7.0.1. (#144)
+- Toolchain: Flutter 3.50.1 and Dart 3.14.0, `test` 1.32.0 in both workspace packages, `build_runner` 2.17.1 for code generation, Flutter's official standalone Material package in place of the deprecated SDK import (no widget or layout changes), and a workaround for a Dart AOT compiler crash that leaves capture behaviour unchanged. (#146)
+- Scroll the floor list or collapse it to a stepper. Page Up and Page Down change floors, A toggles Auto, and F focuses the floor control. The rail marks the floor from your last position screenshot even when Auto is off. (#148)
+- Moving from Blackgrid: Targrid installs separately and starts with no settings, pins, item history or progress copied from Blackgrid. Your old data remains untouched in `%LOCALAPPDATA%\Blackgrid`, including any retired credential files it still contains. The executable is now `targrid.exe`, so update scripts and shortcuts that should launch Targrid; the ZIP and setup filenames start with `Targrid-`. Close Blackgrid before starting Targrid. To remove Blackgrid, uninstall it from Windows **Settings > Apps > Installed apps**, or delete the extracted Blackgrid ZIP folder. (#158)
+
+Fixed:
+- Alerts no longer play for log events with timestamps ahead of the PC clock. (#150)
+- Auto selects the player's floor as soon as the map is ready, without waiting for another position. (#151)
+- Clear the quest items waiting note when map data arrives after the queue starts. (#161)
+- Quest availability accounts for trader loyalty, unconfirmed trader conversations, and mutually exclusive quest choices, even when a quest has no player-level or prerequisite gate. (#162)
+- Fence's level 0 can be set in Settings when the catalog lists it. (#163)
+- Kappa counts finished quests from its listed requirements. Trader loyalty, player level and Collector's item hand-ins are separate. (#165)
+- When Lightkeeper's quest requirements are missing, Progress says they're unavailable and the quest inspector shows Lightkeeper membership as unknown. (#165)
+- Quest starts, failures and finishes from the backend log count live and on replay. A notification written to both logs counts once. (#166)
+
 ## v0.10.0 - 2026-11-25
 
 Blackgrid can now speak alerts for raid events and timers, each with its own switch, a test button and a choice of Windows voice or your own sound. An opt-in setting moves a raid's screenshots to the Recycle Bin when it ends. On the Map, Auto follows floors on more maps, including Reserve and Streets, and choosing a floor fades the ground level. Saved screenshots are read under night vision and on Shoreline, and Terminal transit raids no longer count as Unknown map. Known issue: the quest-items reminder can stay on "waits for data" when map data loads late (#123).
