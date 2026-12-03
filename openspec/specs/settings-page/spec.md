@@ -54,7 +54,7 @@ The top bar's Settings action SHALL open Settings as a page in place of the answ
 - **THEN** Quests shows Mechanic with the same quest selected
 
 ### Requirement: Settings sections and their order
-The page SHALL list, in its sidebar and in its scrolling column, the sections General, Live scan, Item and map data, Local progress, Game files, Raid timers, Alerts, Map and Diagnostics, in that order. Choosing a section in the sidebar SHALL scroll it into view and move keyboard focus to it. Choosing Diagnostics SHALL also expand it.
+The page SHALL list, in its sidebar and in its scrolling column, the sections General, Live scan, Item and map data, Local progress, Game files, Raid timers, Alerts, Maps and Diagnostics, in that order. Choosing a section in the sidebar SHALL scroll it into view and move keyboard focus to it. Choosing Diagnostics SHALL also expand it.
 
 #### Scenario: Sidebar order
 - **WHEN** Settings opens
@@ -99,7 +99,7 @@ Each setting SHALL be one row: its name, a one-line explanation, and its control
 - **THEN** that switch does not change and nothing else is saved
 
 ### Requirement: General, Live scan and Map sections
-General SHALL hold the theme choice, the game mode (PvP, PvE, Seasonal) and the app version. Live scan SHALL hold live scan on or off with its state, the scan key with its state, record scan frames with its status, and any live scan, hotkey, recording or timing log error. Map SHALL hold Save marker filters.
+General SHALL hold the theme choice, the game mode (PvP, PvE, Seasonal) and the app version. Live scan SHALL hold live scan on or off with its state, the scan key with its state, record scan frames with its status, and any live scan, hotkey, recording or timing log error. Maps SHALL hold Save marker filters and keep its existing effect.
 
 #### Scenario: Game mode
 - **WHEN** the player chooses PvE in General
@@ -254,3 +254,15 @@ A link that names a section (the status bar's Item data and Progress items, and 
 #### Scenario: Already open
 - **WHEN** Settings is open at General and the player activates the status bar's Item data item
 - **THEN** Item and map data scrolls into view, and Back still returns to the area Settings was first opened from
+
+### Requirement: Maps shows artwork installation progress
+
+Maps SHALL offer the artwork action separately from Refresh map data and name tarkov.dev and GitHub before the player starts it. It SHALL show each map's installation progress and current availability in words. After failure it SHALL explain what was kept and offer an explicit retry.
+
+#### Scenario: Installation in progress
+- **WHEN** a map has finished and the next map is downloading or preparing
+- **THEN** Maps names both maps, shows the first is ready, shows the next map's current action, and does not offer a second install while this one runs
+
+#### Scenario: Installation fails with a usable map
+- **WHEN** Labyrinth's replacement fails and an earlier local or bundled map is still usable
+- **THEN** Maps names Labyrinth and the failure, says that the previous map is still available, and allows a retry
