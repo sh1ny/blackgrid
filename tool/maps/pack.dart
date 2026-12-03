@@ -2746,6 +2746,7 @@ Future<(CommittedGeneration, Map<String, dynamic>)> _rebuildActive(
   FrozenInputs? metadataInputs,
   PinnedArtworkInputs? artworkInputs,
   void Function(({int exact, int canonical}))? onVerified,
+  bool retainFailedCandidate = false,
 }) async {
   final committed = await verifyCommittedGeneration(packs);
   final downloaded =
@@ -2835,6 +2836,7 @@ Future<(CommittedGeneration, Map<String, dynamic>)> _rebuildActive(
         toolchain: toolchain,
         encode: encode,
         pins: await packFile(committed.directory, mapPngPinsPath).readAsBytes(),
+        retainFailedCandidate: retainFailedCandidate,
       );
     } else {
       if (metadataInputs != null) await candidate.create(recursive: true);
@@ -2877,11 +2879,13 @@ Future<Map<String, dynamic>> _buildDownloadedCandidate(
   required Map<String, String> toolchain,
   required VectorEncoder encode,
   required Uint8List pins,
+  bool retainFailedCandidate = false,
 }) async {
   await candidate.parent.create(recursive: true);
   final scratch = await candidate.parent.createTemp('checked-artwork-');
+  final materialized = Directory('${scratch.path}/art');
+  var keepScratch = false;
   try {
-    final materialized = Directory('${scratch.path}/art');
     final prepared = await rebuildCandidate(
       frozen,
       materialized,
@@ -2896,8 +2900,16 @@ Future<Map<String, dynamic>> _buildDownloadedCandidate(
       pins,
       toolchain,
     );
+  } catch (error) {
+    if (retainFailedCandidate && await materialized.exists()) {
+      keepScratch = true;
+      throw MapPackRefreshFailure(
+        '$error\nCandidate kept at ${materialized.path}',
+      );
+    }
+    rethrow;
   } finally {
-    await scratch.delete(recursive: true);
+    if (!keepScratch) await scratch.delete(recursive: true);
   }
 }
 
@@ -3733,6 +3745,7 @@ Future<MapPackRefresh> refreshActive(
       reviewedFloorOrder: reviewedFloorOrder,
       metadataInputs: metadataInputs,
       artworkInputs: artworkInputs,
+      retainFailedCandidate: true,
     );
     final report = packChangeReport(committed.manifest, rebuilt);
     _reportDetails(report).forEach(say);

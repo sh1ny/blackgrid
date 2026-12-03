@@ -26,6 +26,8 @@ The 1,232 removed binaries are 1,192 PNGs and 40 compiled vectors. All remaining
 
 The `runtime_png_pins.dart originals` smoke test used a hash-verified Customs tile, reproduced its committed pin row exactly, and passed the independent Pillow pixel comparison. The warm map check and release AOT test regenerate every canonical PNG and verify its pinned byte hash.
 
+The first Claude pass found missing downloaded-workflow tests and inaccurate test names in the task map. The follow-up added eight synthetic scenarios for the downloaded check, rebuild, metadata renewal, floor order, stage and encoder migration. The tests caught a failed rebuild deleting the candidate instead of preserving it. The failure now leaves its named scratch for diagnosis without changing the active pack or Flutter asset declarations. The follow-up run passed all 35 downloaded-workflow, cache, and frozen-input tests.
+
 ## Remaining owner checks
 
 The owner's first launch with a clean profile, CI on `main` after merge, and the separately planned history purge are unverified here. This change did not tag or publish a release or rewrite history.
