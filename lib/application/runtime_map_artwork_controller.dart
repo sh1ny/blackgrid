@@ -36,12 +36,20 @@ class RuntimeMapArtworkController extends ChangeNotifier {
   Future<void>? _opening;
   Future<void>? _running;
   String? _message;
+  bool _installStopped = false;
   int _observedArtwork = 0;
   bool _offeredPrompt = false;
   bool _closed = false;
 
   /// Whether an explicit install action is currently running.
   bool get installing => _running != null;
+
+  /// Whether an explicit install failed and its action should offer retry.
+  bool get canRetry =>
+      _installStopped ||
+      _progress.values.any(
+        (progress) => progress.stage == RuntimeArtworkStage.failed,
+      );
 
   /// An install-wide refusal or profile preference write failure.
   String? get message => _message;
@@ -122,6 +130,7 @@ class RuntimeMapArtworkController extends ChangeNotifier {
 
   Future<void> _install() async {
     _message = null;
+    _installStopped = false;
     _progress.clear();
     try {
       await open();
@@ -136,6 +145,7 @@ class RuntimeMapArtworkController extends ChangeNotifier {
         },
         onReady: (id) => _resolve(plan, id),
       );
+      _installStopped = run == RuntimeArtworkRun.stopped;
       _message = switch (run) {
         RuntimeArtworkRun.complete => null,
         RuntimeArtworkRun.busy => 'Another Targrid window is downloading maps. When it finishes, use Download maps again or restart Targrid to use them.',
@@ -148,6 +158,7 @@ class RuntimeMapArtworkController extends ChangeNotifier {
             progress.stage != RuntimeArtworkStage.failed,
       );
     } on Exception {
+      _installStopped = true;
       _message = 'Map artwork could not be installed.';
     }
   }

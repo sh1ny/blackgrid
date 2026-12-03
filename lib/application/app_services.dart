@@ -67,7 +67,7 @@ class AppServices {
     DateTime Function()? clock,
     MapController? mapController,
     LiveMapDataController? mapDataController,
-    Directory? artworkProfile,
+    RuntimeArtworkStore? artworkStore,
     Future<RuntimeArtworkPlan> Function()? loadArtworkPlan,
     RaidPanelOcr? panelOcr,
     GamePathDiscovery? pathDiscovery,
@@ -91,7 +91,7 @@ class AppServices {
        itemIcons = itemIcons ?? ItemIconCache.disabled(),
        markerIcons = markerIcons ?? MapMarkerIcons.disabled() {
     final loader = PreparedMapPackLoader(
-      loadLocalBytes: artworkProfile == null
+      loadLocalBytes: artworkStore == null
           ? null
           : (path) => artwork!.readAsset(path),
     );
@@ -101,11 +101,10 @@ class AppServices {
           loader: loader,
           resources: NativeMapResourceOwner(loader),
         );
-    if (artworkProfile != null) {
-      final store = RuntimeArtworkStore(artworkProfile);
+    if (artworkStore != null) {
       artwork = RuntimeMapArtworkController(
-        store: store,
-        installer: RuntimeArtworkInstaller(store, client),
+        store: artworkStore,
+        installer: RuntimeArtworkInstaller(artworkStore, client),
         maps: maps,
         loadPlan: loadArtworkPlan,
       );
@@ -351,7 +350,7 @@ class AppServices {
       client: client,
       itemIcons: await _openItemIcons(paths, database, client),
       markerIcons: MapMarkerIcons(),
-      artworkProfile: paths.root,
+      artworkStore: RuntimeArtworkStore(paths.root),
       loadQuestCorrections: loadBundledQuestCorrections,
       pathDiscovery: GamePathDiscovery(),
       scanLogDirectory: paths.logs,

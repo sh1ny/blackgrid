@@ -24,8 +24,8 @@ enum SettingsSection {
   /// The spoken alerts: voice, speed, volume and one row per alert.
   alerts('Alerts'),
 
-  /// Save marker filters.
-  map('Map'),
+  /// Artwork downloads and saved marker filters.
+  maps('Maps'),
 
   /// The collapsed technical detail.
   diagnostics('Diagnostics');

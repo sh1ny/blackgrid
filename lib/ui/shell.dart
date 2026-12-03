@@ -18,6 +18,7 @@ import 'raid_timer_strip.dart';
 import 'scanner_inspector.dart';
 import 'scanner_screen.dart';
 import 'settings/commit_field.dart';
+import 'settings/map_artwork_settings.dart';
 import 'settings/settings_page.dart';
 import 'settings/settings_section.dart';
 import 'stats_dialog.dart';
@@ -84,6 +85,45 @@ class _BlackgridShellState extends State<BlackgridShell> {
   void initState() {
     super.initState();
     query.text = widget.services.selection.query;
+    if (widget.services.artwork != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_offerMapArtwork());
+      });
+    }
+  }
+
+  Future<void> _offerMapArtwork() async {
+    final artwork = widget.services.artwork!;
+    if (!await artwork.shouldOfferDownload() || !mounted) return;
+    final download = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Download map artwork?'),
+        content: const Text(mapArtworkHosts),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Download maps'),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    final remembered = await artwork.rememberPrompt();
+    if (!mounted) return;
+    final message = artwork.message;
+    if (!remembered && message != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    }
+    if (download == true) {
+      _openSettings(section: SettingsSection.maps);
+      unawaited(artwork.install());
+    }
   }
 
   @override
