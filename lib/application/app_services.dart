@@ -26,6 +26,9 @@ import '../domain/catalog.dart';
 import '../maps/map_marker_icons.dart';
 import '../maps/native_map_scene.dart';
 import '../maps/prepared_map_loader.dart';
+import '../maps/runtime_artwork_install.dart';
+import '../maps/runtime_artwork_plan.dart';
+import '../maps/runtime_artwork_store.dart';
 import 'alerts_controller.dart';
 import 'audio_port.dart';
 import 'catalog_controller.dart';
@@ -44,6 +47,7 @@ import 'recycle_port.dart';
 import 'screenshot_cleanup_controller.dart';
 import 'task_log_progress_controller.dart';
 import 'scan_coordinator.dart';
+import 'runtime_map_artwork_controller.dart';
 import 'scan_decision_feed.dart';
 import 'scan_epoch.dart';
 import 'selection_controller.dart';
@@ -63,6 +67,8 @@ class AppServices {
     DateTime Function()? clock,
     MapController? mapController,
     LiveMapDataController? mapDataController,
+    Directory? artworkProfile,
+    Future<RuntimeArtworkPlan> Function()? loadArtworkPlan,
     RaidPanelOcr? panelOcr,
     GamePathDiscovery? pathDiscovery,
     Directory? scanLogDirectory,
@@ -84,13 +90,28 @@ class AppServices {
   }) : _client = client,
        itemIcons = itemIcons ?? ItemIconCache.disabled(),
        markerIcons = markerIcons ?? MapMarkerIcons.disabled() {
-    final loader = PreparedMapPackLoader();
+    final loader = PreparedMapPackLoader(
+      loadLocalBytes: artworkProfile == null
+          ? null
+          : (path) => artwork!.readAsset(path),
+    );
     maps =
         mapController ??
         MapController(
           loader: loader,
           resources: NativeMapResourceOwner(loader),
         );
+    if (artworkProfile != null) {
+      final store = RuntimeArtworkStore(artworkProfile);
+      artwork = RuntimeMapArtworkController(
+        store: store,
+        installer: RuntimeArtworkInstaller(store, client),
+        maps: maps,
+        loadPlan: loadArtworkPlan,
+      );
+    } else {
+      artwork = null;
+    }
     settings = SettingsController(database);
     history = HistoryController(database);
     catalog = CatalogController(
@@ -228,6 +249,9 @@ class AppServices {
   final BlackgridDatabase database;
   final http.Client _client;
 
+  /// The profile's map installer and retained local asset reader, when enabled.
+  late final RuntimeMapArtworkController? artwork;
+
   /// Downloads and stores item icons; disabled unless one is passed in.
   final ItemIconCache itemIcons;
 
@@ -281,6 +305,7 @@ class AppServices {
   late final ScanFrameRecorder scanFrameRecorder;
   bool _mapsInitialized = false;
   int _mapContentGeneration = -1;
+  int _publishedArtworkGeneration = 0;
   Object? _publishedPlayerSample;
   Set<String>? _publishedRaidHighlights;
   GameMode? _appliedMode;
@@ -326,6 +351,7 @@ class AppServices {
       client: client,
       itemIcons: await _openItemIcons(paths, database, client),
       markerIcons: MapMarkerIcons(),
+      artworkProfile: paths.root,
       loadQuestCorrections: loadBundledQuestCorrections,
       pathDiscovery: GamePathDiscovery(),
       scanLogDirectory: paths.logs,
@@ -372,6 +398,7 @@ class AppServices {
       );
       if (_disposed) return;
       _mapsInitialized = true;
+      if (artwork case final local?) unawaited(local.open());
     } else {
       _syncMapSettings();
     }
@@ -392,6 +419,11 @@ class AppServices {
 
   void _syncMapContext() {
     if (!_mapsInitialized || _disposed) return;
+    final pack = maps.pack;
+    if (_publishedArtworkGeneration != maps.artworkGeneration && pack != null) {
+      _publishedArtworkGeneration = maps.artworkGeneration;
+      unawaited(mapData.rebindArtwork(pack));
+    }
     final generation = maps.contentGeneration;
     if (generation == _mapContentGeneration) return;
     _mapContentGeneration = generation;
@@ -504,6 +536,7 @@ class AppServices {
     settings.removeListener(_syncMapSettings);
     maps.removeListener(_syncMapContext);
     mapSession.removeListener(_syncMapSession);
+    await artwork?.close();
     await mapData.close();
     mapData.dispose();
     scanFeed.dispose();

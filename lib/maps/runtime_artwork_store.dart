@@ -22,6 +22,7 @@ enum RuntimeArtworkAvailability { current, bundled, earlier, unavailable }
 typedef RuntimeArtworkChoice = ({
   RuntimeArtworkAvailability availability,
   RuntimeArtworkGeneration? generation,
+  bool rejectedLocal,
 });
 
 /// A retained local generation with a non-aliasing renderer asset namespace.
@@ -97,10 +98,8 @@ class RuntimeArtworkGeneration {
 
 /// Profile-local map generations and their source cache.
 class RuntimeArtworkStore {
-  RuntimeArtworkStore(
-    Directory profile, {
-    this._rename = _renameGeneration,
-  }) : _root = Directory('${profile.absolute.path}/map-art');
+  RuntimeArtworkStore(Directory profile, {this._rename = _renameGeneration})
+    : _root = Directory('${profile.absolute.path}/map-art');
 
   final Directory _root;
   final Future<Directory> Function(Directory, String) _rename;
@@ -120,16 +119,16 @@ class RuntimeArtworkStore {
     RuntimeArtworkMap plan, {
     required bool bundled,
   }) async {
-    const unavailable = (
-      availability: RuntimeArtworkAvailability.unavailable,
+    var rejectedLocal = false;
+    RuntimeArtworkChoice fallback() => (
+      availability: bundled
+          ? RuntimeArtworkAvailability.bundled
+          : RuntimeArtworkAvailability.unavailable,
       generation: null,
-    );
-    const bundle = (
-      availability: RuntimeArtworkAvailability.bundled,
-      generation: null,
+      rejectedLocal: rejectedLocal,
     );
     if (!await hasLocalArtwork() || !await _directory(_leases)) {
-      return bundled ? bundle : unavailable;
+      return fallback();
     }
     RuntimeArtworkGeneration? earlier;
     try {
@@ -151,6 +150,7 @@ class RuntimeArtworkStore {
             return (
               availability: RuntimeArtworkAvailability.current,
               generation: opened,
+              rejectedLocal: rejectedLocal,
             );
           }
           if (!bundled && earlier == null) {
@@ -159,10 +159,16 @@ class RuntimeArtworkStore {
             await opened.close();
           }
         } on FormatException {
+          rejectedLocal = true;
           if (opened == null) await lease.close();
         } on FileSystemException {
+          rejectedLocal = true;
           if (opened == null) await lease.close();
         } on ArgumentError {
+          rejectedLocal = true;
+          if (opened == null) await lease.close();
+        } on TypeError {
+          rejectedLocal = true;
           if (opened == null) await lease.close();
         }
       }
@@ -170,9 +176,10 @@ class RuntimeArtworkStore {
         return (
           availability: RuntimeArtworkAvailability.earlier,
           generation: earlier,
+          rejectedLocal: rejectedLocal,
         );
       }
-      return bundled ? bundle : unavailable;
+      return fallback();
     } on Object {
       await earlier?.close();
       rethrow;
@@ -668,18 +675,14 @@ _checkGeneration(String path, RuntimeArtworkMap plan, String identity) async {
     if (seen.length != outputs.length) {
       throw const FormatException('Missing installed artwork');
     }
-    final map = PreparedMap.fromJson(
-      record,
-      assetRoot: 'local-map-art/${plan.id}/$identity/',
-    );
+    final assetRoot = '$localArtworkAssetPrefix${plan.id}/$identity/';
+    final map = PreparedMap.fromJson(record, assetRoot: assetRoot);
     for (final relative in [
       for (final component in map.components) component.path,
       for (final tile in map.tiles) tile.path,
       for (final dependency in map.rasterDependencies) ...dependency.assetPaths,
     ]) {
-      if (!outputs.containsKey(
-        relative.substring('local-map-art/${plan.id}/$identity/'.length),
-      )) {
+      if (!outputs.containsKey(relative.substring(assetRoot.length))) {
         throw const FormatException(
           'Installed scene escapes its verified artwork',
         );
