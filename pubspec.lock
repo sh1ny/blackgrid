@@ -765,7 +765,7 @@ packages:
     source: hosted
     version: "1.2.0"
   vector_graphics_compiler:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       name: vector_graphics_compiler
       sha256: "4a3f1ed88eb49c0ce9de15832256a3681eb4ce03350375ba588b5918ea3ed60a"
@@ -837,7 +837,7 @@ packages:
     source: hosted
     version: "1.2.1"
   xml:
-    dependency: "direct dev"
+    dependency: "direct main"
     description:
       name: xml
       sha256: "67f0aff7be013d107995e9b75bf4e7f2c3ef2dfdb2c8e68024bba0a7fd5756a4"

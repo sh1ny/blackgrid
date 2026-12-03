@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:test/test.dart';
+import 'package:targrid/maps/artwork_prepare.dart' show vectorPayloadFormat;
 
 import '../../tool/maps/pack.dart';
 import '../../tool/maps/prepare.dart' show runPrepare;

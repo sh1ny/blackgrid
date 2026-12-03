@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 
 import '../domain/settings.dart' show supportedMaps;
+import 'artwork_geometry.dart' show rawTilePath, vectorSourcePath;
 import 'prepared_map.dart';
 
 /// The sole bundled index of additional, versioned PNG representations.
@@ -248,7 +249,7 @@ class RuntimeArtworkPlan {
               !seen.add((x, y))) {
             _invalid('$id/$grid tile coordinate');
           }
-          final path = 'tiles/$id/$grid/$x/$y.png';
+          final path = rawTilePath(id, grid, x, y);
           if (tile['sourcePath'] != path) _invalid('$path source identity');
           final source = addSource(path, tile: true);
           if (tile['sourceSha256'] != source.sha256) {
@@ -270,11 +271,9 @@ class RuntimeArtworkPlan {
 
       Map<String, dynamic>? svgRecord;
       if (record['kind'] == 'vector') {
-        final path = _path(
-          record['sourceSvgPath'] ?? 'interchange/Interchange.svg',
-        );
+        final path = _path(record['sourceSvgPath'] ?? vectorSourcePath);
         if (!path.endsWith('.svg') ||
-            (local['sourceSvgPath'] ?? 'interchange/Interchange.svg') != path) {
+            (local['sourceSvgPath'] ?? vectorSourcePath) != path) {
           _invalid('$id SVG path');
         }
         addSource(path, tile: false);

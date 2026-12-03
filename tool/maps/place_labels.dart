@@ -7,7 +7,7 @@
 /// `validateCandidate` repeats both on the candidate's own evidence.
 library;
 
-import 'layer_extents.dart';
+import 'package:targrid/maps/artwork_layer_extents.dart';
 
 /// The default label rotation in degrees when the source gives none.
 const defaultLabelRotation = 0;
