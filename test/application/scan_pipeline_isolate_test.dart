@@ -72,7 +72,13 @@ class _EmptyStore implements CatalogStore {
   Future<CatalogSnapshot?> loadCatalog(GameMode mode) async => null;
 
   @override
-  Future<void> commitCatalog(CatalogSnapshot snapshot) async {}
+  Future<CatalogSources> loadCatalogSources(GameMode mode) async => const {};
+
+  @override
+  Future<void> commitCatalog(
+    CatalogSnapshot snapshot, {
+    CatalogSources sources = const {},
+  }) async {}
 }
 
 /// The coordinator over real services, and the shared native state behind them.
