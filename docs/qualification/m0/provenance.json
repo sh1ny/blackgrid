@@ -40486,10 +40486,10 @@
     {
       "id": "blackgrid-asset:map-mockup",
       "kind": "proposed_mockup",
-      "purpose": "Existing asset proposed for reuse; metadata and hash only, no image captured or copied.",
+      "purpose": "Historical identity and hash only: this design reference was removed from the current repository when Targrid stopped distributing map artwork.",
       "source": {
         "path": "docs/vision/mapscreen.png",
-        "revision": "current-working-tree",
+        "revision": "historical 2026-10-05 inventory; not present in the current checkout",
         "declaration_basis": "See m0-user-private-design-reference-attestation2026-10-05: prior user authorized this PNG in this private repository as a design reference only. No qualification-fixture, report-export, public-repository or product-redistribution clearance."
       },
       "sha256": "db20b0621f261dc6d774d7bc234caabe0dd881018f03cdffb3ef181857e3dfa0",

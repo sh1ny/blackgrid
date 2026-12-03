@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:targrid/maps/downloaded_map_pack.dart'
+    show downloadedMapControls;
 
 import '../../../tool/app_icon/ico.dart';
 import '../../../tool/vision/check_bundle.dart';
@@ -20,6 +22,8 @@ const _markerSetDir = 'assets/map_markers';
 const _bundledMarkerDir = 'data/flutter_assets/assets/map_markers';
 const _markerStep = 'map-marker-icons';
 const _iconStep = 'app-icon';
+const _mapStep = 'downloaded-map-artwork';
+const _bundledMaps = 'data/flutter_assets/assets/maps';
 const _bundledLogo = 'data/flutter_assets/assets/app_icon/app_icon.vec';
 const _flutterDefaultIco =
     'test/fixtures/app_icon/flutter_default_app_icon.ico';
@@ -155,7 +159,50 @@ class _Fixture {
     writeManifest();
     writeLockAndNotices();
     copyMarkerSet();
+    final controls = {
+      for (final path in downloadedMapControls)
+        path: utf8.encode('control: $path'),
+    };
+    final manifest = utf8.encode(
+      jsonEncode({
+        'schemaVersion': 1,
+        'preparationVersion': 5,
+        'artworkStorage': 'downloaded',
+        'vectorsCompiled': true,
+        'vectorCodecFormat': 1,
+        'outputs': [
+          for (final entry in controls.entries)
+            {'path': entry.key, 'sha256': _sha(entry.value)},
+          {
+            'path': 'artwork/woods/base.vec',
+            'sha256': _sha([1, 2, 3]),
+          },
+        ],
+      }),
+    );
+    final generation = 'versions/${_sha(manifest)}';
+    mapPacks = Directory('${root.path}/map-plan');
+    final files = {
+      'active.json': utf8.encode(
+        jsonEncode({
+          'version': _sha(manifest),
+          'schemaVersion': 1,
+          'manifest': '$generation/manifest.json',
+        }),
+      ),
+      '$generation/manifest.json': manifest,
+      for (final entry in controls.entries)
+        '$generation/${entry.key}': entry.value,
+    };
+    for (final entry in files.entries) {
+      File('${mapPacks.path}/${entry.key}')
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(entry.value);
+      write('$_bundledMaps/${entry.key}', entry.value);
+    }
   }
+
+  late final Directory mapPacks;
 
   /// Copies the committed manifest and compiled icons into the bundle.
   void copyMarkerSet() {
@@ -372,7 +419,12 @@ class _Fixture {
   ]) async {
     final out = StringBuffer();
     final err = StringBuffer();
-    final code = await runCli([...args, ...extra], out: out, err: err);
+    final code = await runCli(
+      [...args, ...extra],
+      out: out,
+      err: err,
+      mapPacks: mapPacks,
+    );
     final f = File(reportPath);
     return (
       code: code,
@@ -413,6 +465,7 @@ void main() {
       'notices',
       _markerStep,
       _iconStep,
+      _mapStep,
     ]);
     expect(_step(report, 'inventory')['ok'], isTrue);
     final files = (report['files']! as List).cast<Map<String, Object?>>();
@@ -420,6 +473,44 @@ void main() {
     expect(tess['sha256'], fx.tesseractSha);
     final vc = files.firstWhere((f) => f['path'] == 'vcruntime140.dll');
     expect(vc['version'], '14.51.36247.0');
+  });
+
+  test('bundle gate rejects every map drawing format, renamed files and stale paths', () async {
+    final injected = {
+      '$_bundledMaps/versions/old/evidence/Blank.png': [0],
+      '$_bundledMaps/versions/old/evidence/Factory.svg': [0],
+      '$_bundledMaps/versions/old/artwork/factory/Base.compiler.svg': [0],
+      '$_bundledMaps/versions/old/artwork/factory/Base.vec': [0],
+      '$_bundledMaps/versions/old/evidence/sources.json': [0],
+      'elsewhere/misplaced.svg': [0],
+      'elsewhere/extensionless': [137, 80, 78, 71, 13, 10, 26, 10],
+      'elsewhere/cache.json': [0x62, 0x2d, 0x88, 0, 1],
+      'elsewhere/source.dat': utf8.encode('<?xml version="1.0"?><svg/>'),
+    };
+    for (final entry in injected.entries) {
+      fx.write(entry.key, entry.value);
+    }
+    final r = await fx.run();
+    expect(r.code, 1);
+    for (final path in injected.keys) {
+      expect(_failures(r.report!, _mapStep), contains(path));
+    }
+  });
+
+  test('bundle gate names missing and changed approved controls', () async {
+    final active =
+        jsonDecode(utf8.decode(fx.read('$_bundledMaps/active.json'))) as Map;
+    final root = '$_bundledMaps/versions/${active['version']}';
+    const pointer = '$_bundledMaps/active.json';
+    final pins = '$root/runtime-png-pins.json';
+    File('${fx.bundle.path}/$pointer').deleteSync();
+    fx.write(pins, utf8.encode('altered'));
+    final r = await fx.run();
+    expect(r.code, 1);
+    expect(
+      _failures(r.report!, _mapStep),
+      allOf(contains(pointer), contains(pins)),
+    );
   });
 
   test('inventory fails naming unexpected dll', () async {
