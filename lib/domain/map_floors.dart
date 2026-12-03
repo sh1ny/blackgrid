@@ -250,6 +250,22 @@ final class MapFloorState {
     return _with(base, _autoEnabled, null);
   }
 
+  /// Preserves selectable floors and Auto when replacing compatible artwork.
+  MapFloorState rebind(MapFloorPolicy policy, GamePoint? position) {
+    var carried = {
+      for (final floor in policy.floors)
+        if (floor.id != policy.base.id &&
+            selection.selectedOverlayIds.contains(floor.id))
+          floor.id,
+    };
+    if (policy.exclusive && carried.length > 1) carried = {carried.last};
+    return MapFloorState._(
+      MapFloorSelection._(policy, carried),
+      _autoEnabled,
+      null,
+    ).withPlayerPosition(position);
+  }
+
   /// Resolves [position] and follows it only when Auto is on.
   ///
   /// An unresolved position clears the player floor without moving selection.

@@ -7,7 +7,8 @@ import 'package:targrid/maps/prepared_map.dart';
 import 'package:targrid/maps/prepared_map_loader.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import '../../tool/maps/calibration.dart' show interactiveMetadata;
+import 'package:targrid/maps/artwork_geometry.dart' show interactiveMetadata;
+
 import '../../tool/maps/place_labels.dart' show extractPlaceLabels;
 
 /// Loads the committed active generation through the real loader, as the app

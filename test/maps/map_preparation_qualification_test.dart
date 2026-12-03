@@ -14,6 +14,10 @@ import '../../tool/maps/pack.dart';
 import 'package:targrid/maps/live_map_normalizer.dart'
     show canonicalJson, prepareMarkers;
 
+import 'package:targrid/maps/artwork_geometry.dart';
+import 'package:targrid/maps/artwork_prepare.dart'
+    show VectorEncoder, inspectPng;
+
 import '../../tool/maps/calibration.dart';
 
 import '../support/map_preparation_fixtures.dart';

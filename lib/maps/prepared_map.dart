@@ -8,6 +8,15 @@ import 'live_map_normalizer.dart';
 /// The only preparation version accepted by the app and candidate validator.
 const preparedPackVersion = 5;
 
+/// The vector payload format accepted by the native map renderer.
+///
+/// The number is recorded in pack manifests and vector headers, independent of
+/// the dependency version. Regenerate the pack when the format changes.
+const int preparedVectorCodecFormat = 1;
+
+/// Reserved path namespace for leased, profile-local prepared artwork.
+const localArtworkAssetPrefix = 'local-map-art/';
+
 /// Visits prepared floors in the order used to collect raster artwork.
 ///
 /// On additive maps, the base and higher floors precede the below-base

@@ -206,6 +206,92 @@ void main() {
     expect(fetcher.calls, isEmpty);
   });
 
+  test(
+    'an artwork-only replacement neither resets marker state nor starts a GET',
+    () async {
+      await controller.selectMode(mode: GameMode.pve, pack: _pack);
+      await fetcher.complete(_snapshot(GameMode.pve, 'known'));
+      await controller.refresh();
+      final status = controller.state;
+      final reports = published.length;
+      await controller.rebindArtwork(
+        PreparedMapPack(
+          version: _pack.version,
+          assetRoot: 'local-map-art/',
+          maps: [
+            PreparedMap.fromJson(
+              minimalPreparedMap('customs'),
+              assetRoot: 'local-map-art/customs/',
+            ),
+          ],
+        ),
+      );
+      expect(controller.state, same(status));
+      expect(published, hasLength(reports));
+      expect(fetcher.calls, hasLength(1));
+    },
+  );
+
+  test('a changed artwork binding re-derives cached and in-flight markers without a second GET', () async {
+    await controller.close();
+    controller.dispose();
+    controller = LiveMapDataController(
+      store: store,
+      fetcher: fetcher,
+      publish: (markers, {required changed}) =>
+          published.add((markers?['customs']?.single.id, changed)),
+      buildMarkers: (snapshot, bindings) async => {
+        'customs': [_marker('${bindings.single.sourceKey}:${_tag(snapshot)}')],
+      },
+    );
+    PreparedMapPack pack(String binding) => PreparedMapPack(
+      version: 'reviewed',
+      assetRoot: 'local-map-art',
+      maps: [
+        PreparedMap.fromJson({
+          ...minimalPreparedMap('customs'),
+          'sourceKey': binding,
+        }, assetRoot: 'local-map-art/'),
+      ],
+    );
+    store.saved[GameMode.pve] = _snapshot(GameMode.pve, 'cached');
+    await controller.selectMode(mode: GameMode.pve, pack: pack('old'));
+    final refresh = controller.refresh();
+    await controller.rebindArtwork(pack('new'));
+    expect(published.last, ('new:cached', true));
+    expect(fetcher.calls, hasLength(1));
+    await fetcher.complete(_snapshot(GameMode.pve, 'fresh'));
+    await refresh;
+    expect(published.last, ('new:fresh', true));
+    expect(fetcher.calls, hasLength(1));
+  });
+
+  test('file-backed artwork without a mode cache keeps the labelled bundled marker fallback', () async {
+    await controller.selectMode(mode: GameMode.pve, pack: _pack);
+    final refresh = controller.refresh();
+    final downloaded = await fetcher.call();
+    final pack = PreparedMapPack(
+      version: 'reviewed',
+      assetRoot: 'local-map-art/',
+      maps: [
+        PreparedMap.fromJson({
+          ...minimalPreparedMap('customs'),
+          'sourceKey': 'new-customs',
+        }, assetRoot: 'local-map-art/customs/'),
+      ],
+    );
+    await controller.rebindArtwork(pack);
+    downloaded.result.completeError(
+      const FormatException('Marker service unavailable'),
+    );
+    await refresh;
+    expect(published, [(null, false)]);
+    expect(controller.state.source, LiveMapDataSource.bundled);
+    expect(controller.state.dataMode, GameMode.pvp);
+    expect(controller.state.failure, isA<FormatException>());
+    expect(fetcher.calls, hasLength(1));
+  });
+
   test('closing cancels the download and stores nothing', () async {
     await controller.selectMode(mode: GameMode.pve, pack: _pack);
     final call = await fetcher.call();

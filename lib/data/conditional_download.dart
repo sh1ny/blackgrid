@@ -47,8 +47,9 @@ final class DownloadHttpFailure implements Exception {
 /// both response headers and body. A chunk crossing [maxBytes] aborts the
 /// request without being added to the buffer. [accept] sets the `Accept` header.
 ///
-/// Catalog downloads use this reader. The live map and icon readers retain
-/// their policies; `add-runtime-map-art` adds the next download path.
+/// [abortSignal] cancels a request in flight. [onChunk] can enforce a shared
+/// transfer budget before a chunk enters the body buffer. [acceptEncoding] and
+/// [userAgent] override the corresponding request headers.
 Future<ConditionalDownloadResult> fetchConditionalBytes(
   http.Client client,
   Uri uri, {
@@ -56,12 +57,26 @@ Future<ConditionalDownloadResult> fetchConditionalBytes(
   required Duration timeout,
   String? etag,
   String? accept,
+  String? acceptEncoding,
+  String? userAgent,
+  Stream<void>? abortSignal,
+  void Function(int bytes)? onChunk,
 }) {
   final abort = Completer<void>();
+  void stop() {
+    if (!abort.isCompleted) abort.complete();
+  }
+
+  final cancellation = abortSignal?.listen((_) => stop());
   final sentEtag = etag != null && etag.isNotEmpty ? etag : null;
   final request = http.AbortableRequest('GET', uri, abortTrigger: abort.future)
     ..followRedirects = false
-    ..headers.addAll({'Accept': ?accept, 'If-None-Match': ?sentEtag});
+    ..headers.addAll({
+      'Accept': ?accept,
+      'Accept-Encoding': ?acceptEncoding,
+      'User-Agent': ?userAgent,
+      'If-None-Match': ?sentEtag,
+    });
 
   Future<ConditionalDownloadResult> read() async {
     final response = await client.send(request);
@@ -80,8 +95,16 @@ Future<ConditionalDownloadResult> fetchConditionalBytes(
     final bytes = BytesBuilder(copy: false);
     await for (final chunk in response.stream) {
       if (abort.isCompleted) throw http.RequestAbortedException(uri);
+      if (onChunk != null) {
+        try {
+          onChunk(chunk.length);
+        } on Exception {
+          stop();
+          rethrow;
+        }
+      }
       if (chunk.length > maxBytes - bytes.length) {
-        abort.complete();
+        stop();
         throw const DownloadTooLarge();
       }
       bytes.add(chunk);
@@ -92,11 +115,13 @@ Future<ConditionalDownloadResult> fetchConditionalBytes(
     );
   }
 
-  return read().timeout(
-    timeout,
-    onTimeout: () {
-      if (!abort.isCompleted) abort.complete();
-      throw TimeoutException('HTTP download timed out', timeout);
-    },
-  );
+  return read()
+      .timeout(
+        timeout,
+        onTimeout: () {
+          stop();
+          throw TimeoutException('HTTP download timed out', timeout);
+        },
+      )
+      .whenComplete(() => cancellation?.cancel());
 }

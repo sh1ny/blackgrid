@@ -1,14 +1,13 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:targrid/application/output_path_guard.dart';
 import 'package:crypto/crypto.dart';
 import 'package:http/http.dart' as http;
-import 'package:image/image.dart' as image;
-import 'package:vector_graphics_compiler/vector_graphics_compiler.dart'
-    as vector;
+import 'package:targrid/maps/artwork_geometry.dart';
+import 'package:targrid/maps/artwork_prepare.dart';
+import 'package:targrid/maps/artwork_svg.dart';
 import 'package:yaml/yaml.dart';
 
 import 'calibration.dart';
@@ -22,8 +21,6 @@ import 'package:targrid/maps/live_map_normalizer.dart'
         LiveMapBinding;
 import 'package:targrid/maps/prepared_map.dart'
     show preparedFloorExtents, preparedPackVersion, rasterPaintOrder;
-
-import 'svg.dart';
 
 /// User-Agent shared by input acquisition and artwork refresh requests.
 const mapPreparationUserAgent = 'Targrid/1 independent offline map preparation';
@@ -54,9 +51,6 @@ String _hash(List<int> bytes) => sha256.convert(bytes).toString();
 /// Only [_expectedVectorHash] fills it, with the real encoder, so an injected
 /// [VectorEncoder] can never supply an expected hash to validation.
 final _compiledVectorHashes = <String, String>{};
-
-/// Compiles SVG [xml] into a vector payload, named [debugName] in diagnostics.
-typedef VectorEncoder = Uint8List Function(String xml, String debugName);
 
 /// The packages whose resolved versions a pack records as its `toolchain`.
 const toolchainPackages = [
@@ -90,54 +84,15 @@ Map<String, String> toolchainFromLock(String lockYaml) {
   };
 }
 
-const _vectorMagic = [0x62, 0x2d, 0x88, 0x00];
-
-/// Returns the codec format number in the header of a compiled vector payload.
-///
-/// The header is the magic bytes `62 2d 88 00` followed by one format byte.
-/// Throws a [FormatException] naming [path] when [bytes] is shorter than five
-/// bytes or does not start with the magic number.
-int vectorPayloadFormat(Uint8List bytes, String path) {
-  if (bytes.length < 5) {
-    throw FormatException('Vector payload $path is too short for a header');
-  }
-  for (var i = 0; i < _vectorMagic.length; i++) {
-    if (bytes[i] != _vectorMagic[i]) {
-      throw FormatException('Vector payload $path lacks the vector magic');
-    }
-  }
-  return bytes[4];
-}
-
-/// Compiles SVG [xml] with the pack's compiler flags, named [debugName] in
-/// diagnostics.
-///
-/// This is the encoder every pack build and validation uses, exposed so tests
-/// can recompile committed payloads without writing into a generation.
-Uint8List encodeMapVector(String xml, String debugName) =>
-    _encodeVector(xml, debugName);
-
-Uint8List _encodeVector(String xml, String debugName) => vector.encodeSvg(
-  xml: xml,
-  debugName: debugName,
-  warningsAsErrors: true,
-  enableMaskingOptimizer: false,
-  enableClippingOptimizer: false,
-  enableOverdrawOptimizer: false,
-);
-
 String _expectedVectorHash(String xml, String debugName) {
   final sourceHash = _hash(utf8.encode(xml));
   // Every source needs one real compilation per process, never a hash supplied
   // by the candidate. Cache only small identities, not SVG strings or buffers.
   return _compiledVectorHashes.putIfAbsent(
     sourceHash,
-    () => _hash(_encodeVector(xml, debugName)),
+    () => _hash(encodeMapVector(xml, debugName)),
   );
 }
-
-String _emptyTileWitnessPath(String sourceHash) =>
-    'evidence/tile-alpha/$sourceHash.png';
 
 /// A hash-locked view of the raw inputs a pack is built from.
 ///
@@ -436,39 +391,6 @@ class MapBuildContext {
       ).readAsBytes(),
     );
   }
-}
-
-class PngInspection {
-  const PngInspection(this.empty, this.left, this.top, this.right, this.bottom);
-  final bool empty;
-  final int left, top, right, bottom;
-}
-
-PngInspection inspectPng(Uint8List bytes, {int expectedSize = 256}) {
-  image.Image? decoded;
-  try {
-    decoded = image.decodePng(bytes);
-  } catch (error) {
-    throw FormatException('PNG decoding failed: $error');
-  }
-  if (decoded == null ||
-      decoded.width != expectedSize ||
-      decoded.height != expectedSize ||
-      decoded.numFrames != 1) {
-    throw FormatException(
-      'PNG dimensions/frame mismatch; expected ${expectedSize}x$expectedSize',
-    );
-  }
-  var left = expectedSize, top = expectedSize, right = 0, bottom = 0;
-  for (final pixel in decoded) {
-    if (pixel.a > 0) {
-      left = math.min(left, pixel.x);
-      top = math.min(top, pixel.y);
-      right = math.max(right, pixel.x + 1);
-      bottom = math.max(bottom, pixel.y + 1);
-    }
-  }
-  return PngInspection(right == 0, left, top, right, bottom);
 }
 
 /// Verifies a fetched source against its reviewed identity and byte lock.
@@ -968,7 +890,7 @@ Future<Map<String, dynamic>> rebuildCandidate(
   required MapBuildContext context,
   required Map<String, String> toolchain,
   bool compileVectors = true,
-  VectorEncoder encode = _encodeVector,
+  VectorEncoder encode = encodeMapVector,
 }) async {
   if (await candidate.exists() && !(await candidate.list().isEmpty)) {
     throw const FormatException('Rebuild requires an empty fresh candidate');
@@ -1026,175 +948,32 @@ Future<Map<String, dynamic>> rebuildCandidate(
     ],
   );
   final maps = <Map<String, Object?>>[];
-  final emptyTileWitnesses = <String>{};
-  final decodedTiles = <String, PngInspection>{};
+  final artwork = MapArtworkPreparer(
+    read: (path) async {
+      final bytes = await frozen.bytes(path);
+      return (bytes: bytes, originalSha256: _hash(bytes));
+    },
+    write: (path, bytes) => _write(candidate, path, bytes),
+  );
   final vectorPaths = <String>[];
   await candidate.create(recursive: true);
   for (final untyped in calibration['maps'] as List) {
     final local = Map<String, Object?>.from(untyped as Map);
-    final sourceKey = local['sourceKey'] as String;
-    final upstream = interactiveMetadata(metadata, sourceKey);
-    _validateMetadataCalibration(local, upstream);
-    final floors = reconcileFloors(local, upstream);
-    final mapId = local['id'] as String;
-    var crop = <num>[
-      double.infinity,
-      double.infinity,
-      double.negativeInfinity,
-      double.negativeInfinity,
-    ];
-    if (local['kind'] == 'vector') {
-      final source = await frozen.text(
-        local['sourceSvgPath'] as String? ?? vectorSourcePath,
-      );
-      if (canonicalJson(svgFrame(source)) !=
-          canonicalJson(local['artworkFrame'])) {
-        throw const FormatException(
-          'Vector source frame differs from locked calibration',
-        );
-      }
-      final svgFloors = _svgFloors(floors);
-      validateSvgFloorInventory(source, svgFloors);
-      final allFloors = _vectorSelectionIds(svgFloors);
-      final componentIds = {
-        for (final floor in svgFloors) ..._floorComponents(floor),
-      };
-      final sourceOrder = svgLayerOrder(source, componentIds);
-      // Attached base content can interleave with selectable overlays.
-      // Preserve the global DOM order, not just the order inside each floor.
-      local['layerOrder'] = sourceOrder;
-      for (final floor in floors) {
-        if (_isRasterOverlay(floor)) {
-          // A tile-only floor drawn over the SVG, as tarkov.dev's Abstract
-          // view does. Its tiles keep their own frame; the runtime places
-          // them through the shared game-coordinate transform.
-          floor['artwork'] = {
-            'tiles': await _prepareFloorTiles(
-              frozen,
-              candidate,
-              mapId,
-              floor['id'] as String,
-              emptyTileWitnesses,
-              decodedTiles,
-              (x, y, decoded) {},
-            ),
-          };
-          continue;
-        }
-        final components = <Map<String, Object?>>[];
-        final ids = _floorComponents(floor).toSet();
-        for (final id in sourceOrder.where(ids.contains)) {
-          final normalized = normalizeSvgFloor(source, {id}, allFloors);
-          final transferable = compilerSvg(normalized, id);
-          final path = 'artwork/$mapId/$id.svg';
-          await _write(candidate, path, utf8.encode(normalized));
-          final compilerPath = 'artwork/$mapId/$id.compiler.svg';
-          await _write(candidate, compilerPath, utf8.encode(transferable.xml));
-          final vectorPath = 'artwork/$mapId/$id.vec';
-          if (compileVectors) {
-            await compileVector(
-              candidate,
-              compilerPath,
-              vectorPath,
-              encode: encode,
-            );
-            vectorPaths.add(vectorPath);
-          }
-          components.add({
-            'id': id,
-            'sourceSvg': path,
-            'compilerSvg': compilerPath,
-            'path': vectorPath,
-            'type': 'vector',
-            'effects': transferable.effects,
-          });
-        }
-        if (components.length != ids.length) {
-          throw FormatException(
-            'Missing ordered floor components for ${floor['id']}',
-          );
-        }
-        floor['artwork'] = {'components': components};
-      }
-      final frame = local['artworkFrame'] as Map;
-      crop = [0, 0, frame['width'] as num, frame['height'] as num];
-    } else {
-      final frame = local['artworkFrame'] as Map;
-      final stride = frame['tileStride'] as num;
-      final extent = frame['tileImageExtent'] as num;
-      for (final floor in floors) {
-        floor['artwork'] = {
-          'tiles': await _prepareFloorTiles(
-            frozen,
-            candidate,
-            mapId,
-            floor['id'] as String,
-            emptyTileWitnesses,
-            decodedTiles,
-            (x, y, decoded) {
-              crop = [
-                math.min(crop[0], x * stride + decoded.left / 256 * extent),
-                math.min(crop[1], y * stride + decoded.top / 256 * extent),
-                math.max(crop[2], x * stride + decoded.right / 256 * extent),
-                math.max(crop[3], y * stride + decoded.bottom / 256 * extent),
-              ];
-            },
-          ),
-        };
-      }
-      // A union crop is display-only. Pins continue using original frame units.
-      crop = [crop[0].floor(), crop[1].floor(), crop[2].ceil(), crop[3].ceil()];
-    }
-    local['displayCrop'] = {
-      'left': crop[0],
-      'top': crop[1],
-      'right': crop[2],
-      'bottom': crop[3],
-    };
-    final dependencies = <Map<String, Object?>>[];
-    for (final rawDependency in (local['rasterDependencies'] as List? ?? [])) {
-      final dependency = Map<String, Object?>.from(rawDependency as Map);
-      dependency['artwork'] = await _prepareDependencyGrid(
-        frozen,
-        candidate,
-        mapId,
-        dependency['id'] as String,
-        emptyTileWitnesses,
-        decodedTiles,
-      );
-      dependencies.add(dependency);
-    }
-    if (local.containsKey('rasterDependencies')) {
-      local['rasterDependencies'] = dependencies;
-    }
-    local['floors'] = floors;
-    local['markers'] = normalizedMarkers[mapId]!;
-    local['attribution'] = {
-      'author': upstream['author'],
-      'authorLink': upstream['authorLink'],
-      'sourceKey': sourceKey,
-      'termsStatus': local['kind'] == 'vector'
-          ? 'CC-BY-NC-SA-4.0-with-published-README-restrictions'
-          : 'published-credit-evidence-no-owner-clearance-asserted',
-      if (local['kind'] == 'vector' && floors.any(_isRasterOverlay))
-        'rasterOverlayTermsStatus':
-            'published-credit-evidence-no-owner-clearance-asserted',
-      if (local['kind'] == 'vector')
-        'artworkSource': {
-          ...Map<String, Object?>.from(
-            (frozen.index['sources'] as List).singleWhere(
-              (s) =>
-                  s['path'] ==
-                  (local['sourceSvgPath'] as String? ?? vectorSourcePath),
-            ) as Map,
-          ),
-          'termsPaths': [
-            'terms/svg-maps-README.md',
-            'terms/svg-maps-LICENSE.md',
-          ],
-        },
-    };
-    maps.add(local);
+    final svgPath = local['sourceSvgPath'] as String? ?? vectorSourcePath;
+    final prepared = await artwork.prepare(
+      local,
+      metadata,
+      svgSource: local['kind'] == 'vector'
+          ? (frozen.index['sources'] as List)
+                .cast<Map<String, dynamic>>()
+                .singleWhere((source) => source['path'] == svgPath)
+          : null,
+      compileVectors: compileVectors,
+      encode: encode,
+    );
+    prepared.record['markers'] = normalizedMarkers[local['id']]!;
+    vectorPaths.addAll(prepared.vectors);
+    maps.add(prepared.record);
   }
   // The reviewed band table must still match the frozen metadata before any
   // label gets a floor from it.
@@ -1317,158 +1096,6 @@ void _requireMapInventory(List<Map> maps, Set<String> expected) {
   }
 }
 
-Future<List<Map<String, Object?>>> _prepareFloorTiles(
-  FrozenInputs frozen,
-  Directory candidate,
-  String mapId,
-  String floorId,
-  Set<String> emptyTileWitnesses,
-  Map<String, PngInspection> decodedTiles,
-  void Function(int x, int y, PngInspection decoded) onVisible,
-) async {
-  final inventory = <Map<String, Object?>>[];
-  for (var x = 0; x < 16; x++) {
-    for (var y = 0; y < 16; y++) {
-      final path = rawTilePath(mapId, floorId, x, y);
-      final bytes = await frozen.bytes(path);
-      final sourceHash = _hash(bytes);
-      final decoded = decodedTiles.putIfAbsent(
-        sourceHash,
-        () => inspectPng(bytes),
-      );
-      if (decoded.empty && emptyTileWitnesses.add(sourceHash)) {
-        // Deduplicate by frozen source identity, not byte length or a
-        // manifest assertion. Promotion can decode this original PNG
-        // without the external raw cache even for omitted empty tiles.
-        await _write(candidate, _emptyTileWitnessPath(sourceHash), bytes);
-      }
-      final tile = <String, Object?>{
-        'x': x,
-        'y': y,
-        'empty': decoded.empty,
-        'sourcePath': path,
-        'sourceSha256': sourceHash,
-      };
-      if (!decoded.empty) {
-        final output = 'artwork/$mapId/$floorId/$x/$y.png';
-        await _write(candidate, output, bytes);
-        tile['path'] = output;
-        tile['alphaBounds'] = [
-          decoded.left,
-          decoded.top,
-          decoded.right,
-          decoded.bottom,
-        ];
-        onVisible(x, y, decoded);
-      }
-      inventory.add(tile);
-    }
-  }
-  if (inventory.every((t) => t['empty'] == true)) {
-    throw FormatException('Required floor $floorId has no decoded artwork');
-  }
-  return inventory;
-}
-
-/// A vector map's floor that exists only as published tiles.
-bool _isRasterOverlay(Map floor) => floor['sourceTileUrl'] != null;
-
-List<Map<String, Object?>> _svgFloors(List<Map<String, Object?>> floors) => [
-  for (final floor in floors)
-    if (!_isRasterOverlay(floor)) floor,
-];
-
-Future<Map<String, Object?>> _prepareDependencyGrid(
-  FrozenInputs frozen,
-  Directory candidate,
-  String mapId,
-  String dependencyId,
-  Set<String> emptyWitnesses,
-  Map<String, PngInspection> decodedTiles,
-) async {
-  final inventory = <Map<String, Object?>>[];
-  for (var x = 0; x < 16; x++) {
-    for (var y = 0; y < 16; y++) {
-      final path = rawTilePath(mapId, 'dependency-$dependencyId', x, y);
-      final bytes = await frozen.bytes(path);
-      final hash = _hash(bytes);
-      final decoded = decodedTiles.putIfAbsent(hash, () => inspectPng(bytes));
-      if (decoded.empty && emptyWitnesses.add(hash)) {
-        await _write(candidate, _emptyTileWitnessPath(hash), bytes);
-      }
-      final tile = <String, Object?>{
-        'x': x,
-        'y': y,
-        'empty': decoded.empty,
-        'sourcePath': path,
-        'sourceSha256': hash,
-      };
-      if (!decoded.empty) {
-        final output = 'artwork/dependencies/$mapId/$dependencyId/$x/$y.png';
-        await _write(candidate, output, bytes);
-        tile['path'] = output;
-        tile['alphaBounds'] = [
-          decoded.left,
-          decoded.top,
-          decoded.right,
-          decoded.bottom,
-        ];
-      }
-      inventory.add(tile);
-    }
-  }
-  if (inventory.every((tile) => tile['empty'] == true)) {
-    throw FormatException(
-      'Required raster dependency $mapId/$dependencyId has no artwork',
-    );
-  }
-  return {'tiles': inventory};
-}
-
-List<String> _floorComponents(Map<String, Object?> floor) => [
-  ...(floor['componentIds'] as List? ?? [floor['id']]).cast<String>(),
-  ...(floor['attachedIds'] as List).cast<String>(),
-];
-
-Set<String> _vectorSelectionIds(List<Map<String, Object?>> floors) => {
-  for (final floor in floors) floor['id'] as String,
-  for (final floor in floors) ..._floorComponents(floor),
-};
-
-void _validateMetadataCalibration(
-  Map<String, Object?> local,
-  Map<String, dynamic> upstream,
-) {
-  final geometry = local['geometry'] as Map;
-  final evidence = local['calibrationEvidence'] as Map?;
-  String numbers(Object? value) {
-    if (value is List) return '[${value.map(numbers).join(',')}]';
-    if (value is! num || !value.isFinite) {
-      throw const FormatException('Missing finite source calibration numbers');
-    }
-    return value.toDouble().toString();
-  }
-
-  final bounds = local['kind'] == 'vector'
-      ? upstream['svgBounds'] ?? upstream['bounds']
-      : upstream['bounds'];
-  if (geometry['legacyPinBounds'] != null &&
-      numbers(geometry['legacyPinBounds']) !=
-          numbers(upstream['svgBounds'] ?? upstream['bounds'])) {
-    throw FormatException(
-      'Frozen original legacy pin basis changed for ${local['id']}',
-    );
-  }
-  if (upstream['coordinateRotation'] != geometry['rotation'] ||
-      numbers(upstream['transform']) !=
-          numbers(evidence?['sourceAffine'] ?? geometry['affine']) ||
-      numbers(bounds) != numbers(geometry['bounds'])) {
-    throw FormatException(
-      'Frozen metadata calibration changed for ${local['id']}',
-    );
-  }
-}
-
 /// Compiles the SVG at [input] under [root] into the payload at [output].
 ///
 /// The input is encoded twice through [encode]. Throws a [FormatException]
@@ -1478,18 +1105,10 @@ Future<void> compileVector(
   Directory root,
   String input,
   String output, {
-  VectorEncoder encode = _encodeVector,
+  VectorEncoder encode = encodeMapVector,
 }) async {
   final xml = await packFile(root, input).readAsString();
-  final bytes = encode(xml, input);
-  final again = encode(xml, input);
-  if (bytes.length != again.length ||
-      Iterable<int>.generate(bytes.length).any((i) => bytes[i] != again[i])) {
-    throw FormatException(
-      'Vector compiler output is not deterministic: $output',
-    );
-  }
-  await _write(root, output, bytes);
+  await _write(root, output, compileMapVector(xml, input, output, encode));
 }
 
 /// Reads the header of every payload in [paths] and returns their shared
@@ -1514,7 +1133,7 @@ Future<int> _compiledVectorFormat(Directory root, List<String> paths) async {
 Future<void> compileCandidate(
   Directory candidate, {
   required Map<String, String> toolchain,
-  VectorEncoder encode = _encodeVector,
+  VectorEncoder encode = encodeMapVector,
 }) async {
   final manifest = await validateCandidate(candidate, requireCompiled: false);
   if (manifest['vectorsCompiled'] == true) {
@@ -1524,7 +1143,7 @@ Future<void> compileCandidate(
   for (final map in manifest['maps'] as List) {
     if (map['kind'] != 'vector') continue;
     for (final floor in map['floors'] as List) {
-      if (_isRasterOverlay(floor as Map)) continue;
+      if (isRasterOverlay(floor as Map)) continue;
       for (final component in floor['artwork']['components'] as List) {
         final path = component['path'] as String;
         await compileVector(
@@ -1816,7 +1435,7 @@ Future<Map<String, dynamic>> validateCandidate(
       sourceMetadata,
       map['sourceKey'] as String,
     );
-    _validateMetadataCalibration(expected, upstream);
+    validateArtworkCalibration(expected, upstream);
     final expectedFloors = reconcileFloors(expected, upstream);
     if (floors.length != expectedFloors.length) {
       throw FormatException('${map['id']}: candidate lost floor families');
@@ -1834,10 +1453,10 @@ Future<Map<String, dynamic>> validateCandidate(
           'Vector artwork frame differs from frozen source/calibration',
         );
       }
-      validateSvgFloorInventory(source, _svgFloors(expectedFloors));
+      validateSvgFloorInventory(source, svgFloors(expectedFloors));
       final layerIds = {
-        for (final floor in _svgFloors(expectedFloors))
-          ..._floorComponents(floor),
+        for (final floor in svgFloors(expectedFloors))
+          ...floorComponents(floor),
       };
       final sourceOrder = svgLayerOrder(source, layerIds);
       if (canonicalJson(map['layerOrder']) != canonicalJson(sourceOrder)) {
@@ -1861,11 +1480,11 @@ Future<Map<String, dynamic>> validateCandidate(
         );
       }
       final art = floor['artwork'] as Map<String, dynamic>;
-      if (map['kind'] == 'vector' && !_isRasterOverlay(expectedFloors[i])) {
+      if (map['kind'] == 'vector' && !isRasterOverlay(expectedFloors[i])) {
         final components = (art['components'] as List)
             .cast<Map<String, dynamic>>();
         final ids = (map['layerOrder'] as List)
-            .where(_floorComponents(expectedFloors[i]).contains)
+            .where(floorComponents(expectedFloors[i]).contains)
             .toList();
         if (canonicalJson(components.map((c) => c['id']).toList()) !=
             canonicalJson(ids)) {
@@ -1896,7 +1515,7 @@ Future<Map<String, dynamic>> validateCandidate(
           if (normalized !=
               normalizeSvgFloor(source, {
                 component['id'] as String,
-              }, _vectorSelectionIds(_svgFloors(expectedFloors)))) {
+              }, vectorSelectionIds(svgFloors(expectedFloors)))) {
             throw const FormatException(
               'Vector component differs from dependency-closed frozen source',
             );
@@ -2062,7 +1681,7 @@ Future<void> _validateRasterGrid(
       );
     }
     final path = empty
-        ? _emptyTileWitnessPath(sourceHash)
+        ? emptyTileWitnessPath(sourceHash)
         : tile['path'] as String;
     required(path);
     if (outputs[path] != sourceHash) {
@@ -2754,7 +2373,7 @@ Map<String, dynamic> reorderFloorCalibration(
           exclusive: false,
         )) {
           if (floor != base &&
-              (map['kind'] == 'raster' || _isRasterOverlay(floor))) {
+              (map['kind'] == 'raster' || isRasterOverlay(floor))) {
             yield floor['id'];
           }
         }
@@ -2889,7 +2508,7 @@ Future<(CommittedGeneration, Map<String, dynamic>)> _rebuildActive(
   Directory packs,
   Directory candidate, {
   required Map<String, String> toolchain,
-  VectorEncoder encode = _encodeVector,
+  VectorEncoder encode = encodeMapVector,
   Map<String, List<String>>? reviewedFloorOrder,
 }) async {
   final committed = await verifyCommittedGeneration(packs);
@@ -3643,7 +3262,7 @@ Future<MapPackRefresh> refreshActive(
         packs,
         candidate,
         toolchain: toolchain,
-        encode: encode ?? _encodeVector,
+        encode: encode ?? encodeMapVector,
         reviewedFloorOrder: reviewedFloorOrder,
       );
     } else {
@@ -3658,7 +3277,7 @@ Future<MapPackRefresh> refreshActive(
         candidate,
         context: await MapBuildContext.fromGeneration(committed),
         toolchain: toolchain,
-        encode: encode ?? _encodeVector,
+        encode: encode ?? encodeMapVector,
       );
       validateMetadataPreservation(committed.manifest, rebuilt);
     }
@@ -3913,7 +3532,7 @@ stageArtworkRefresh(
         metadata,
         local['sourceKey'] as String,
       );
-      _validateMetadataCalibration(local, upstream);
+      validateArtworkCalibration(local, upstream);
       final floors = reconcileFloors(local, upstream);
       final resources = <Map<String, Object?>>[
         for (final floor in floors)

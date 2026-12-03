@@ -5,16 +5,6 @@ import 'package:flutter/services.dart';
 import '../domain/settings.dart' show supportedMaps;
 import 'prepared_map.dart';
 
-/// The vector payload format this build of the app decodes.
-///
-/// A pack records the codec format its `.vec` payloads were written in. The
-/// loader compares that format, not a package version, because the format is
-/// the only part of the toolchain that decides whether `vector_graphics` can
-/// decode a payload; the packages that wrote it may be updated freely while the
-/// format stays the same. Change this value only together with a codec update
-/// that changes the format, and rebuild the pack in the same change.
-const int preparedVectorCodecFormat = 1;
-
 /// Explains that a pack's vector format differs from [supported].
 ///
 /// [recorded] is the format the pack records. The message names both formats
@@ -23,28 +13,33 @@ String unsupportedVectorFormatMessage(int recorded, int supported) =>
     'Pack vector format $recorded is not supported; this app decodes format '
     '$supported. Run: mise run maps:rebuild';
 
-/// Loads one coherent immutable version from a local active pointer.
+/// Loads the active bundled pack and reads assets from immutable sources.
 ///
-/// The optional byte callback receives complete asset paths, including
-/// [assetPrefix]. It can read a prepared directory for offline qualification;
-/// no runtime acquisition or platform-specific file dependency is required.
+/// [loadBytes] is the bundle or offline fixture reader. [loadLocalBytes]
+/// handles only the profile-local namespace; it never receives control assets.
 class PreparedMapPackLoader {
   PreparedMapPackLoader({
     AssetBundle? bundle,
     String assetPrefix = 'assets/maps/',
     Future<ByteData> Function(String path)? loadBytes,
+    this._loadLocalBytes,
   }) : assetPrefix = assetPrefix.endsWith('/') ? assetPrefix : '$assetPrefix/',
        _loadBytes = loadBytes ?? (bundle ?? rootBundle).load;
 
   final String assetPrefix;
   final Future<ByteData> Function(String path) _loadBytes;
+  final Future<ByteData> Function(String path)? _loadLocalBytes;
   Future<PreparedMapPack>? _pack;
 
   /// Loads and caches metadata without decoding native artwork.
   Future<PreparedMapPack> load() => _pack ??= _readPack();
 
-  /// Loads a complete local asset path from the injected byte source.
-  Future<ByteData> loadAsset(String path) => _loadBytes(path);
+  /// Loads a complete asset path in its original immutable source namespace.
+  Future<ByteData> loadAsset(String path) =>
+      (path.startsWith(localArtworkAssetPrefix) ? _loadLocalBytes : null)?.call(
+        path,
+      ) ??
+      _loadBytes(path);
 
   Future<Map<String, dynamic>> _json(String path) async {
     final bytes = await _loadBytes(path);
