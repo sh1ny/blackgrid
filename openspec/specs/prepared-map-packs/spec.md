@@ -39,14 +39,14 @@ A pack build SHALL compile each vector component twice from the same compiler in
 
 ### Requirement: Every compiled vector is bound to its source by recompilation
 
-Validation SHALL recompile each vector component's compiler input, which is derived from the source SVG the pack carries as evidence, with the installed compiler. It SHALL reject the pack unless the committed payload is byte-identical to that output. No hash table of expected payloads SHALL be kept in the tool.
+Validation SHALL recompile each vector component's compiler input, derived from its verified pinned source SVG, with the installed compiler. It SHALL reject the pack unless that output's exact SHA-256 matches the expected payload. No separate hash table of expected payloads SHALL be kept in the tool.
 
 #### Scenario: Unmodified pack
-- **WHEN** a pack built with the installed compiler is validated
+- **WHEN** the installed compiler recompiles the pinned SVG to the expected payload
 - **THEN** validation passes
 
 #### Scenario: Substituted payload
-- **WHEN** another component's valid `.vec` is copied over `artwork/interchange/Ground_Level.vec` and the manifest's output hashes are updated to match
+- **WHEN** another component's valid `.vec` is presented as `artwork/interchange/Ground_Level.vec`
 - **THEN** validation fails with an error naming `artwork/interchange/Ground_Level.vec`
 
 ### Requirement: A pack records and is checked against its vector format
@@ -99,51 +99,51 @@ The project SHALL keep the app's supported vector format equal to the format tha
 
 ### Requirement: The committed pack is checked for reproducibility
 
-A check SHALL first verify that the active generation's id is the hash of its manifest and that its files are exactly the manifest's outputs. It SHALL then rebuild the generation offline from its own files with the installed toolchain and compare, ignoring only the toolchain record. It SHALL pass only when everything else is byte-identical. It SHALL run in CI and SHALL NOT modify the repository.
+A check SHALL verify the active manifest's content id and exact carried file closure, rebuild from its metadata and verified pinned sources, and compare the resulting manifest ignoring only toolchain provenance. It SHALL verify every rebuilt artwork output against its pinned original or the canonical hash authorized for the exact input representation used. It SHALL run in CI and SHALL NOT modify tracked files.
 
 #### Scenario: Toolchain update with identical output
-- **WHEN** the compiler moves to a new version that compiles every component to the committed bytes, and the check runs
-- **THEN** the check passes and prints `Map pack <generation id> reproduced byte-identically with` followed by the five resolved package versions it used, and the repository is unchanged
+- **WHEN** a different toolchain prepares the same pack and every output matches its pinned representation
+- **THEN** the check passes and prints the generation id and actual toolchain provenance; it states whether any canonical equivalents were used, and the repository is unchanged
 
 #### Scenario: Toolchain update that changes output
-- **WHEN** a new compiler version changes the bytes of `artwork/woods/Ground_Level.vec` and the check runs
-- **THEN** the check fails, prints the per-map change summary as `woods Ground_Level: 1 changed file(s)`, lists `artwork/woods/Ground_Level.vec`, names `mise run maps:rebuild`, and leaves the repository and `assets/maps/active.json` unchanged
+- **WHEN** a new compiler version changes the bytes of `artwork/woods/Ground_Level.vec`
+- **THEN** the check fails, reports Woods and the changed path, names `mise run maps:rebuild`, and leaves the repository and `assets/maps/active.json` unchanged
 
 #### Scenario: A needed input is not carried
-- **WHEN** the rebuild needs a source file that the committed generation does not carry
-- **THEN** the check fails with an error naming that source path, without network access
+- **WHEN** a source the build needs has neither a verified cached representation nor a response that passes admission
+- **THEN** the check fails naming the source and does not change the active generation
 
 #### Scenario: Committed evidence was edited
 - **WHEN** a committed evidence file no longer matches the hash in the generation's source index
 - **THEN** the check fails with an error naming that file
 
 #### Scenario: Committed output was edited
-- **WHEN** `artwork/customs/Ground_Level.svg` in the active generation is edited in place, or an extra file is added to the generation's folder
+- **WHEN** a carried control file is edited in place or any extra file is added to the active generation folder
 - **THEN** the check fails before rebuilding, with an error naming that file
 
 #### Scenario: Manifest no longer matches its generation id
-- **WHEN** the active generation's `manifest.json` is rewritten in place, so its hash differs from the generation id in `assets/maps/active.json`
+- **WHEN** the active manifest is rewritten in place so its hash differs from the generation id in `assets/maps/active.json`
 - **THEN** the check fails before rebuilding, with an error naming the generation id
 
 ### Requirement: One command rebuilds and promotes the committed pack
 
-A rebuild command SHALL refuse interrupted-promotion leftovers, verify the committed generation and asset markers, and rebuild offline. Only a validated result SHALL be promoted, after which it SHALL update the asset declarations and delete every other generation. It SHALL report changed files and manifest values per map and floor, and SHALL require the owner's check when anything but the toolchain record changed.
+A rebuild command SHALL refuse interrupted-promotion leftovers, verify the committed generation and asset markers, and rebuild from verified pinned sources. Only a validated art-free result SHALL replace the active generation. It SHALL update the asset declarations, delete every superseded generation, report changes by map and floor, and require the owner's check when anything but provenance changed.
 
 #### Scenario: Only provenance changes
-- **WHEN** the rebuilt manifest is identical to the active generation's apart from the toolchain record
-- **THEN** a new generation is promoted, `assets/maps/active.json` names it, the map asset declarations list its directories, the previous generation folder is deleted, and the report says nothing but provenance changed and does not ask for the owner's check
+- **WHEN** the rebuilt manifest is identical to the active generation's apart from the toolchain record, even if cache representations differ
+- **THEN** the generation is promoted with only control assets, the prior folder is removed if superseded, and the report does not ask for the owner's check
 
 #### Scenario: Manifest values change without a file change
-- **WHEN** the rebuild changes the display crop of `thelab` and no output file
-- **THEN** the new generation is promoted, the report prints `thelab: manifest values changed`, and it says the owner must check the maps listed in the app before merge
+- **WHEN** the rebuild changes the display crop of `thelab` and no output hash
+- **THEN** the report names `thelab` and its changed value and calls for the owner's check before merge
 
 #### Scenario: Artwork bytes change
-- **WHEN** the rebuild changes `artwork/woods/Ground_Level.vec` and two tiles of `thelab` `First_Level`
-- **THEN** the new generation is promoted, and the report prints `woods Ground_Level: 1 changed file(s)` and `thelab First_Level: 2 changed file(s)`, lists those paths, and says the owner must check those maps in the app before merge
+- **WHEN** the rebuild changes the expected compiled vector bytes of `artwork/woods/Ground_Level.vec`
+- **THEN** the report identifies the path and floor and calls for the owner to check Woods before merge; authorized PNG representation changes alone do not count as artwork changes
 
 #### Scenario: Validation fails
 - **WHEN** the rebuilt candidate fails validation
-- **THEN** nothing is promoted or deleted, the active generation and `assets/maps/active.json` and the map asset declarations are unchanged, the command exits non-zero with the validation error, and the candidate folder is kept and named for inspection
+- **THEN** nothing is promoted or deleted, the active generation, pointer and app assets stay unchanged, the command exits non-zero with the validation error, and any candidate folder is kept and named for inspection
 
 #### Scenario: Asset declaration markers missing
 - **WHEN** `pubspec.yaml` lacks the begin or end marker of the generated map asset block, or has either twice
@@ -151,43 +151,7 @@ A rebuild command SHALL refuse interrupted-promotion leftovers, verify the commi
 
 #### Scenario: Interrupted earlier promotion
 - **WHEN** `assets/maps/active.next.json` or a `versions/.<id>.staging` folder for any id is left from an interrupted promotion
-- **THEN** the command fails before rebuilding, names the leftover path, and nothing under `assets/maps/` changes, the leftover included
-
-### Requirement: Only the active generation is ever used
-
-For each map, the app SHALL prefer a verified current local generation, then the active bundled artwork, then the latest verified older local generation in a supported format. A local generation is current only if its map record and verified output inventory match the running release, using the release's authorized exact or canonical PNG hashes as applicable. The app SHALL identify an older map in use and offer its replacement through Settings. It SHALL not read staging or another bundled version. The committed pack retains preparation version 5, its complete map set, and rejection of other versions by the app and candidate validator. A repository rollback still restores the generation and matching code from git history.
-
-#### Scenario: Active generation loads
-- **WHEN** no local generation has been installed and `assets/maps/active.json` names a valid preparation version 5 generation
-- **THEN** the app loads the bundled generation without requiring a download, and reads no other bundled generation
-
-#### Scenario: Local artwork is installed for some maps
-- **WHEN** the local store has a valid current generation for Woods but not for Customs
-- **THEN** Woods reads its file-backed artwork, and Customs uses only the artwork from the active bundled generation
-
-#### Scenario: A local map installed from canonical PNGs is current
-- **WHEN** a local map matches the running release and its receipt identifies verified canonical PNGs where the release allows them
-- **THEN** the app uses it as current; a receipt claiming a representation that does not match the verified inputs does not make the map current
-
-#### Scenario: The newest local artwork is unusable
-- **WHEN** the newest published local generation fails verification
-- **THEN** the app reports the failure and uses its next usable source in order, never reading staged artwork
-
-#### Scenario: An older installed map does not replace newer bundled artwork
-- **WHEN** the running release's map record or output hashes differ from the installed Woods generation and the current bundle includes Woods
-- **THEN** Woods uses the bundled artwork and Settings offers to install the current version
-
-#### Scenario: An older installed map remains available without bundled artwork
-- **WHEN** the running release's map record or output hashes differ from the installed Woods generation and the current bundle has no Woods artwork
-- **THEN** the verified older Woods map remains usable, the app identifies it as an earlier version, and the next explicit install attempts the current one
-
-#### Scenario: Active generation is broken
-- **WHEN** a map has no usable local generation and the active bundled generation cannot be loaded
-- **THEN** the map area shows the load error and the app reads no other bundled generation
-
-#### Scenario: Older preparation version
-- **WHEN** the bundled manifest declares preparation version 4
-- **THEN** the app refuses it with an error naming preparation version 4, and candidate validation refuses it as an unsupported preparation version
+- **THEN** the command fails before rebuilding, names the leftover path, and changes nothing under `assets/maps/`
 
 ### Requirement: Refreshed marker metadata is a complete frozen source generation
 A metadata refresh SHALL derive supported artwork maps' markers from a fresh regular-mode REST map, task and trader snapshot with its English dictionaries. It SHALL carry the exact acquired bytes, source URLs and hashes in a new generation. Required parser roots, keys and needed record shapes SHALL be validated; malformed required records and ambiguous source identities SHALL fail without changing the active generation. A supported artwork map absent from a structurally valid source SHALL have an empty marker inventory; new unsupported source maps SHALL NOT become selectable or block metadata renewal. Existing marker categories and label rules SHALL remain in force. Historical content, counts, identities, placements and hashes SHALL NOT be admission gates for new source content.
@@ -240,104 +204,108 @@ Each source boss location position SHALL produce exactly one boss marker in its 
 - **THEN** no position marker is invented for it, validation accepts that empty coverage, and the refresh evidence identifies the empty source coverage rather than claiming it as a mapped location
 
 ### Requirement: Metadata-only refresh preserves prepared artwork and calibration
-A metadata-only refresh SHALL preserve the baseline's artwork bytes, notices, calibration, map geometry, artwork frames, display crops, floor inventory, place labels and rendering metadata. Historical marker floor overrides SHALL be applied only while their marker identity and placement assumptions match; otherwise the existing floor policy SHALL apply without blocking renewal or inventing a removed marker. A non-metadata preservation failure SHALL prevent promotion. Metadata changes SHALL retain the existing per-map report and owner-check requirement.
+
+Metadata-only refresh SHALL preserve the baseline's artwork pins, notices, calibration, map geometry, artwork frames, crops, floor inventory, place labels and rendering metadata. Historical floor overrides apply only while marker identity and placement match. Non-metadata drift SHALL block promotion. Metadata changes retain the change report and owner check.
 
 #### Scenario: Metadata changes without artwork changes
-- **WHEN** refreshed marker data changes map records but every preserved artwork and calibration property matches the active baseline
-- **THEN** the new generation carries those unchanged properties, the report names the changed maps, and the owner check remains required before merge
+- **WHEN** refreshed marker data changes map records but every preserved property matches the baseline, including original and canonical pins
+- **THEN** the new art-free generation carries those unchanged properties, the report names changed maps, and the owner check remains required
 
 #### Scenario: Artwork or calibration drifts
-- **WHEN** a candidate changes any preserved artwork byte, notice, frame, crop, geometry, floor inventory, place label or rendering metadata
-- **THEN** metadata-only validation fails naming the changed property and the active generation, pointer and asset declarations remain unchanged
+- **WHEN** a candidate changes a preserved artwork pin, notice, frame, crop, geometry, floor inventory, label or rendering property
+- **THEN** validation names the changed property and leaves the active generation, pointer and asset declarations unchanged
 
 #### Scenario: Reviewed floor ownership no longer matches
-- **WHEN** a refreshed source removes a reviewed floor-assigned marker or changes its identity or reviewed placement assumptions
-- **THEN** renewal does not restore the marker or force the stale assignment, and uses the existing floor policy for any remaining marker without changing calibration or rejecting valid content
+- **WHEN** refreshed data removes a reviewed floor-assigned marker or changes the review assumptions
+- **THEN** renewal does not restore the marker or force the old assignment; it uses the usual floor policy without changing calibration or rejecting valid content
 
 ### Requirement: Fresh artwork is staged independently of publication
 
-An explicit refresh operation SHALL acquire fresh artwork, required interactive source metadata and terms for the supported inventory, construct a frozen candidate, validate it and report changes by map and floor. It SHALL retain byte-for-byte the verified baseline's six regular-mode marker, task and trader sources and their English dictionaries, and retain its calibration by default. It SHALL leave the active generation, pointer and asset declarations unchanged.
+Artwork refresh SHALL build and validate an art-free candidate from active artwork pins or separately reviewed replacement pins, and report differences by map and floor. It SHALL keep the baseline's six exact regular-mode marker inputs and its calibration by default. It SHALL leave the active generation, pointer and asset declarations alone.
 
 #### Scenario: Changed artwork stages without publication
-- **WHEN** admitted artwork differs and the complete candidate validates
-- **THEN** the operation stages the candidate, reports changed maps, floors, files and manifest values, and leaves active assets, pointer and declarations unchanged
+- **WHEN** separately reviewed replacement sources pass admission and the candidate validates
+- **THEN** staging reports changed maps, floors, files and manifest values without changing the active generation or its declarations
 
 #### Scenario: No artwork change or evidence-only change
-- **WHEN** all checks pass and the candidate has no changes or only source evidence changes
-- **THEN** staging succeeds and the report states the actual differences without inventing a visual change or requiring an image gate
+- **WHEN** the staged candidate has unchanged artwork or changes only source evidence
+- **THEN** staging reports the actual differences and does not claim a visual change
 
 #### Scenario: Baseline inputs and reviewed calibration
 - **WHEN** staging uses a verified baseline
-- **THEN** it retains all six exact metadata snapshots and baseline calibration; an explicit selection of reviewed updated calibration instead freezes and reconciles that configuration before a candidate can validate
+- **THEN** it retains all six exact metadata snapshots and calibration unless expressly given separately reviewed calibration, which must be validated before staging
 
 #### Scenario: Fetch or candidate failure
-- **WHEN** a required fetch, source integrity check, build or validation fails
-- **THEN** the operation identifies the failing source or check, produces no validated candidate for publication, and leaves the active generation, pointer and declarations unchanged
+- **WHEN** a required download, pin, build or validation check fails
+- **THEN** staging names the source or check, produces no validated candidate, and leaves the active generation, pointer and declarations unchanged
 
 ### Requirement: Fresh sources and identities require reviewed admission
-Fresh artwork sources SHALL follow reviewed admission: locked primary sources and required terms need identity, URL, revision where available, expected hash and provenance; raster tiles need reviewed calibration, exact URLs and frozen hash integrity, not prior byte approval. Supported artwork source identities SHALL be unique and complete. New unsupported artwork identities SHALL receive integration guidance, never become selectable; existing unsupported entries SHALL NOT alone block staging. Marker metadata source-map absence or new unsupported metadata maps SHALL NOT be treated as missing or unreviewed artwork identities.
+
+New artwork SHALL have reviewed identities, carrier URLs, available revisions, hashes and provenance before staging. SVG and required terms remain exact-byte. New original and pixel pins for PNGs SHALL come only from separately reviewed, hash-pinned originals; unpinned visible pixels SHALL NOT be admitted. Supported identities SHALL be unique and complete; unsupported new artwork SHALL require separate integration.
 
 #### Scenario: Changed locked source
-- **WHEN** a locked source's observed identity or bytes differ from reviewed configuration
-- **THEN** staging identifies the source and approved and observed hashes where available and refuses admission until the exact identity, revision where available, URL and hash are updated through reviewed source configuration
+- **WHEN** a locked source's observed identity or bytes differ and no pinned PNG equivalent applies
+- **THEN** staging identifies the source and refuses it until exact identity, revision where available, URL and hashes are reviewed
 
 #### Scenario: Reviewed source matches
-- **WHEN** a locked primary source or required terms document matches reviewed identity, revision where available, URL and expected hash, or raster tiles match reviewed calibration and exact configured URLs with verified acquired hashes
-- **THEN** the candidate may use those bytes with recorded provenance; raster hashes prove frozen integrity without claiming pre-reviewed tile bytes, and URL drift or frozen-byte corruption is rejected
+- **WHEN** a locked SVG or terms source matches its reviewed record, or a pinned tile matches an authorized representation and reviewed calibration
+- **THEN** staging can use it with its reviewed original source identity and provenance, and refuses URL drift or damaged cached bytes
 
 #### Scenario: Supported identity is invalid or a new unsupported identity appears
-- **WHEN** a required supported artwork identity is missing, duplicate, ambiguous or malformed, or artwork discovery identifies an unsupported map absent from baseline metadata
-- **THEN** the operation names the identity and problem; invalid supported artwork identities block staging, while a newly unsupported artwork identity is diagnosed as requiring separately authored integration and is not added to the candidate
+- **WHEN** a supported artwork identity is missing, duplicate, ambiguous or malformed, or reviewed source metadata names a new unsupported map
+- **THEN** staging names the identity; invalid supported identities block staging and unsupported maps require separately authored integration without being added to the candidate
 
 #### Scenario: Metadata changes do not block artwork staging
-- **WHEN** retained structurally valid metadata omits a supported map or includes a new unsupported map
-- **THEN** artwork staging still applies its independent artwork admission checks without requiring the metadata map inventory to match historical content
+- **WHEN** valid retained marker data omits a supported map or includes an unsupported map
+- **THEN** the artwork admission check does not require marker identities to match historical content
 
 ### Requirement: Frozen evidence and calibration remain valid
-The candidate SHALL carry verified build-read inputs, identities and hashes for offline reproduction; unread historical indexed inputs MAY remain absent. Existing artwork source, geometry, floor, frame and raster dependency checks SHALL remain effective. Artwork discrepancies SHALL name required review, not silently recalibrate or discard artwork ownership. Marker overrides are conditional on matching identity and placement assumptions and do not impose historical content equality. Same-source agreement SHALL NOT count as independent placement proof.
+
+A candidate SHALL carry verified non-art build inputs and the identities and hashes of its pinned artwork closure. Unread historical entries may remain unresolved. Existing artwork geometry, calibration, floor and dependency checks and conditional marker overrides remain in force. Same-source agreement is not independent placement proof.
 
 #### Scenario: Reproduction from frozen candidate
-- **WHEN** a valid candidate is built and its temporary acquired inputs are removed
-- **THEN** its carried build-read closure can reproduce it offline for the existing canonical supported artwork inventory, even if an unread historical indexed source was not carried
+- **WHEN** temporary build files are removed and the candidate's pinned artwork sources are in the verified cache
+- **THEN** its carried evidence and cache can reproduce all supported maps without network requests, regardless of unused indexed sources
 
 #### Scenario: Evidence is missing or corrupted
-- **WHEN** a needed source, evidence or candidate output is missing or does not match its recorded hash
-- **THEN** validation names the affected input and refuses publication
+- **WHEN** needed evidence, source bytes or rebuilt output fails its required hash or representation check
+- **THEN** validation names the affected file and refuses publication
 
 #### Scenario: Calibration or reviewed ownership no longer matches
-- **WHEN** source artwork geometry, frame, floor or dependency conflicts with reviewed calibration
-- **THEN** the operation identifies the affected map and property and blocks the invalid candidate until the applicable authored configuration is reviewed and updated
+- **WHEN** artwork geometry, frame, floor or dependency conflicts with reviewed calibration
+- **THEN** the operation names the affected map and blocks the candidate without silently recalibrating
 
 #### Scenario: Marker ownership no longer matches
-- **WHEN** a reviewed marker identity, placement or assignment assumption changes or disappears in valid source metadata
-- **THEN** the stale marker override is omitted and neither frozen reproduction nor artwork staging rejects the candidate for that historical difference
+- **WHEN** reviewed marker placement assumptions no longer match current valid source data
+- **THEN** the stale override is omitted without blocking staging or inventing the marker
 
 ### Requirement: Explicit publication uses the staged candidate
 
-A separate explicit publication operation SHALL verify the current active baseline and the named staged candidate, rehash and validate its closure before active writes, print the existing baseline-to-candidate report, and publish that same candidate through the existing promotion, asset-declaration, pruning and recovery behavior. It SHALL NOT rebuild after staging or claim that a person reviewed the candidate. An operator SHALL serialize all writers to a pack root.
+Publication SHALL verify the active pack and named candidate, re-derive the candidate in temporary space from authority independent of the staged files, and compare the complete staged controls and output hash oracle. It SHALL then promote exactly the verified staged controls without artwork. Pack writers SHALL be serialized.
 
 #### Scenario: Candidate is explicitly published
-- **WHEN** the operator invokes publication with a valid staged candidate and current verified baseline
-- **THEN** the report compares those generations and the exact candidate is promoted, asset declarations are updated and superseded generations are pruned
+- **WHEN** the named stage's controls and oracle match those re-derived from verified pinned sources using the active baseline and separately reviewed replacements, if any
+- **THEN** publication reports the changes and promotes exactly the staged controls, updates declarations and prunes superseded generations
 
 #### Scenario: Corrupt candidate or invalid baseline
-- **WHEN** the staged candidate or its evidence is altered, or the current baseline fails verification
-- **THEN** publication fails before active writes, identifies the failure and leaves pointer, active generation and declarations unchanged
+- **WHEN** a staged manifest, source index, PNG pins or evidence was altered after staging, including a change whose self-described hashes agree, or the active baseline fails verification
+- **THEN** publication fails before active writes, names the invalid stage or baseline, and leaves the pointer, active generation and declarations unchanged
 
 #### Scenario: Publication is interrupted
 - **WHEN** the existing transaction fails during promotion, asset replacement or pruning
 - **THEN** it reports the actual completed phase and recovery state without claiming success
 
 ### Requirement: Existing offline and metadata-only workflows remain independent
-Offline check, default rebuild and metadata-only renewal SHALL use the verified active generation's own calibration, source lock and notices, not pending reviewed configuration for a different artwork candidate. They SHALL retain source-index integrity, reproducibility, six-source replacement and non-metadata preservation checks, while conditional marker overrides do not freeze historical metadata content.
+
+Check, default rebuild and metadata-only renewal SHALL use the active pack's verified calibration, source records and notices, not pending reviewed configuration for another artwork candidate. They SHALL preserve source integrity, reproducibility, reviewed six-source replacement and non-metadata preservation. A warm verified cache SHALL allow an offline run.
 
 #### Scenario: Pending source and calibration changes
-- **WHEN** reviewed source locks, notices or calibration differ for a pending artwork candidate while the old generation remains active
-- **THEN** offline check and default rebuild use the old verified generation without network acquisition, and metadata-only renewal retains its baseline context and six-source and non-metadata preservation gates
+- **WHEN** reviewed staging configuration differs from the still-active generation
+- **THEN** check and default rebuild use the active generation and its pins; metadata-only renewal retains its baseline context and six-source and preservation gates
 
 #### Scenario: Metadata-only preservation fails
-- **WHEN** metadata-only renewal changes preserved artwork, calibration, notices or non-six source records
-- **THEN** its existing validation rejects the candidate and active assets, pointer and declarations remain unchanged
+- **WHEN** metadata renewal changes a preserved artwork, calibration, notice or non-six source record
+- **THEN** validation rejects it without changing the active assets, pointer or declarations
 
 ### Requirement: Floor arrays preserve the reviewed bottom-to-top order
 The builder SHALL write the floor array in the bottom-to-top order of its reviewed inventory. Validation SHALL reject a candidate whose floor order differs from its frozen calibration. The runtime SHALL preserve the array order for floor navigation, including the base's position. The order SHALL NOT replace the explicit base flag, change floor extents, or require a new manifest field.
@@ -355,22 +323,23 @@ The builder SHALL write the floor array in the bottom-to-top order of its review
 - **THEN** floor IDs, attachments, extents, marker and label ownership, and artwork bytes and stacking are unchanged
 
 ### Requirement: An explicit offline rebuild may update only floor order
-An explicit `maps:rebuild -- --reviewed-floor-order` SHALL apply the reviewed order to the verified active generation without acquiring inputs. It SHALL reject missing, additional or duplicate floor IDs and any permutation that would change additive raster stacking. It SHALL preserve every floor record, other calibration and source facts, artwork and other prepared outputs. Normal validation and publication checks SHALL still apply.
+
+`maps:rebuild -- --reviewed-floor-order` SHALL apply only a reviewed permutation to the verified active pack. It uses its pinned artwork, rejects missing, additional or duplicate floor IDs or a change to additive raster stacking, and preserves every floor record and other artwork, calibration and source fact.
 
 #### Scenario: A reviewed floor permutation is promoted
-- **WHEN** the operator explicitly rebuilds with the same reviewed floor IDs in a new order and the new order preserves the existing additive raster overlay stack
-- **THEN** the candidate preserves baseline floor records, non-floor calibration and artwork bytes, reports the reordered maps as floor-order changes, promotes the new array order, and reproduces on the default offline check
+- **WHEN** a reviewed order contains the same floors and preserves additive overlay stacking
+- **THEN** only reviewed floor order and its bound records change, the report names the reordered maps, and the result reproduces on the default check
 
 #### Scenario: The reviewed order is not a permutation
-- **WHEN** a reviewed order drops, adds or duplicates a floor ID relative to the active calibration
-- **THEN** the rebuild fails naming the map and leaves the active pointer and asset declarations unchanged
+- **WHEN** a reviewed order drops, adds or duplicates a floor ID
+- **THEN** the rebuild fails naming the map without changing the active pointer or declarations
 
 #### Scenario: The permutation would change raster stacking
-- **WHEN** the reviewed floor order has the same IDs but would change the relative paint order of visible raster overlays on an additive map
-- **THEN** the rebuild fails naming the map and leaves the active pointer and asset declarations unchanged
+- **WHEN** the order changes the relative paint order of visible additive overlays
+- **THEN** the rebuild fails naming the map without changing the active pointer or declarations
 
 #### Scenario: The candidate drifts beyond the reorder
-- **WHEN** the order-only rebuild changes an artwork hash, floor fact, non-calibration source record or other preserved value
+- **WHEN** a candidate changes an artwork hash, floor fact, non-calibration source record or other preserved value
 - **THEN** it fails before promotion, naming the changed path or fact
 
 ### Requirement: A pack carries each map's place labels
@@ -523,8 +492,85 @@ Only rebuilding the verified v4 active generation SHALL translate legacy floor c
 - **THEN** validation rejects it naming the affected map and floor, without changing the active generation
 
 ### Requirement: Offline map preparation requests identify Targrid
-When acquiring inputs or refreshing artwork, the map preparation tools SHALL identify their source requests with `User-Agent: Targrid/1 independent offline map preparation`. The product token SHALL NOT change source URLs, stored provenance, hashes, or the offline reproducibility check.
+
+Pinned artwork requests from the repository tools SHALL identify Targrid and use the runtime's fixed artwork request headers. Separate non-art acquisition requests SHALL identify `Targrid/1 independent offline map preparation`. The product token SHALL NOT change recorded URLs, provenance or hashes.
 
 #### Scenario: An offline map preparation fetch identifies Targrid
-- **WHEN** map preparation downloads a source for input acquisition or an artwork refresh
-- **THEN** its GET carries `User-Agent: Targrid/1 independent offline map preparation`
+- **WHEN** a repository map command fetches a missing pinned SVG or PNG
+- **THEN** its request uses `User-Agent: Targrid/1`, the matching fixed `Accept`, and `Accept-Encoding: identity`
+
+#### Scenario: Secondary source identifies Targrid
+- **WHEN** separate preparation acquisition requests a reviewed non-art source
+- **THEN** it sends `User-Agent: Targrid/1 independent offline map preparation` and cannot substitute that request for pinned artwork admission
+
+### Requirement: The active pack records downloaded artwork without carrying it
+
+The active pack SHALL mark its artwork as downloaded and bind the complete source and output hash inventories and canonical PNG pins to its content-addressed generation. It SHALL retain the metadata, toolchain provenance, calibration and source provenance needed to reproduce the maps, without carrying map artwork, source copies, compiler intermediates or raster witnesses.
+
+#### Scenario: Art-free generation
+- **WHEN** a downloaded-art pack is built and promoted
+- **THEN** its tracked and bundled files contain the active pointer and required control data, omit all artwork bytes, and preserve the original artwork hashes even when a canonical cache representation was used
+
+#### Scenario: An unexpected file or unbound pin is present
+- **WHEN** the active pack contains an unexpected file or its canonical PNG pin table is missing or does not match the manifest binding
+- **THEN** validation fails with the offending file or binding named
+
+### Requirement: Repository commands use the same pinned artwork admission as the app
+
+The repository map check, rebuild and artwork staging SHALL use the app's approved artwork carriers, fixed headers, bounds, and exact-byte or canonical PNG admission. Cache entries SHALL be rehashed before use. Cache presence SHALL NOT change source or output pins. An Actions cache keyed to the reviewed inputs SHALL cache only verified source representations, not prepared output.
+
+#### Scenario: Verified cache hit
+- **WHEN** each required source is present as a pinned original or pinned canonical PNG
+- **THEN** the commands can prepare from the cache without making an artwork request, including for tiles used as transparent witnesses
+
+#### Scenario: Cold or damaged cache
+- **WHEN** a required source is missing or its file no longer hashes to an authorized representation
+- **THEN** the command requests only the approved carrier; an exact byte match is stored unchanged, an equivalent PNG is stored only as the pinned canonical PNG, and a mismatch, redirect or changed visible pixel fails without publishing or caching that response
+
+### Requirement: Warm validation proves the canonical PNG encoder
+
+`maps:check` and release-mode qualification SHALL regenerate canonical PNG bytes from every distinct pinned PNG in the verified cache and compare them with the current canonical file pins, even when the cache itself contains pinned canonical files. Provenance SHALL record the encoder's resolved dependencies and Dart SDK, without an exact-version gate.
+
+#### Scenario: Cached representations still canonicalize identically
+- **WHEN** a warm cache holds a mix of original and canonical PNGs
+- **THEN** the check proves each canonical output against its pin without an artwork request, and the report identifies the toolchain used
+
+#### Scenario: The encoder changes canonical bytes
+- **WHEN** the installed encoder writes different canonical bytes from the same authorized pixels
+- **THEN** the check identifies the affected pin and directs the operator to a reviewed encoder migration, not `mise run maps:rebuild`, and leaves all pins unchanged
+
+#### Scenario: An encoder migration retains reviewed pixels
+- **WHEN** a separately reviewed encoder migration derives a replacement canonical file pin from an authorized representation
+- **THEN** an independent decoder confirms identical pinned pixels and the migration leaves the original file pin and pixel pin unchanged
+
+### Requirement: The app draws only verified local artwork
+
+The app SHALL prefer each map's verified current local generation, then its latest verified compatible earlier generation. Current means a matching map record and verified output inventory, including authorized PNG representations. The app SHALL label earlier maps and offer replacements. It SHALL read no staged or bundled map artwork. The active metadata pack retains preparation version 5 and the complete map set.
+
+#### Scenario: Active metadata loads on an empty profile
+- **WHEN** an art-free version 5 pack is valid and no local generation has been installed
+- **THEN** the app can list the maps, offers the first-run download, and does not try to read artwork from the bundle
+
+#### Scenario: Local artwork is installed for some maps
+- **WHEN** the local store has a valid current generation for Woods but not for Customs
+- **THEN** Woods draws from its verified files and Customs is unavailable with a way to open Maps in Settings
+
+#### Scenario: A local map installed from canonical PNGs is current
+- **WHEN** a local map matches the running release and its receipt identifies verified canonical PNGs where the release allows them
+- **THEN** the app uses it as current; a receipt that misstates its representation does not make the map current
+
+#### Scenario: The newest local artwork is unusable
+- **WHEN** the newest published local generation fails verification
+- **THEN** the app uses its next usable local source, if any, and never reads staged or bundled artwork
+
+#### Scenario: An older installed map remains available
+- **WHEN** no local generation matches the current release but an earlier compatible Woods generation still verifies
+- **THEN** Woods remains usable and labelled as an earlier version, and an explicit install attempts the current one
+
+#### Scenario: Active generation is broken
+- **WHEN** the active pack's control data cannot be loaded
+- **THEN** the app reports the load error and does not open a different bundled pack
+
+#### Scenario: Older preparation version
+- **WHEN** the bundled manifest declares preparation version 4
+- **THEN** the app refuses it with an error naming the preparation version and candidate validation refuses it as unsupported
