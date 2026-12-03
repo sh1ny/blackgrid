@@ -188,6 +188,11 @@ void main() {
 
     expect(rig.transport.sent['items'], isNull);
     expect(rig.controller.status, CatalogStatus.failed);
+    expect(
+      rig.controller.error,
+      'Item data could not be downloaded: tarkov.dev answered with an error. '
+      'No item data is available yet.',
+    );
     expect(await rig.store.db.loadCatalog(GameMode.pve), isNull);
     expect(
       (await rig.store.db.loadCatalog(GameMode.pvp))!.revision,
