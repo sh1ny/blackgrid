@@ -50,7 +50,7 @@ class MapController extends ChangeNotifier implements QuestMapSource {
   final UnknownHeightVisibility unknownHeightVisibility;
   PreparedMapPack? _pack;
   PreparedMap? _preparedMap;
-  PreparedMap? _artworkReplacement;
+  ({PreparedMap map, Completer<bool> result})? _artworkReplacement;
   NativeMapScene? _scene;
   // Only deliberate pan/zoom views are retained; absence means auto-fit.
   final Map<String, MapViewTransform> _views = {};
@@ -182,7 +182,7 @@ class MapController extends ChangeNotifier implements QuestMapSource {
     _invalidateMarkers();
     _invalidateLabels();
     _clearScene();
-    _artworkReplacement = null;
+    _completeArtwork(false);
     _preparedMap = null;
     _loading = true;
     _inventoryLoading = true;
@@ -229,9 +229,9 @@ class MapController extends ChangeNotifier implements QuestMapSource {
     _invalidateLabels();
     _clearScene();
     _preparedMap = null;
-    if (_artworkReplacement case final ready?) {
-      _artworkReplacement = null;
+    if (_artworkReplacement case (map: final ready, result: _)) {
       _publishArtworkRecord(ready);
+      _completeArtwork(true);
     }
     if (_pack == null) {
       notifyListeners();
@@ -242,17 +242,38 @@ class MapController extends ChangeNotifier implements QuestMapSource {
     await _requestScene();
   }
 
-  /// Offers a verified immutable replacement without mixing scene geometry.
-  Future<void> replaceArtwork(PreparedMap replacement) async {
+  /// Offers verified artwork, resolving true only when its record is bound.
+  ///
+  /// The result follows the winning scene demand through viewport changes.
+  /// A failed or retired handoff resolves false without replacing the old map.
+  Future<bool> replaceArtwork(PreparedMap replacement) async {
     final old = _pack?.byId[replacement.id];
-    if (_disposed || old == null || identical(old, replacement)) return;
+    if (_disposed || old == null) return false;
     if (replacement.id != _selectedMapId) {
-      _publishArtworkRecord(replacement);
-      notifyListeners();
-      return;
+      if (!identical(old, replacement)) {
+        _publishArtworkRecord(replacement);
+        notifyListeners();
+      }
+      return true;
     }
-    _artworkReplacement = replacement;
-    await _requestScene();
+    final pending = _artworkReplacement;
+    if (identical(pending?.map, replacement)) return pending!.result.future;
+    if (identical(old, replacement) && pending == null) return true;
+    _completeArtwork(false);
+    if (identical(old, replacement)) {
+      await _requestScene();
+      return true;
+    }
+    final result = Completer<bool>();
+    _artworkReplacement = (map: replacement, result: result);
+    unawaited(_requestScene());
+    return result.future;
+  }
+
+  void _completeArtwork(bool bound) {
+    final pending = _artworkReplacement;
+    _artworkReplacement = null;
+    pending?.result.complete(bound);
   }
 
   void _publishArtworkRecord(PreparedMap map) {
@@ -290,7 +311,6 @@ class MapController extends ChangeNotifier implements QuestMapSource {
     MapViewTransform transform, {
     required bool compatible,
   }) {
-    _artworkReplacement = null;
     _publishArtworkRecord(map);
     _preparedMap = map;
     _floors[map.id] = state;
@@ -301,6 +321,7 @@ class MapController extends ChangeNotifier implements QuestMapSource {
     ++_contentGeneration;
     _invalidateMarkers();
     _invalidateLabels();
+    _completeArtwork(true);
   }
 
   bool _sameFrame(PreparedMap a, PreparedMap b) {
@@ -716,7 +737,7 @@ class MapController extends ChangeNotifier implements QuestMapSource {
 
   Future<void> _requestScene() async {
     if (_disposed) return;
-    final replacement = _artworkReplacement;
+    final replacement = _artworkReplacement?.map;
     final current = _preparedMap;
     final map = replacement ?? current;
     final state = floorState;
@@ -797,10 +818,12 @@ class MapController extends ChangeNotifier implements QuestMapSource {
       notifyListeners();
     } catch (error) {
       if (_disposed || generation != _generation) return;
-      if (replacement != null && current != null) {
-        _artworkReplacement = null;
-        await _requestScene();
-        return;
+      if (replacement != null) {
+        _completeArtwork(false);
+        if (current != null) {
+          await _requestScene();
+          return;
+        }
       }
       _loading = false;
       _error = 'Map picture could not be loaded: $error';
@@ -1104,6 +1127,7 @@ class MapController extends ChangeNotifier implements QuestMapSource {
     _disposed = true;
     ++_generation;
     ++_inventoryGeneration;
+    _completeArtwork(false);
     _clearScene();
     resources.dispose();
     super.dispose();

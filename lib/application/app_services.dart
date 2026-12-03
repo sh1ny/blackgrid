@@ -535,6 +535,7 @@ class AppServices {
     settings.removeListener(_syncMapSettings);
     maps.removeListener(_syncMapContext);
     mapSession.removeListener(_syncMapSession);
+    maps.dispose();
     await artwork?.close();
     await mapData.close();
     mapData.dispose();
@@ -564,7 +565,6 @@ class AppServices {
       raidLifecycle.dispose();
       scans.dispose();
       catalog.dispose();
-      maps.dispose();
       markerIcons.dispose();
       settings.dispose();
       history.dispose();

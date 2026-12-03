@@ -7,6 +7,8 @@ import 'package:crypto/crypto.dart';
 import 'package:targrid/maps/runtime_artwork_png.dart';
 import 'package:test/test.dart';
 
+import 'support/runtime_artwork_fixture.dart' show testRgbaPng;
+
 void main() {
   final original = _png(red: 0, alpha: 0);
   final canonical = deriveRuntimePng(original);
@@ -31,6 +33,23 @@ void main() {
     );
   });
 
+  test('admits a packed indexed PNG with transparency', () {
+    final pixels = _solid([90, 23, 199, 127])..setAll(0, [0, 0, 0, 0]);
+    _expectCanonical('indexed', pixels);
+  });
+
+  test('admits a grayscale PNG with a transparent sample', () {
+    final pixels = _solid([85, 85, 85, 255])..setAll(0, [0, 0, 0, 0]);
+    _expectCanonical('gray', pixels);
+  });
+
+  test('admits an Adam7 PNG matching the reviewed pixels', () {
+    final pixels = _solid([42, 71, 17, 255])
+      ..setAll((2 * 256 + 1) * 4, [0, 0, 0, 0])
+      ..setAll((256 * 256 - 1) * 4, [11, 108, 17, 127]);
+    _expectCanonical('adam7', pixels);
+  });
+
   test('refuses unsupported or malformed PNGs before admission', () {
     for (final (label, sample) in [
       ('non-PNG', Uint8List.fromList(utf8.encode('not a PNG'))),
@@ -47,6 +66,23 @@ void main() {
       );
     }
   });
+}
+
+Uint8List _solid(List<int> pixel) {
+  final rgba = Uint8List(256 * 256 * 4);
+  for (var index = 0; index < rgba.length; index += 4) {
+    rgba.setAll(index, pixel);
+  }
+  return rgba;
+}
+
+void _expectCanonical(String fixture, Uint8List pixels) {
+  final reviewed = deriveRuntimePng(testRgbaPng(pixels));
+  // Packed fixtures use hand-built scanlines; ImageMagick wrote the Adam7 file.
+  // Pillow independently decoded each fixture to the expected RGBA samples.
+  final alternate = File('test/fixtures/maps/runtime_artwork/$fixture.png')
+      .readAsBytesSync();
+  expect(canonicalizeRuntimePng(alternate, reviewed.pin), reviewed.bytes);
 }
 
 Uint8List _png({
