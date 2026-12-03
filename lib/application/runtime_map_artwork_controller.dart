@@ -140,10 +140,14 @@ class RuntimeMapArtworkController extends ChangeNotifier {
       final run = await _installer.install(
         plan,
         onProgress: (progress) {
+          if (progress.stage == RuntimeArtworkStage.ready &&
+              _progress[progress.mapId]?.stage == RuntimeArtworkStage.failed) {
+            return;
+          }
           _progress[progress.mapId] = progress;
           _notify();
         },
-        onReady: (id) => _resolve(plan, id),
+        onReady: (id) => _resolve(plan, id, expectCurrent: true),
       );
       _installStopped = run == RuntimeArtworkRun.stopped;
       _message = switch (run) {
@@ -163,7 +167,11 @@ class RuntimeMapArtworkController extends ChangeNotifier {
     }
   }
 
-  Future<void> _resolve(RuntimeArtworkPlan plan, String id) async {
+  Future<void> _resolve(
+    RuntimeArtworkPlan plan,
+    String id, {
+    bool expectCurrent = false,
+  }) async {
     if (_closed) return;
     final bundled = _bundle?.byId[id];
     final choice = await _store.resolve(
@@ -175,26 +183,36 @@ class RuntimeMapArtworkController extends ChangeNotifier {
       await generation?.close();
       return;
     }
-    _availability[id] = choice.availability;
     if (choice.rejectedLocal) {
       _rejectedLocal.add(id);
     } else {
       _rejectedLocal.remove(id);
     }
+    PreparedMap? candidate = bundled;
     if (generation == null) {
       _wanted.remove(id);
-      if (bundled != null) unawaited(_maps.replaceArtwork(bundled));
     } else {
       final key = '$id/${generation.identity}';
-      final existing = _generations[key];
+      final source = _generations.putIfAbsent(key, () => generation);
+      if (!identical(source, generation)) await generation.close();
       _wanted[id] = key;
-      if (existing == null) {
-        _generations[key] = generation;
-        unawaited(_maps.replaceArtwork(generation.map));
-      } else {
-        await generation.close();
-        unawaited(_maps.replaceArtwork(existing.map));
-      }
+      candidate = source.map;
+    }
+    final bound = candidate == null || await _maps.replaceArtwork(candidate);
+    if (_closed) return;
+    if (bound) {
+      _availability[id] = choice.availability;
+    } else {
+      _wanted.remove(id);
+    }
+    if (!bound ||
+        (expectCurrent &&
+            choice.availability != RuntimeArtworkAvailability.current)) {
+      _progress[id] = (
+        mapId: id,
+        stage: RuntimeArtworkStage.failed,
+        message: 'Could not open downloaded map artwork.',
+      );
     }
     _reapRetiredSources(force: true);
     _notify();

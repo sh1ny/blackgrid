@@ -10,8 +10,8 @@ The production downloader checked one reviewed carrier for each of the 1,186 dis
 
 | AOT pass | Maps | Output paths | Fake HTTP requests | Install time, not asserted |
 |---|---:|---:|---:|---:|
-| Original source bytes | 13 | 1,296 | 0 | 13.53 s |
-| Independently re-encoded PNG fixtures | 13 | 1,296 | 2 | 13.88 s |
+| Original source bytes | 13 | 1,296 | 0 | 14.42 s |
+| Independently re-encoded PNG fixtures | 13 | 1,296 | 2 | 15.71 s |
 
 ## Offline failure and UI checks
 
@@ -22,11 +22,15 @@ The production downloader checked one reviewed carrier for each of the 1,186 dis
 ## Full offline gates
 
 - `mise run analyze` found no issues.
-- `mise run test` passed 3,967 app tests and 165 progress package tests.
+- `mise run test` passed 3,973 app tests and 165 progress package tests after the first PR review round.
 - `mise run maps:check` reproduced the committed pack byte for byte without changing the map toolchain or its versions.
 - The proposal passed `mise run release-notes -- --check`, and the change passed `openspec validate add-runtime-map-art --strict`.
 
 The [first-run dialog](first-run.png) and [Maps progress](maps-progress.png) screenshots came from the offline widget test. They do not show a live download or an owner's profile.
+
+## PR review regressions
+
+The 81-test review check passed. A refused scene keeps the previous map and shows a retry, an independently leased leftover does not prevent Customs from completing, and an interrupted map reuses the saved source without requesting it again. The indexed, greyscale and Adam7 fixtures reproduce the canonical bytes. The release executable still matched all 1,296 paths in both passes.
 
 ## Owner check
 

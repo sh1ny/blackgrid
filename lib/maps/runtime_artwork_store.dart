@@ -279,6 +279,7 @@ class RuntimeArtworkWriter {
   final RandomAccessFile _handle;
   final String _key;
   final _usage = <String, List<(String, int)>>{};
+  final _blockedPrunes = <String>{};
   int _cachedBytes = 0;
   bool _closed = false;
   FileSystemException? _pruneFailure;
@@ -325,11 +326,23 @@ class RuntimeArtworkWriter {
     }
     for (final id in plan.maps.keys) {
       final existing = await _store._published(id);
-      if (existing.length > 2) await _pruneOldest(id, existing.last);
+      if (existing.length > 2) {
+        if (await _pruneOldest(id, existing.last)) {
+          existing.removeLast();
+        } else {
+          _blockedPrunes.add(id);
+        }
+      }
       _usage[id] = [
-        for (final (name, dir) in existing.take(2))
-          (name, await _treeBytes(dir)),
+        for (final (name, dir) in existing) (name, await _treeBytes(dir)),
       ];
+    }
+  }
+
+  /// Refuses only this map when a leftover generation still has a reader.
+  void checkRetention(String mapId) {
+    if (_blockedPrunes.contains(mapId)) {
+      throw RuntimeArtworkRetentionFailure(mapId);
     }
   }
 
@@ -390,6 +403,7 @@ class RuntimeArtworkWriter {
     required String release,
   }) async {
     if (_pruneFailure case final failed?) throw failed;
+    checkRetention(map.id);
     final existing = await _store._published(map.id);
     final history = _usage[map.id]!;
     final next = existing.isEmpty
@@ -407,7 +421,9 @@ class RuntimeArtworkWriter {
     for (final entry in _usage.entries) {
       if (entry.key == map.id) continue;
       if (entry.value.isNotEmpty) current += entry.value.first.$2;
-      if (entry.value.length > 1) predecessor += entry.value[1].$2;
+      for (final (_, bytes) in entry.value.skip(1)) {
+        predecessor += bytes;
+      }
     }
     if (current > runtimeArtworkRunLimit ||
         predecessor > runtimeArtworkRunLimit) {
@@ -470,20 +486,16 @@ class RuntimeArtworkWriter {
     }
   }
 
-  Future<void> _pruneOldest(String id, (String, Directory) oldest) async {
+  Future<bool> _pruneOldest(String id, (String, Directory) oldest) async {
     final lock = await _store._openLease(id, oldest.$1, FileLock.exclusive);
-    if (lock == null) {
-      throw FileSystemException(
-        'Cannot prune an artwork generation while it is in use',
-        oldest.$2.path,
-      );
-    }
+    if (lock == null) return false;
     try {
       await oldest.$2.delete(recursive: true);
     } finally {
       await lock.close();
     }
     await _deleteLease(id, oldest.$1);
+    return true;
   }
 
   Future<void> _deleteLease(String map, String token) async {

@@ -100,8 +100,8 @@ class RuntimeArtworkInstaller {
         await existing.generation?.close();
         _checkActive();
         if (existing.availability == RuntimeArtworkAvailability.current) {
-          stage(map, RuntimeArtworkStage.ready);
           await ready?.call(map.id);
+          stage(map, RuntimeArtworkStage.ready);
         } else {
           stage(map, RuntimeArtworkStage.queued);
           pending.add(map);
@@ -113,6 +113,7 @@ class RuntimeArtworkInstaller {
       for (final map in pending) {
         _checkActive();
         try {
+          writer.checkRetention(map.id);
           await downloader.acquire(
             map.sources.values.map(
               (source) => plan.sourcesByHash[source.sha256]!,
@@ -157,8 +158,8 @@ class RuntimeArtworkInstaller {
           stage(map, RuntimeArtworkStage.failed, error.toString());
           continue;
         }
-        stage(map, RuntimeArtworkStage.ready);
         await ready?.call(map.id);
+        stage(map, RuntimeArtworkStage.ready);
       }
       return _cancelled
           ? RuntimeArtworkRun.stopped

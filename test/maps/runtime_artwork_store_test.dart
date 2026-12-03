@@ -206,6 +206,69 @@ void main() {
     },
     timeout: const Timeout(Duration(minutes: 2)),
   );
+
+  test(
+    'a leased leftover generation does not block independent maps',
+    () async {
+      await _install(store, a);
+      await _install(store, b);
+      const identity = '000000000000-fedcba9876543210';
+      final leftover = await Directory(
+        '${profile.path}/map-art/maps/factory/$identity',
+      ).create();
+      final lease = await File(
+        '${profile.path}/map-art/leases/factory/$identity.lock',
+      ).create();
+      final process = await Process.start('dart', [
+        'run',
+        'test/maps/support/hold_artwork_lock.dart',
+        lease.path,
+      ], runInShell: Platform.isWindows);
+      final errors = process.stderr.transform(utf8.decoder).join();
+      try {
+        final signal = await process.stdout
+            .transform(utf8.decoder)
+            .transform(const LineSplitter())
+            .first;
+        expect(signal, 'locked');
+        final failed = <String>[];
+        final result =
+            await RuntimeArtworkInstaller(
+              store,
+              _FixtureClient(c.originals),
+            ).install(
+              c.plan,
+              onProgress: (progress) {
+                if (progress.stage == RuntimeArtworkStage.failed) {
+                  failed.add(progress.mapId);
+                }
+              },
+            );
+        expect(result, RuntimeArtworkRun.complete);
+        expect(failed, ['factory']);
+        final customs = await store.resolve(
+          c.plan.maps['customs']!,
+          bundled: false,
+        );
+        expect(customs.availability, RuntimeArtworkAvailability.current);
+        await customs.generation!.close();
+        expect(await leftover.exists(), isTrue);
+      } finally {
+        process.stdin.writeln('release');
+        await process.stdin.close();
+        expect(await process.exitCode, 0, reason: await errors);
+      }
+      await _install(store, c);
+      final factory = await store.resolve(
+        c.plan.maps['factory']!,
+        bundled: false,
+      );
+      expect(factory.availability, RuntimeArtworkAvailability.current);
+      await factory.generation!.close();
+      expect(await leftover.exists(), isFalse);
+    },
+    timeout: const Timeout(Duration(minutes: 2)),
+  );
 }
 
 Future<void> _install(

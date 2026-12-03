@@ -163,6 +163,62 @@ void main() {
     );
   });
 
+  test('an interrupted map resumes from the verified source cache', () async {
+    final map = a.plan.maps['customs']!;
+    final pins = map.sources.values
+        .map((source) => source.sha256)
+        .toSet()
+        .map((hash) => a.plan.sourcesByHash[hash]!)
+        .toList();
+    final good = pins.first;
+    final held = pins.last;
+    expect(good.uri, isNot(held.uri));
+    await store.cacheDirectory.create(recursive: true);
+    final pin = File('${store.cacheDirectory.path}/${good.sha256}');
+    final saved = Completer<void>();
+    final events = store.cacheDirectory.watch().listen((event) {
+      if (!saved.isCompleted && pin.existsSync()) saved.complete();
+    });
+    final startedBody = Completer<void>();
+    final client = _Http((request) async {
+      if (request.url != held.uri) return _response(a.originals[request.url]);
+      final body = StreamController<Uint8List>(onListen: startedBody.complete);
+      unawaited(
+        (request as http.AbortableRequest).abortTrigger!.then((_) async {
+          body.addError(http.RequestAbortedException(request.url));
+          await body.close();
+        }),
+      );
+      return http.StreamedResponse(body.stream, 200);
+    });
+    final installer = RuntimeArtworkInstaller(store, client);
+    final interrupted = installer.install(a.plan);
+    try {
+      await Future.wait([startedBody.future, saved.future]);
+    } finally {
+      installer.cancel();
+      await events.cancel();
+    }
+    expect(await interrupted, RuntimeArtworkRun.stopped);
+    expect(fixtureSha(await pin.readAsBytes()), good.sha256);
+    expect(
+      await _availability(store, map),
+      RuntimeArtworkAvailability.unavailable,
+    );
+    final fetched = <Uri>[];
+    final retry = RuntimeArtworkInstaller(
+      RuntimeArtworkStore(profile),
+      _Http((request) async {
+        fetched.add(request.url);
+        return _response(a.originals[request.url]);
+      }),
+    );
+    expect(await retry.install(a.plan), RuntimeArtworkRun.complete);
+    expect(fetched, contains(held.uri));
+    expect(fetched, isNot(contains(good.uri)));
+    expect(await _availability(store, map), RuntimeArtworkAvailability.current);
+  }, timeout: const Timeout(Duration(minutes: 2)));
+
   test(
     'a second writer does not request anything and later uses published maps',
     () async {

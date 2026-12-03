@@ -1526,7 +1526,7 @@ void main() {
     expect(controller.preparedMap, same(oldMap));
     expect(controller.scene, same(oldScene));
     release.complete();
-    await changing;
+    expect(await changing, isTrue);
     expect(fileReads, 2);
     expect(controller.preparedMap, same(local));
     expect(controller.scene!.map, same(local));
@@ -1560,7 +1560,9 @@ void main() {
     await entered.future;
     await controller.selectPersistedMap('icebreaker');
     blocked.complete();
-    await changing;
+    expect(await changing, isTrue);
+    // Let the already released read drain before asserting its scene stayed stale.
+    await Future<void>(() {});
     expect(controller.preparedMap!.id, 'icebreaker');
     expect(controller.scene!.map.id, 'icebreaker');
     expect(controller.pack!.byId['interchange'], same(local));
