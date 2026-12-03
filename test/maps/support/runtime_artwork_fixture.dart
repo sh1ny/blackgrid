@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 import 'package:targrid/domain/settings.dart' show supportedMaps;
 import 'package:targrid/maps/artwork_geometry.dart';
 import 'package:targrid/maps/artwork_prepare.dart';
+import 'package:targrid/maps/downloaded_map_pack.dart';
 import 'package:targrid/maps/runtime_artwork_plan.dart';
 import 'package:targrid/maps/runtime_artwork_png.dart';
 
@@ -46,7 +47,6 @@ String fixtureSha(List<int> bytes) => sha256.convert(bytes).toString();
 
 Future<({RuntimeArtworkPlan plan, Map<Uri, Uint8List> originals})>
 syntheticArtwork({int revision = 1}) async {
-  final version = fixtureSha([revision]);
   const gitRev = '1111111111111111111111111111111111111111';
   const bounds = [
     [0, 0],
@@ -180,11 +180,10 @@ syntheticArtwork({int revision = 1}) async {
     final prepared = await preparer.prepare(local, metadata, svgSource: svg);
     records.add({...prepared.record, 'markers': [], 'labels': []});
   }
-  final root = 'assets/maps/versions/$version/';
   final calibrationBytes = utf8.encode(jsonEncode({'maps': locals}));
   final metadataBytes = utf8.encode(jsonEncode(metadata));
-  files['${root}evidence/calibration.json'] = calibrationBytes;
-  files['${root}evidence/metadata/maps.json'] = metadataBytes;
+  files['evidence/calibration.json'] = calibrationBytes;
+  files['evidence/metadata/maps.json'] = metadataBytes;
   for (final (path, bytes) in [
     ('calibration.json', calibrationBytes),
     ('metadata/maps.json', metadataBytes),
@@ -193,18 +192,15 @@ syntheticArtwork({int revision = 1}) async {
   }
   void jsonFile(String path, Object body) =>
       files[path] = utf8.encode(jsonEncode(body));
-  jsonFile('${root}evidence/sources.json', {
+  jsonFile('evidence/sources.json', {'schemaVersion': 1, 'sources': sources});
+  jsonFile(mapPngPinsPath, {
     'schemaVersion': 1,
-    'sources': sources,
+    'pins': pngPins.values.toList(),
   });
-  jsonFile('assets/maps/active.json', {
-    'schemaVersion': 1,
-    'version': version,
-    'manifest': 'versions/$version/manifest.json',
-  });
-  jsonFile('${root}manifest.json', {
+  jsonFile('manifest.json', {
     'schemaVersion': 1,
     'preparationVersion': 5,
+    mapArtworkStorageKey: mapArtworkDownloaded,
     'vectorsCompiled': true,
     'vectorCodecFormat': 1,
     'supportedMapIds': supportedMaps.toList(),
@@ -212,15 +208,24 @@ syntheticArtwork({int revision = 1}) async {
     'outputs': [
       for (final entry in outputs.entries)
         {'path': entry.key, 'sha256': fixtureSha(entry.value)},
+      for (final entry in files.entries)
+        {'path': entry.key, 'sha256': fixtureSha(entry.value)},
     ],
   });
-  jsonFile(runtimeArtworkPngPinsPath, {
+  final version = fixtureSha(files['manifest.json']!);
+  final root = 'assets/maps/versions/$version/';
+  final generation = {
+    for (final entry in files.entries) '$root${entry.key}': entry.value,
+  };
+  jsonFile('assets/maps/active.json', {
     'schemaVersion': 1,
-    'pack': version,
-    'pins': pngPins.values.toList(),
+    'version': version,
+    'manifest': 'versions/$version/manifest.json',
   });
   return (
-    plan: await RuntimeArtworkPlan.load((path) async => files[path]!),
+    plan: await RuntimeArtworkPlan.load(
+      (path) async => (generation[path] ?? files[path])!,
+    ),
     originals: urls,
   );
 }

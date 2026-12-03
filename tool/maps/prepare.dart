@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import 'calibration.dart';
 import 'pack.dart';
+import 'pinned_artwork.dart';
 
 import 'package:targrid/maps/live_map_normalizer.dart' show canonicalJson;
 
@@ -15,7 +16,7 @@ const usage = '''Independent offline map preparation (standalone Dart)
   dart run tool/maps/prepare.dart validate --candidate <compiled-directory>
   dart run tool/maps/prepare.dart promote --candidate <compiled-directory> --packs <pack-root>
   dart run tool/maps/prepare.dart assets --packs <repo-relative-pack-root>
-  dart run tool/maps/prepare.dart check --packs <pack-root>
+  dart run tool/maps/prepare.dart check --packs <pack-root> [--cache-only]
   dart run tool/maps/prepare.dart refresh --packs <repo-relative-pack-root> --pubspec <pubspec.yaml> [--reviewed-floor-order]
   dart run tool/maps/prepare.dart artwork-refresh --packs <repo-relative-pack-root> --pubspec <pubspec.yaml> --stage <fresh-directory> [--reviewed-calibration-update]
   dart run tool/maps/prepare.dart artwork-publish --candidate <staged-directory> --packs <repo-relative-pack-root> --pubspec <pubspec.yaml>
@@ -182,9 +183,18 @@ Future<void> runPrepare(
   final values = <String, String>{};
   var reviewedCalibrationUpdate = false;
   var reviewedFloorOrder = false;
+  var cacheOnly = false;
   var i = 1;
   while (i < arguments.length) {
     final key = arguments[i];
+    if (key == '--cache-only') {
+      if (command != 'check' || cacheOnly) {
+        throw const FormatException('--cache-only is valid once on check');
+      }
+      cacheOnly = true;
+      i++;
+      continue;
+    }
     if (key == '--reviewed-calibration-update') {
       if (command != 'artwork-refresh' || reviewedCalibrationUpdate) {
         throw const FormatException(
@@ -271,6 +281,7 @@ Future<void> runPrepare(
         await checkActive(
           Directory(values['--packs']!),
           toolchain: await readToolchain(),
+          artworkInputs: PinnedArtworkInputs(cacheOnly: cacheOnly),
         ),
       );
     case 'refresh':

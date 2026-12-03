@@ -6,15 +6,15 @@ import 'package:test/test.dart';
 
 void main() {
   late RuntimeArtworkPlan plan;
-  late Directory generation;
   late int manifestLength;
 
   setUpAll(() async {
     final pointer = jsonDecode(
       await File('assets/maps/active.json').readAsString(),
     ) as Map<String, dynamic>;
-    generation = Directory('assets/maps/versions/${pointer['version']}');
-    manifestLength = await File('${generation.path}/manifest.json').length();
+    manifestLength = await File(
+      'assets/maps/versions/${pointer['version']}/manifest.json',
+    ).length();
     plan = await RuntimeArtworkPlan.load((path) => File(path).readAsBytes());
   });
 
@@ -75,45 +75,15 @@ void main() {
     },
   );
 
-  test(
-    'committed artwork fits source and disk bounds with either representation',
-    () async {
-      expect(manifestLength, lessThanOrEqualTo(runtimeArtworkManifestLimit));
-      final sizesByHash = <String, int>{};
-      var worstOutputSet = 0;
-      for (final map in plan.maps.values) {
-        var largestMapBytes = jsonEncode(map.record).length * 4;
-        for (final MapEntry(key: path, value: output) in map.outputs.entries) {
-          final exact = await File('${generation.path}/$path').length();
-          final canonical = output.png?.length ?? exact;
-          largestMapBytes +=
-              (exact > canonical ? exact : canonical) +
-              4 * (path.length + 4 * 64 + 64);
-          if (output.png != null) sizesByHash[output.originalSha256] = exact;
-        }
-        expect(
-          largestMapBytes,
-          lessThanOrEqualTo(runtimeArtworkRunLimit),
-          reason: map.id,
-        );
-        worstOutputSet += largestMapBytes;
+  test('download plan fits the manifest and declared canonical limits', () {
+    expect(manifestLength, lessThanOrEqualTo(runtimeArtworkManifestLimit));
+    var canonicalSourceBytes = 0;
+    for (final source in plan.sourcesByHash.values) {
+      if (source.png case final pin?) {
+        expect(pin.length, lessThanOrEqualTo(runtimeArtworkBodyLimit));
+        canonicalSourceBytes += pin.length;
       }
-      expect(worstOutputSet, lessThanOrEqualTo(runtimeArtworkRunLimit));
-      var worstSources = 0;
-      for (final source in plan.sourcesByHash.values) {
-        final exact = source.png == null
-            ? await File('${generation.path}/evidence/${source.path}').length()
-            : sizesByHash[source.sha256]!;
-        final canonical = source.png?.length ?? exact;
-        final worst = exact > canonical ? exact : canonical;
-        expect(
-          worst,
-          lessThanOrEqualTo(runtimeArtworkBodyLimit),
-          reason: source.path,
-        );
-        worstSources += worst;
-      }
-      expect(worstSources, lessThanOrEqualTo(runtimeArtworkRunLimit));
-    },
-  );
+    }
+    expect(canonicalSourceBytes, lessThanOrEqualTo(runtimeArtworkRunLimit));
+  });
 }

@@ -7,6 +7,7 @@ import 'package:crypto/crypto.dart';
 
 import 'live_map_normalizer.dart' show canonicalJson;
 import 'prepared_map.dart';
+import 'runtime_artwork_cache.dart';
 import 'runtime_artwork_plan.dart';
 import 'runtime_artwork_prepare.dart';
 
@@ -278,9 +279,9 @@ class RuntimeArtworkWriter {
   final RuntimeArtworkStore _store;
   final RandomAccessFile _handle;
   final String _key;
+  late final _cache = RuntimeArtworkCache(_store.cacheDirectory);
   final _usage = <String, List<(String, int)>>{};
   final _blockedPrunes = <String>{};
-  int _cachedBytes = 0;
   bool _closed = false;
   FileSystemException? _pruneFailure;
 
@@ -306,24 +307,7 @@ class RuntimeArtworkWriter {
       }
       await entry.delete(recursive: true);
     }
-    await for (final entry in _store.cacheDirectory.list(followLinks: false)) {
-      if (entry is! File) {
-        throw FileSystemException('Unexpected source cache entry', entry.path);
-      }
-      final length = await entry.length();
-      if (length > runtimeArtworkBodyLimit ||
-          !plan.sourcesByHash.containsKey(_basename(entry.path))) {
-        await entry.delete();
-      } else {
-        _cachedBytes += length;
-      }
-    }
-    if (_cachedBytes > runtimeArtworkRunLimit) {
-      throw FileSystemException(
-        'Artwork source cache is over its limit',
-        _store.cacheDirectory.path,
-      );
-    }
+    await _cache.prepare(plan.sourcesByHash.keys.toSet());
     for (final id in plan.maps.keys) {
       final existing = await _store._published(id);
       if (existing.length > 2) {
@@ -346,51 +330,12 @@ class RuntimeArtworkWriter {
     }
   }
 
-  File _source(RuntimeArtworkSource source) =>
-      File('${_store.cacheDirectory.path}/${source.sha256}');
-
   /// Rehashes cache bytes before admitting this source without HTTP.
-  Future<bool> contains(RuntimeArtworkSource source) async {
-    final file = _source(source);
-    final type = await FileSystemEntity.type(file.path, followLinks: false);
-    if (type == FileSystemEntityType.notFound) return false;
-    if (type != FileSystemEntityType.file) {
-      throw FileSystemException('Unsafe artwork source cache', file.path);
-    }
-    final length = await file.length();
-    if (length <= runtimeArtworkBodyLimit) {
-      final digest = await _fileDigest(file, runtimeArtworkBodyLimit);
-      final png = source.png;
-      if (digest == source.sha256 ||
-          (png != null && length == png.length && digest == png.fileSha256)) {
-        return true;
-      }
-    }
-    await file.delete();
-    _cachedBytes -= length;
-    return false;
-  }
+  Future<bool> contains(RuntimeArtworkSource source) => _cache.contains(source);
 
   /// Publishes an already-admitted source by atomically replacing its temp file.
-  Future<void> save(RuntimeArtworkSource source, Uint8List bytes) async {
-    final path = _source(source);
-    final tmp = File('${path.path}.tmp');
-    if (_cachedBytes + bytes.length > runtimeArtworkRunLimit) {
-      throw FileSystemException(
-        'Artwork source cache limit reached',
-        path.path,
-      );
-    }
-    _cachedBytes += bytes.length;
-    try {
-      await tmp.writeAsBytes(bytes, flush: true);
-      await tmp.rename(path.path);
-    } on FileSystemException {
-      _cachedBytes -= bytes.length;
-      if (await tmp.exists()) await tmp.delete();
-      rethrow;
-    }
-  }
+  Future<void> save(RuntimeArtworkSource source, Uint8List bytes) =>
+      _cache.save(source, bytes);
 
   /// Creates private staging on the publication volume.
   Future<Directory> stage() => _store._staging.createTemp('work-');
@@ -561,20 +506,6 @@ Future<void> _ensureDirectory(Directory dir) async {
 String _basename(String path) => path.replaceAll('\\', '/').split('/').last;
 String _hash(List<int> bytes) => sha256.convert(bytes).toString();
 
-Future<String> _fileDigest(File file, int maximum) async {
-  var length = 0;
-  final chunks = file.openRead().map((chunk) {
-    length += chunk.length;
-    if (length > maximum) {
-      throw FormatException(
-        'Artwork file is over its size limit: ${file.path}',
-      );
-    }
-    return chunk;
-  });
-  return (await sha256.bind(chunks).first).toString();
-}
-
 Future<int> _treeBytes(Directory root) async {
   var size = 0;
   var entries = 0;
@@ -680,7 +611,8 @@ _checkGeneration(String path, RuntimeArtworkMap plan, String identity) async {
       final size = await entry.length();
       bytes += size;
       if (bytes > runtimeArtworkRunLimit ||
-          await _fileDigest(entry, runtimeArtworkControlLimit) != wanted) {
+          await artworkFileDigest(entry, runtimeArtworkControlLimit) !=
+              wanted) {
         throw FormatException('Installed artwork does not match $relative');
       }
     }

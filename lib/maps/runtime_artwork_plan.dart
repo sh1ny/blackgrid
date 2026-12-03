@@ -5,10 +5,8 @@ import 'package:crypto/crypto.dart';
 
 import '../domain/settings.dart' show supportedMaps;
 import 'artwork_geometry.dart' show rawTilePath, vectorSourcePath;
+import 'downloaded_map_pack.dart';
 import 'prepared_map.dart';
-
-/// The sole bundled index of additional, versioned PNG representations.
-const runtimeArtworkPngPinsPath = 'assets/maps/runtime-png-pins.json';
 
 /// The maximum decoded HTTP body for one artwork source.
 const runtimeArtworkBodyLimit = 8 * 1024 * 1024;
@@ -44,6 +42,22 @@ class RuntimeArtworkSource {
     required this.sha256,
     required this.png,
   });
+
+  /// Validates a source record and its explicitly reviewed representation.
+  factory RuntimeArtworkSource.fromRecord(
+    Map<String, dynamic> record, {
+    required bool tile,
+    RuntimePngPin? png,
+  }) {
+    final path = _path(record['path']);
+    if (tile != (png != null)) _invalid('missing or unexpected PNG pin $path');
+    return RuntimeArtworkSource._(
+      path: path,
+      uri: _carrier(record, path, tile: tile),
+      sha256: _sha(record['sha256'], path),
+      png: png,
+    );
+  }
 
   /// The logical name that preparation passes to its source reader.
   final String path;
@@ -129,24 +143,44 @@ class RuntimeArtworkPlan {
       _invalid('active artwork pointer');
     }
     final root = '${_mapRoot}versions/$version/';
+    final manifestBytes = await _read(
+      read,
+      '$_mapRoot$manifestPath',
+      limit: runtimeArtworkManifestLimit,
+    );
+    if (sha256.convert(manifestBytes).toString() != version) {
+      _invalid('active artwork manifest hash $manifestPath');
+    }
     final manifest = _object(
-      await _readJson(
-        read,
-        '$_mapRoot$manifestPath',
-        limit: runtimeArtworkManifestLimit,
-      ),
+      jsonDecode(utf8.decode(manifestBytes)),
       manifestPath,
     );
     if (manifest['schemaVersion'] != 1 ||
         manifest['preparationVersion'] != preparedPackVersion ||
+        manifest[mapArtworkStorageKey] != mapArtworkDownloaded ||
         manifest['vectorsCompiled'] != true ||
         manifest['vectorCodecFormat'] != preparedVectorCodecFormat) {
       _invalid('unsupported artwork manifest format');
     }
+    final expected = <String, String>{};
+    for (final item in _list(manifest['outputs'], 'manifest outputs')) {
+      final entry = _object(item, 'manifest output');
+      final path = _path(entry['path']);
+      if (expected.containsKey(path)) _invalid('duplicate output $path');
+      expected[path] = _sha(entry['sha256'], path);
+    }
+    Future<Object?> control(String path) async {
+      final bytes = await _read(read, '$root$path');
+      if (sha256.convert(bytes).toString() != expected[path]) {
+        _invalid('control hash $path');
+      }
+      return jsonDecode(utf8.decode(bytes));
+    }
+
     final supported = _list(manifest['supportedMapIds'], 'supported maps');
     _requireMapIds(supported);
     final index = _object(
-      await _readJson(read, '${root}evidence/sources.json'),
+      await control('evidence/sources.json'),
       'the artwork source index',
     );
     if (index['schemaVersion'] != 1) _invalid('artwork source index version');
@@ -159,12 +193,11 @@ class RuntimeArtworkPlan {
       indexed[path] = entry;
     }
 
-    Future<Object?> frozenJson(String path) async {
-      final bytes = await _read(read, '${root}evidence/$path');
-      if (sha256.convert(bytes).toString() != indexed[path]?['sha256']) {
-        _invalid('frozen control input $path');
+    Future<Object?> frozenJson(String path) {
+      if (expected['evidence/$path'] != indexed[path]?['sha256']) {
+        _invalid('unbound frozen control input $path');
       }
-      return jsonDecode(utf8.decode(bytes));
+      return control('evidence/$path');
     }
 
     final calibration = _object(
@@ -174,18 +207,7 @@ class RuntimeArtworkPlan {
     final calibrated = _indexMaps(calibration['maps']);
     final records = _indexMaps(manifest['maps']);
     final metadata = _list(await frozenJson(_metadataPath), _metadataPath);
-    final pins = _pngPins(
-      await _readJson(read, runtimeArtworkPngPinsPath),
-      version,
-    );
-
-    final expected = <String, String>{};
-    for (final item in _list(manifest['outputs'], 'manifest outputs')) {
-      final entry = _object(item, 'manifest output');
-      final path = _path(entry['path']);
-      if (expected.containsKey(path)) _invalid('duplicate output $path');
-      expected[path] = _sha(entry['sha256'], path);
-    }
+    final pins = parseRuntimePngPins(await control(mapPngPinsPath));
 
     final usedOutputs = <String>{};
     final paths = <String, RuntimeArtworkSource>{};
@@ -203,15 +225,10 @@ class RuntimeArtworkPlan {
         if (sources.containsKey(path)) _invalid('$id duplicate input $path');
         final entry = indexed[path] ?? _invalid('unindexed input $path');
         final digest = _sha(entry['sha256'], path);
-        final carrier = _carrier(entry, path, tile: tile);
-        final png = tile
-            ? pins[digest] ?? _invalid('missing PNG pin $path')
-            : null;
-        final source = RuntimeArtworkSource._(
-          path: path,
-          uri: carrier,
-          sha256: digest,
-          png: png,
+        final source = RuntimeArtworkSource.fromRecord(
+          entry,
+          tile: tile,
+          png: tile ? pins[digest] : null,
         );
         sources[path] = source;
         paths[path] = source;
@@ -363,9 +380,10 @@ class RuntimeArtworkPlan {
   }
 }
 
-Map<String, RuntimePngPin> _pngPins(Object? raw, String version) {
+/// Reads the versioned table of additional PNG representations.
+Map<String, RuntimePngPin> parseRuntimePngPins(Object? raw) {
   final table = _object(raw, 'canonical PNG table');
-  if (table['schemaVersion'] != 1 || table['pack'] != version) {
+  if (table['schemaVersion'] != 1) {
     _invalid('canonical PNG table version');
   }
   final pins = <String, RuntimePngPin>{};

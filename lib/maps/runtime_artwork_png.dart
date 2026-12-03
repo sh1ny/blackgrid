@@ -27,6 +27,12 @@ const _signature = [137, 80, 78, 71, 13, 10, 26, 10];
   );
 }
 
+/// Reviewed pixels reproduced but the installed encoder differs from the pin.
+final class RuntimeCanonicalPngMismatch extends FormatException {
+  const RuntimeCanonicalPngMismatch()
+    : super('canonical file differs from its release pin');
+}
+
 /// Re-encodes a bounded static tile only when its reviewed pixels match.
 ///
 /// The result must also match the release's exact canonical file pin. Throws
@@ -39,7 +45,7 @@ Uint8List canonicalizeRuntimePng(Uint8List received, RuntimePngPin pin) {
   final file = _encode(pixels);
   if (file.length != pin.length ||
       sha256.convert(file).toString() != pin.fileSha256) {
-    _invalid('canonical file differs from its release pin');
+    throw const RuntimeCanonicalPngMismatch();
   }
   return file;
 }
