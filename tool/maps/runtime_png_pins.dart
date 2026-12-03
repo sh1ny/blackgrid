@@ -62,13 +62,18 @@ Future<void> main(List<String> args) async {
 
     if (encoderOnly) {
       final plan = await readPinnedArtworkPlan(Directory(args[1]));
-      final cache = RuntimeArtworkCache(originals);
-      for (final source in plan.sourcesByHash.values) {
-        if (source.png case final pin?) {
-          final checked = await cache.read(source);
-          await record(source.sha256, checked.bytes, previous: pin);
+      final acquisition = PinnedArtworkInputs(
+        directory: originals,
+        cacheOnly: true,
+      );
+      await acquisition.withLockedCache((cache) async {
+        for (final source in plan.sourcesByHash.values) {
+          if (source.png case final pin?) {
+            final checked = await readArtworkForEncoderMigration(cache, source);
+            await record(source.sha256, checked.bytes, previous: pin);
+          }
         }
-      }
+      });
     } else {
       final raw = jsonDecode(
         utf8.decode(
