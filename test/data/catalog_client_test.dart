@@ -53,7 +53,7 @@ void main() {
           await fetch;
           transport.stall = false;
           final next = await tester.runAsync(() => client.fetch(GameMode.pvp));
-          expect(next!.items, isNotEmpty);
+          expect(next!.snapshot.items, isNotEmpty);
         },
       );
     }
@@ -71,8 +71,8 @@ void main() {
           }),
           clock: () => fixtureNow,
         );
-        final result = await client.fetch(mode);
-        expect(result.mode, mode);
+        final (:snapshot, sources: _) = await client.fetch(mode);
+        expect(snapshot.mode, mode);
         expect(requests.length, 10);
         expect(requests.map((r) => r.url.pathSegments.first).toSet(), {
           mode.catalogRoute,
@@ -99,7 +99,7 @@ void main() {
           ),
           clock: () => fixtureNow,
         );
-        final c = await client.fetch(mode);
+        final (snapshot: c, sources: _) = await client.fetch(mode);
         expect(c.mode, mode);
         expect(c.datasetCounts['tasks'], 3);
         expect(
@@ -136,7 +136,10 @@ void main() {
         ),
         clock: () => fixtureNow,
       );
-      expect((await client.fetch(GameMode.pvp)).localizationErrors.length, 4);
+      expect(
+        (await client.fetch(GameMode.pvp)).snapshot.localizationErrors.length,
+        4,
+      );
     },
   );
   for (final status in [302, 500]) {

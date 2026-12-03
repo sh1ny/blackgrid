@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:targrid/application/catalog_controller.dart';
+import 'package:targrid/data/catalog_client.dart';
 import 'package:targrid/data/database.dart';
 import 'package:targrid/domain/catalog.dart';
 import 'package:targrid/domain/local_progress.dart';
@@ -11,6 +13,8 @@ import 'package:drift/native.dart';
 // ignore: experimental_member_use
 import 'package:drift/remote.dart';
 import 'package:drift_dev/api/migrations_native.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 
@@ -18,6 +22,55 @@ import '../fixtures/m1/catalog/fixture.dart';
 import 'generated/schema.dart';
 
 void main() {
+  test(
+    'v11 catalog stays usable and revalidates only after a new tagged download',
+    () async {
+      final verifier = SchemaVerifier(GeneratedHelper());
+      final schema = await verifier.schemaAt(11);
+      addTearDown(schema.close);
+      final catalog = fixtureCatalog();
+      final key = 'json.tarkov.dev:${catalog.mode.name}';
+      schema.rawDatabase.execute(
+        'INSERT INTO catalog_records(id,cache_key,revision,payload) VALUES (?,?,?,?)',
+        [1, key, catalog.revision, jsonEncode(catalog.toJson())],
+      );
+      schema.rawDatabase.execute(
+        'INSERT INTO active_catalogs(cache_key,record_id) VALUES (?,?)',
+        [key, 1],
+      );
+      final db = BlackgridDatabase(schema.newConnection());
+      addTearDown(db.close);
+      await verifier.migrateAndValidate(db, db.schemaVersion);
+      expect(await db.loadCatalogSources(catalog.mode), isEmpty);
+      final wire = wireFixture();
+      final sent = <String, String?>{};
+      final transport = MockClient((request) async {
+        final endpoint = request.url.pathSegments.last;
+        sent[endpoint] = request.headers['If-None-Match'];
+        return http.Response(
+          jsonEncode(wire[endpoint]),
+          200,
+          headers: {'etag': '"$endpoint-v1"'},
+        );
+      });
+      addTearDown(transport.close);
+      final controller = CatalogController(
+        store: db,
+        client: CatalogClient(client: transport, clock: () => fixtureNow),
+        clock: () => fixtureNow,
+      );
+      addTearDown(controller.dispose);
+      await controller.setMode(catalog.mode);
+      expect(controller.snapshot!.toJson(), catalog.toJson());
+      await controller.refresh();
+      expect(controller.status, CatalogStatus.current);
+      expect(sent, {for (final key in wire.keys) key: null});
+      sent.clear();
+      await controller.refresh();
+      expect(sent, {for (final key in wire.keys) key: '"$key-v1"'});
+    },
+  );
+
   test(
     'schema 8 upgrades preserving progress ledger and user records',
     () async {
@@ -257,9 +310,14 @@ void main() {
     Future<void> expectRetained(BlackgridDatabase db) async {
       for (final table in retainedTables) {
         final rows = await db.customSelect('SELECT * FROM $table').get();
+        final expected = retained[table]!;
         expect(
           rows.map((row) => row.data).toList(),
-          retained[table],
+          table == 'catalog_records'
+              ? [
+                  for (final row in expected) {...row, 'source_cache': null},
+                ]
+              : expected,
           reason: '$table must retain every value.',
         );
       }

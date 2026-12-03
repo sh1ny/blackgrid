@@ -101,7 +101,7 @@ void main() {
           'Fence';
 
       final requests = <http.Request>[];
-      final snapshot = await _client(
+      final (:snapshot, sources: _) = await _client(
         wire,
         requests: requests,
       ).fetch(GameMode.pve);
@@ -160,7 +160,10 @@ void main() {
       ]) {
         final wire = progressCatalogWireFixture();
         final requests = <http.Request>[];
-        final snapshot = await _client(wire, requests: requests).fetch(mode);
+        final (:snapshot, sources: _) = await _client(
+          wire,
+          requests: requests,
+        ).fetch(mode);
         expect(snapshot.mode, mode);
         expect(requests, hasLength(paths.length));
         expect(requests.map((r) => r.url.path).toSet(), {
@@ -267,7 +270,7 @@ void main() {
       _task(wire)
         ..['minPlayerLevel'] = 10
         ..['factionName'] = 'Any';
-      final snapshot = await _client(wire).fetch(GameMode.pve);
+      final (:snapshot, sources: _) = await _client(wire).fetch(GameMode.pve);
       final task = _progressCatalog(snapshot).tasksById['task-a']!;
       final objective = task.objectives.singleWhere((o) => o.id == 'give-a');
       expect(task.minPlayerLevel, 10);
@@ -314,7 +317,7 @@ void main() {
   });
 
   test('missing tasks dictionary falls back and is reported', () async {
-    final snapshot = await _client(
+    final (:snapshot, sources: _) = await _client(
       progressCatalogWireFixture(),
       failedPath: 'tasks_en',
     ).fetch(GameMode.pve);
@@ -394,7 +397,7 @@ void main() {
       ];
       final baseline = fixtureCatalog(wire: wire);
       level['skillRequirements'] = [42];
-      final snapshot = await _client(wire).fetch(GameMode.pve);
+      final (:snapshot, sources: _) = await _client(wire).fetch(GameMode.pve);
       final skill = snapshot
           .progressCatalog!
           .stations
@@ -431,7 +434,7 @@ void main() {
         final wire = progressCatalogWireFixture();
         final baseline = fixtureCatalog(wire: wire);
         _task(wire)['failConditions'] = conditions;
-        final snapshot = await _client(wire).fetch(GameMode.pve);
+        final (:snapshot, sources: _) = await _client(wire).fetch(GameMode.pve);
         final task = snapshot.progressCatalog!.tasks.single;
         expect(task.failConditions, isNull);
         expect(task.alternatives, isNull);

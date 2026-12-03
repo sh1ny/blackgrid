@@ -180,6 +180,15 @@ class CatalogController extends ChangeNotifier
     });
   }
 
+  Future<CatalogSources> _loadRefreshSources(GameMode key) async {
+    try {
+      return await _store.loadCatalogSources(key);
+    } on Exception {
+      // Revalidation is optional; a cache read failure need not block repair.
+      return const {};
+    }
+  }
+
   Future<void> _refresh(GameMode key) async {
     status = CatalogStatus.loading;
     error = null;
@@ -187,18 +196,22 @@ class CatalogController extends ChangeNotifier
     _publish();
     var failure = CatalogFailure.invalid;
     try {
-      final CatalogSnapshot candidate;
+      final CatalogDownload download;
       try {
-        candidate = await _client.fetch(key);
+        download = await _client.fetch(
+          key,
+          previous: await _loadRefreshSources(key),
+        );
       } on CatalogException catch (e) {
         failure = e.kind;
         rethrow;
       }
+      final (snapshot: candidate, :sources) = download;
       final view = _loadQuestCorrections == null
           ? null
           : await _questViewFor(candidate);
       failure = CatalogFailure.save;
-      await _store.commitCatalog(candidate);
+      await _store.commitCatalog(candidate, sources: sources);
       if (_disposed || _refreshGenerations[key] != _generation || mode != key) {
         return;
       }
@@ -209,8 +222,8 @@ class CatalogController extends ChangeNotifier
           : CatalogStatus.stale;
       _expiry?.cancel();
       if (status == CatalogStatus.current) {
-        // Authority is measured from download time only; source times are
-        // evidence and must not move this deadline.
+        // A successful download or revalidation sets observation time.
+        // Source times are display evidence and do not move this deadline.
         final expires = candidate.observedAt.add(const Duration(hours: 24));
         _expiry = Timer(
           expires.difference(_clock()) + const Duration(milliseconds: 1),

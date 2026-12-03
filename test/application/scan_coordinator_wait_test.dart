@@ -28,7 +28,13 @@ class _Store implements CatalogStore {
       mode == GameMode.pvp ? scanSnapshot() : null;
 
   @override
-  Future<void> commitCatalog(CatalogSnapshot snapshot) async {}
+  Future<CatalogSources> loadCatalogSources(GameMode mode) async => const {};
+
+  @override
+  Future<void> commitCatalog(
+    CatalogSnapshot snapshot, {
+    CatalogSources sources = const {},
+  }) async {}
 }
 
 /// Ticks per millisecond of the fake QPC clock (10 MHz).

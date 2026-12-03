@@ -477,9 +477,10 @@ class CatalogSnapshot {
 
   /// Whether this snapshot may back decisions at [now].
   ///
-  /// Freshness is measured from download time: the snapshot must come from
-  /// the supported source, schema and normalizer for a known mode, and [now]
-  /// must be no earlier than [observedAt] and at most 24 hours after it.
+  /// Freshness is measured from the validated download or revalidation: the
+  /// snapshot must come from the supported source, schema and normalizer for a
+  /// known mode, and [now] must be no earlier than [observedAt] and at most
+  /// 24 hours after it.
   /// [sourceTimestamps] play no part.
   bool authoritativeAt(DateTime now) =>
       source == 'json.tarkov.dev' &&
