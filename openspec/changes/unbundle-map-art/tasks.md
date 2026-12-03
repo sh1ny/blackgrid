@@ -91,8 +91,8 @@
 
 ## 3. Stage and publish reviewed artwork
 
-- [ ] 3.1 Write failing replacement-stage and publication scenarios, including edited, self-consistent stage controls, unapproved pixels, paused publication, missing metadata and active-source survival when a replacement fails.
-- [ ] 3.2 Drive `maps:artwork:refresh` from the active plan and any independently reviewed replacement records. Require `maps:artwork:publish` to re-derive and compare before changing anything, then publish the exact verified staged copy (C7). Update the pin-derivation tool for reviewed originals and the explicit encoder-only workflow. Verify the new tests, existing independent metadata/calibration and publication recovery tests, and README maintenance commands.
+- [x] 3.1 Write failing replacement-stage and publication scenarios, including edited, self-consistent stage controls, unapproved pixels, paused publication, missing metadata and active-source survival when a replacement fails.
+- [x] 3.2 Drive `maps:artwork:refresh` from the active plan and any independently reviewed replacement records. Require `maps:artwork:publish` to re-derive and compare before changing anything, then publish the exact verified staged copy (C7). Update the pin-derivation tool for reviewed originals and the explicit encoder-only workflow. Verify the new tests, existing independent metadata/calibration and publication recovery tests, and README maintenance commands.
 
 ## 4. Remove runtime artwork fallback
 

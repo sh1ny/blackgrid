@@ -358,14 +358,7 @@ class RuntimeArtworkPlan {
         )) {
       _invalid('unbounded or incomplete artwork closure');
     }
-    final carriers = <String, RuntimeArtworkSource>{};
-    for (final path in paths.keys.toList()..sort()) {
-      final source = paths[path]!;
-      final first = carriers.putIfAbsent(source.sha256, () => source);
-      if ((source.png == null) != (first.png == null)) {
-        _invalid('ambiguous artwork format');
-      }
-    }
+    final carriers = artworkSourceCarriers(paths);
     if (carriers.values.where((source) => source.png != null).length !=
         pins.length) {
       _invalid('extraneous canonical PNG pins');
@@ -378,6 +371,21 @@ class RuntimeArtworkPlan {
       carriers,
     );
   }
+}
+
+/// Chooses one lexically stable, reviewed carrier for each original digest.
+Map<String, RuntimeArtworkSource> artworkSourceCarriers(
+  Map<String, RuntimeArtworkSource> sources,
+) {
+  final carriers = <String, RuntimeArtworkSource>{};
+  for (final path in sources.keys.toList()..sort()) {
+    final source = sources[path]!;
+    final first = carriers.putIfAbsent(source.sha256, () => source);
+    if (source.png != first.png) {
+      _invalid('ambiguous artwork representation $path');
+    }
+  }
+  return carriers;
 }
 
 /// Reads the versioned table of additional PNG representations.

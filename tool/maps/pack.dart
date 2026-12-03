@@ -11,11 +11,13 @@ import 'package:targrid/maps/artwork_svg.dart';
 import 'package:targrid/maps/downloaded_map_pack.dart';
 import 'package:targrid/maps/runtime_artwork_cache.dart';
 import 'package:targrid/maps/runtime_artwork_plan.dart';
+import 'package:targrid/maps/runtime_artwork_png.dart';
 import 'package:yaml/yaml.dart';
 
 import 'calibration.dart';
 import 'place_labels.dart';
 import 'pinned_artwork.dart';
+import 'reviewed_artwork.dart';
 
 import 'package:targrid/maps/live_map_normalizer.dart'
     show
@@ -166,12 +168,15 @@ class FrozenInputs {
   }) async {
     final index = await _readJson(generation, 'evidence/sources.json');
     final manifest = await _readJson(generation, 'manifest.json');
+    final downloaded = manifest[mapArtworkStorageKey] == mapArtworkDownloaded;
     final carriers = <String, String>{};
-    for (final output in manifest['outputs'] as List) {
-      carriers.putIfAbsent(
-        output['sha256'] as String,
-        () => output['path'] as String,
-      );
+    if (!downloaded) {
+      for (final output in manifest['outputs'] as List) {
+        carriers.putIfAbsent(
+          output['sha256'] as String,
+          () => output['path'] as String,
+        );
+      }
     }
     final id = generation.path
         .replaceAll('\\', '/')
@@ -187,10 +192,9 @@ class FrozenInputs {
       if (!seen.add(path)) throw FormatException('Duplicate frozen path $path');
       _requireSourceUrl(source, path);
       final hash = source['sha256'] as String;
-      if (artwork != null &&
-          (path.startsWith('tiles/') || path.endsWith('.svg'))) {
-        if (artwork[path]?.sha256 != hash) {
-          missing[path] = 'No approved artwork input for $path';
+      if (downloaded && (path.startsWith('tiles/') || path.endsWith('.svg'))) {
+        if (artwork?[path]?.sha256 != hash) {
+          missing[path] = 'No approved cached artwork input for $path';
         }
       } else if (!path.startsWith('tiles/')) {
         final file = packFile(generation, 'evidence/$path');
@@ -2297,12 +2301,19 @@ PackChangeReport packChangeReport(
 }
 
 /// The line `check` prints when the rebuild of generation [id] matched.
-String packReproducedLine(String id, Map<String, String> toolchain) {
+String packReproducedLine(
+  String id,
+  Map<String, String> toolchain, {
+  int canonicalSources = 0,
+}) {
   final versions = [
     for (final name in [...toolchainPackages, 'dart'])
       if (toolchain.containsKey(name)) '$name ${toolchain[name]}',
   ];
-  return 'Map pack $id reproduced byte-identically with ${versions.join(', ')}.';
+  final match = canonicalSources == 0
+      ? 'byte-identically with'
+      : 'with pinned canonical PNGs using';
+  return 'Map pack $id reproduced $match ${versions.join(', ')}.';
 }
 
 /// Thrown by [checkActive] when the committed pack does not reproduce.
@@ -2826,6 +2837,7 @@ Future<(CommittedGeneration, Map<String, dynamic>)> _rebuildActive(
         pins: await packFile(committed.directory, mapPngPinsPath).readAsBytes(),
       );
     } else {
+      if (metadataInputs != null) await candidate.create(recursive: true);
       rebuilt = await rebuildCandidate(
         frozen,
         candidate,
@@ -2918,7 +2930,11 @@ Future<String> checkActive(
     );
     final report = packChangeReport(committed.manifest, rebuilt);
     if (!report.changed) {
-      final line = packReproducedLine(committed.id, toolchain);
+      final line = packReproducedLine(
+        committed.id,
+        toolchain,
+        canonicalSources: verified?.canonical ?? 0,
+      );
       return switch (verified) {
         final proof? =>
           '$line Verified ${proof.exact} exact sources and '
@@ -3104,6 +3120,12 @@ Future<MapPackRefresh> publishStagedCandidate(
   File pubspec, {
   required String assetRoot,
   required MapBuildContext reviewedContext,
+  Map<String, String>? toolchain,
+  ReviewedArtwork? review,
+  PinnedArtworkInputs? artworkInputs,
+  bool reviewedCalibrationUpdate = false,
+  bool reviewedSourceUpdate = false,
+  Future<Uint8List> Function(Uri)? fetch,
   MapPackPublicationOperations? operations,
   void Function(String line)? log,
 }) async {
@@ -3113,6 +3135,59 @@ Future<MapPackRefresh> publishStagedCandidate(
 
   final baseline = await verifyCommittedGeneration(packs);
   final manifest = await validateCandidate(candidate);
+  if (baseline.manifest[mapArtworkStorageKey] == mapArtworkDownloaded) {
+    if (toolchain == null) {
+      throw const FormatException(
+        'Downloaded artwork publication requires the current toolchain',
+      );
+    }
+    final work = await Directory.systemTemp.createTemp(
+      'checked-map-publication-',
+    );
+    try {
+      final expected = await stageArtworkRefresh(
+        packs,
+        pubspec,
+        stage: Directory('${work.path}/expected'),
+        toolchain: toolchain,
+        fetch:
+            fetch ??
+            (uri) =>
+                throw FormatException('Missing reviewed non-art source: $uri'),
+        reviewedContext: reviewedContext,
+        reviewedCalibrationUpdate: reviewedCalibrationUpdate,
+        reviewedSourceUpdate: reviewedSourceUpdate,
+        review: review,
+        artworkInputs: artworkInputs,
+        expectedBaselineId: baseline.id,
+      );
+      final snapshot = Directory('${work.path}/publication');
+      await _snapshotMatchingStage(
+        candidate,
+        expected.candidate,
+        snapshot,
+        manifest,
+        expected.manifest,
+      );
+      final void Function(String) say = log ?? stdout.writeln;
+      _reportDetails(expected.report).forEach(say);
+      if (expected.report.changed) {
+        say('The owner must check the reported changes before merge.');
+      }
+      return await runMapPackPublicationTransaction(
+        candidate: snapshot,
+        packs: packs,
+        pubspec: pubspec,
+        assetRoot: root,
+        operations: operations ?? _FileSystemMapPackPublicationOperations(),
+        expectedBaselineId: baseline.id,
+        changed: expected.report.changed,
+        deleteCandidateOnSuccess: false,
+      );
+    } finally {
+      await work.delete(recursive: true);
+    }
+  }
   await _validateArtworkCandidateAdmission(
     candidate,
     manifest,
@@ -3140,6 +3215,41 @@ Future<MapPackRefresh> publishStagedCandidate(
   );
 }
 
+Future<void> _snapshotMatchingStage(
+  Directory staged,
+  Directory expected,
+  Directory snapshot,
+  Map<String, dynamic> stagedManifest,
+  Map<String, dynamic> expectedManifest,
+) async {
+  final expectedBytes = await packFile(expected, 'manifest.json').readAsBytes();
+  final actual = await readBoundedArtworkFile(
+    packFile(staged, 'manifest.json'),
+    limit: runtimeArtworkManifestLimit,
+  );
+  if (!_sameBytes(actual, expectedBytes)) {
+    final report = packChangeReport(expectedManifest, stagedManifest);
+    throw FormatException(
+      [
+        'Staged manifest does not match the independently reproduced map candidate.',
+        ..._reportDetails(report),
+      ].join('\n'),
+    );
+  }
+  await _write(snapshot, 'manifest.json', actual);
+  for (final row in downloadedMapControlRows(expectedManifest['outputs'])) {
+    final path = row['path']!;
+    final source = await readBoundedArtworkFile(
+      packFile(staged, path),
+      limit: runtimeArtworkControlLimit,
+    );
+    if (_hash(source) != row['sha256']) {
+      throw FormatException('Staged map control changed: $path');
+    }
+    await _write(snapshot, path, source);
+  }
+}
+
 /// Runs the report-independent transaction for an already-validated candidate.
 ///
 /// It stages the pubspec replacement, rechecks the baseline immediately before
@@ -3156,6 +3266,41 @@ Future<MapPackRefresh> runMapPackPublicationTransaction({
   String? expectedBaselineId,
   bool changed = false,
   bool deleteCandidateOnSuccess = true,
+}) async {
+  final lockHome = Directory('.dart_tool/maps/locks');
+  await lockHome.create(recursive: true);
+  final absolute = packs.absolute.uri.normalizePath().toString();
+  final key = _hash(
+    utf8.encode(Platform.isWindows ? absolute.toLowerCase() : absolute),
+  );
+  final lock = await File('${lockHome.path}/$key.lock')
+      .open(mode: FileMode.append);
+  try {
+    await lock.lock(FileLock.exclusive);
+    return await _publishCandidateLocked(
+      candidate: candidate,
+      packs: packs,
+      pubspec: pubspec,
+      assetRoot: assetRoot,
+      operations: operations,
+      expectedBaselineId: expectedBaselineId,
+      changed: changed,
+      deleteCandidateOnSuccess: deleteCandidateOnSuccess,
+    );
+  } finally {
+    await lock.close();
+  }
+}
+
+Future<MapPackRefresh> _publishCandidateLocked({
+  required Directory candidate,
+  required Directory packs,
+  required File pubspec,
+  required String assetRoot,
+  required MapPackPublicationOperations operations,
+  required String? expectedBaselineId,
+  required bool changed,
+  required bool deleteCandidateOnSuccess,
 }) async {
   final root = requireRepoRelativePackRoot(assetRoot);
   await requireNoInterruptedPromotion(packs);
@@ -3674,14 +3819,9 @@ void _validateArtworkSourceConfiguration(Map<String, dynamic> sourceLock) {
 /// Acquires sources admitted by reviewed configuration and builds a candidate
 /// without publishing.
 ///
-/// The active generation supplies the six retained regular-mode snapshots.
-/// Raster URLs come from reviewed calibration; acquired raster hashes freeze
-/// candidate integrity but do not approve prior bytes. Without
-/// [reviewedCalibrationUpdate], a calibration mismatch fails before fetches.
-/// When true, the reviewed configuration is selected and must pass the same
-/// candidate validation. [stage] must be a new directory. Temporary acquired
-/// inputs are removed on exit; a built candidate is retained after a later
-/// failure for diagnosis. Retrying requires another fresh stage directory.
+/// An art-free stage retains the active source lock and six marker inputs.
+/// Explicit options allow separately reviewed calibration, source provenance
+/// and replacement tile pins. Staging never changes the active files.
 Future<
   ({
     Directory candidate,
@@ -3698,6 +3838,10 @@ stageArtworkRefresh(
   required Future<Uint8List> Function(Uri uri) fetch,
   required MapBuildContext reviewedContext,
   bool reviewedCalibrationUpdate = false,
+  bool reviewedSourceUpdate = false,
+  ReviewedArtwork? review,
+  PinnedArtworkInputs? artworkInputs,
+  String? expectedBaselineId,
 }) async {
   final stagePath = stage.uri.toFilePath();
   final separator = Platform.pathSeparator.codeUnitAt(0);
@@ -3728,8 +3872,23 @@ stageArtworkRefresh(
   replaceMapPackAssetBlock(await pubspec.readAsString(), const []);
   await requireNoInterruptedPromotion(packs);
   final active = await verifyCommittedGeneration(packs);
+  if (expectedBaselineId != null && active.id != expectedBaselineId) {
+    throw const FormatException(
+      'Active baseline changed before stage reproduction',
+    );
+  }
+  final plan = active.manifest[mapArtworkStorageKey] == mapArtworkDownloaded
+      ? await readPinnedArtworkPlan(packs)
+      : null;
+  if (plan != null && plan.version != active.id) {
+    throw const FormatException('Active artwork plan changed during staging');
+  }
   final baselineContext = await MapBuildContext.fromGeneration(active);
-  _validateArtworkSourceConfiguration(reviewedContext.sourceLock);
+  final useReviewedSources = plan == null || reviewedSourceUpdate;
+  final sourceContext = useReviewedSources ? reviewedContext : baselineContext;
+  if (useReviewedSources) {
+    _validateArtworkSourceConfiguration(sourceContext.sourceLock);
+  }
   final calibration = selectArtworkRefreshCalibration(
     baseline: baselineContext.calibration,
     reviewed: reviewedContext.calibration,
@@ -3737,14 +3896,28 @@ stageArtworkRefresh(
   );
   final context = MapBuildContext.reviewed(
     calibration: calibration,
-    sourceLock: reviewedContext.sourceLock,
-    noticeBytes: reviewedContext.noticeBytes,
+    sourceLock: sourceContext.sourceLock,
+    noticeBytes: sourceContext.noticeBytes,
   );
-  final baselineInputs = await FrozenInputs.fromGeneration(active.directory);
+  final baselineInputs = await FrozenInputs.fromGeneration(
+    active.directory,
+    artwork: plan == null
+        ? null
+        : {for (final map in plan.maps.values) ...map.sources},
+  );
+  final baselineSourceRecords = <String, Map<String, dynamic>>{
+    for (final source in FrozenInputs._sourceList(baselineInputs.index))
+      source['path'] as String: source,
+  };
+  if (baselineSourceRecords.length !=
+      (baselineInputs.index['sources'] as List).length) {
+    throw const FormatException('Duplicate baseline source path');
+  }
   final baselineMetadata =
       jsonDecode(await baselineInputs.text('metadata/maps.json')) as List;
   final diagnostics = <String>[];
   final sourceRecords = <String, Map<String, Object?>>{};
+  final pinnedPaths = <String, RuntimeArtworkSource>{};
   try {
     await raw.create(recursive: true);
 
@@ -3773,6 +3946,15 @@ stageArtworkRefresh(
     }
 
     Future<Uint8List> acquirePrimary(String path) async {
+      if (!useReviewedSources) {
+        final record = baselineSourceRecords[path];
+        if (record == null) {
+          throw FormatException('Verified generation is missing source $path');
+        }
+        final bytes = await baselineInputs.bytes(path);
+        await addSource(path, record, bytes);
+        return bytes;
+      }
       final urls = _requiredSourceLockMap(context.sourceLock, 'primaryUrls');
       final url = urls[path];
       if (url == null || url != primarySourceUrls[path]) {
@@ -3781,7 +3963,14 @@ stageArtworkRefresh(
         );
       }
       final uri = Uri.parse(url);
-      final bytes = await request(path, uri);
+      final approved = _requiredSourceLockMap(
+        context.sourceLock,
+        'primaryHashes',
+      )[path];
+      final bytes =
+          plan != null && baselineSourceRecords[path]?['sha256'] == approved
+          ? await baselineInputs.bytes(path)
+          : await request(path, uri);
       final record = _lockedSourceRecord(path, uri, bytes, context.sourceLock);
       await addSource(path, Map<String, Object?>.from(record), bytes);
       return bytes;
@@ -3804,17 +3993,43 @@ stageArtworkRefresh(
           entry['sourceSvgPath'] as String? ?? vectorSourcePath,
     };
     for (final path in requiredSourcePaths.toList()..sort()) {
-      await acquirePrimary(path);
+      if (plan != null && path.endsWith('.svg')) {
+        final record = !useReviewedSources
+            ? baselineSourceRecords[path] ??
+                  (throw FormatException('No frozen SVG source for $path'))
+            : <String, dynamic>{
+                'path': path,
+                'url': _requiredSourceLockMap(
+                  context.sourceLock,
+                  'primaryUrls',
+                )[path],
+                'sha256': _requiredSourceLockMap(
+                  context.sourceLock,
+                  'primaryHashes',
+                )[path],
+                'repositoryRevision': _requiredSourceLockMap(
+                  context.sourceLock,
+                  'primaryRepositoryRevisions',
+                )[path],
+                'gitBlobSha1': _requiredSourceLockMap(
+                  context.sourceLock,
+                  'primaryGitBlobs',
+                )[path],
+                'provenance': _requiredSourceLockMap(
+                  context.sourceLock,
+                  'primaryProvenance',
+                )[path],
+              };
+        pinnedPaths[path] = RuntimeArtworkSource.fromRecord(
+          record,
+          tile: false,
+        );
+        sourceRecords[path] = record;
+      } else {
+        await acquirePrimary(path);
+      }
     }
 
-    final baselineSourceRecords = <String, Map<String, dynamic>>{};
-    for (final source in FrozenInputs._sourceList(baselineInputs.index)) {
-      final path = source['path'] as String;
-      if (baselineSourceRecords.containsKey(path)) {
-        throw FormatException('Duplicate baseline source path: $path');
-      }
-      baselineSourceRecords[path] = source;
-    }
     for (final path in _metadataReplacementPaths) {
       final record = baselineSourceRecords[path];
       if (record == null) {
@@ -3877,6 +4092,96 @@ stageArtworkRefresh(
       }
     }
 
+    if (plan != null) {
+      final activePinBytes = await packFile(
+        active.directory,
+        mapPngPinsPath,
+      ).readAsBytes();
+      final selection = selectReviewedTiles(
+        {for (final job in jobs) job.path: job.url},
+        baselineSourceRecords,
+        parseRuntimePngPins(jsonDecode(utf8.decode(activePinBytes))),
+        review,
+      );
+      sourceRecords.addAll(selection.records);
+      // Historical tile records are provenance, not additional download jobs.
+      for (final entry in baselineSourceRecords.entries) {
+        if (entry.key.startsWith('tiles/')) {
+          sourceRecords.putIfAbsent(entry.key, () => entry.value);
+        }
+      }
+      pinnedPaths.addAll(selection.sources);
+      final index = <String, dynamic>{
+        ...baselineInputs.index,
+        if (useReviewedSources) ...{
+          'vectorSourceRevision': context.sourceLock['vectorSourceRevision'],
+          'metadataRepositoryRevision':
+              context.sourceLock['metadataRepositoryRevision'],
+          'metadataBlob': context.sourceLock['metadataBlob'],
+        },
+        'sources': [
+          for (final path in sourceRecords.keys.toList()..sort())
+            sourceRecords[path],
+        ],
+      };
+      final acquisition = artworkInputs ?? PinnedArtworkInputs();
+      final carriers = artworkSourceCarriers(pinnedPaths);
+      Future<Map<String, dynamic>> build(RuntimeArtworkCache cache) async {
+        for (final source in pinnedPaths.values.where(
+          (source) => useReviewedSources && source.png == null,
+        )) {
+          _lockedSourceRecord(
+            source.path,
+            source.uri,
+            (await cache.read(source)).bytes,
+            context.sourceLock,
+          );
+        }
+        final frozen = FrozenInputs._(
+          index,
+          {
+            for (final path in sourceRecords.keys)
+              if (!pinnedPaths.containsKey(path)) path: packFile(raw, path),
+          },
+          {},
+          {},
+          null,
+          pinnedPaths,
+          cache,
+        );
+        return _buildDownloadedCandidate(
+          frozen,
+          stage,
+          context: context,
+          toolchain: toolchain,
+          encode: encodeMapVector,
+          pins: review == null
+              ? activePinBytes
+              : encodeRuntimePngPins(selection.pins),
+        );
+      }
+
+      final manifest = review?.encoderMigration == true
+          ? await _withMigratingPngCache(
+              raw,
+              plan,
+              acquisition.cache,
+              carriers,
+              build,
+            )
+          : await acquisition.withSources(
+              carriers,
+              build,
+              retain: plan.sourcesByHash.keys,
+            );
+      return (
+        candidate: stage,
+        manifest: manifest,
+        report: packChangeReport(active.manifest, manifest),
+        diagnostics: List<String>.unmodifiable(diagnostics),
+      );
+    }
+
     final inspectedTileHashes = <String>{};
     for (var start = 0; start < jobs.length; start += 8) {
       await Future.wait(
@@ -3923,4 +4228,30 @@ stageArtworkRefresh(
   } finally {
     if (await raw.exists()) await raw.delete(recursive: true);
   }
+}
+
+Future<T> _withMigratingPngCache<T>(
+  Directory raw,
+  RuntimeArtworkPlan active,
+  RuntimeArtworkCache existing,
+  Map<String, RuntimeArtworkSource> reviewed,
+  Future<T> Function(RuntimeArtworkCache) build,
+) async {
+  // Keep the old representation usable until the reviewed generation ships.
+  final cache = RuntimeArtworkCache(Directory('${raw.path}/migrated-cache'));
+  await cache.prepare(reviewed.keys.toSet());
+  for (final source in reviewed.values) {
+    final prior = active.sourcesByHash[source.sha256];
+    if (prior == null) {
+      throw FormatException('Encoder migration cannot replace ${source.path}');
+    }
+    final checked = await existing.read(prior);
+    final pin = source.png;
+    final bytes = checked.sha256 == source.sha256 || pin == null
+        ? checked.bytes
+        : canonicalizeRuntimePng(checked.bytes, pin);
+    await cache.save(source, bytes);
+  }
+  await proveCanonicalPins(reviewed, cache);
+  return build(cache);
 }
