@@ -69,7 +69,13 @@ class _Store implements CatalogStore {
       mode == snapshot.mode ? snapshot : null;
 
   @override
-  Future<void> commitCatalog(CatalogSnapshot snapshot) async {}
+  Future<CatalogSources> loadCatalogSources(GameMode mode) async => const {};
+
+  @override
+  Future<void> commitCatalog(
+    CatalogSnapshot snapshot, {
+    CatalogSources sources = const {},
+  }) async {}
 }
 
 /// A 4 by 4 gray crop, one byte per pixel.

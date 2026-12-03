@@ -26,7 +26,13 @@ class _NoCatalogStore implements CatalogStore {
   Future<CatalogSnapshot?> loadCatalog(GameMode mode) async => null;
 
   @override
-  Future<void> commitCatalog(CatalogSnapshot snapshot) async {}
+  Future<CatalogSources> loadCatalogSources(GameMode mode) async => const {};
+
+  @override
+  Future<void> commitCatalog(
+    CatalogSnapshot snapshot, {
+    CatalogSources sources = const {},
+  }) async {}
 }
 
 final _marker = VisionTemplate(

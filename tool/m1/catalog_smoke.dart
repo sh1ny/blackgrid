@@ -19,8 +19,8 @@ Future<void> main(List<String> arguments) async {
   try {
     for (final mode in [GameMode.pvp, GameMode.pve, GameMode.seasonal]) {
       try {
-        final candidate = await client.fetch(mode);
-        await database.commitCatalog(candidate);
+        final (snapshot: candidate, :sources) = await client.fetch(mode);
+        await database.commitCatalog(candidate, sources: sources);
         await database.close();
         database = BlackgridDatabase(NativeDatabase(file));
         final restored = await database.loadCatalog(mode);

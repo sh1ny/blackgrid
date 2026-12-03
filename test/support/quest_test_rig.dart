@@ -135,7 +135,13 @@ final class QuestTestCatalog implements CatalogStore {
   }
 
   @override
-  Future<void> commitCatalog(CatalogSnapshot snapshot) async {
+  Future<CatalogSources> loadCatalogSources(GameMode mode) async => const {};
+
+  @override
+  Future<void> commitCatalog(
+    CatalogSnapshot snapshot, {
+    CatalogSources sources = const {},
+  }) async {
     snapshots[snapshot.mode] = snapshot;
   }
 }
@@ -150,7 +156,13 @@ final class _Client extends CatalogClient {
   final QuestTestCatalog input;
 
   @override
-  Future<CatalogSnapshot> fetch(GameMode mode) => input.candidate!;
+  Future<CatalogDownload> fetch(
+    GameMode mode, {
+    CatalogSources previous = const {},
+  }) async => (
+    snapshot: await input.candidate!,
+    sources: const <String, CatalogSource>{},
+  );
 }
 
 final class _Lifecycle extends ChangeNotifier
