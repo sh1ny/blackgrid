@@ -107,7 +107,7 @@
 
 ## 6. Integration and build evidence
 
-- [ ] 6.1 [evidence] Record actual cold/warm map-tool reproduction and cache AOT results, exact and canonical pin counts, bundle negative cases and real Release bundle pass, scope of analysis and fast tests, and any unverified user criteria. Run one heavy local job at a time after the gaming check; use hosted CI when blocked. Run the release-notes check and strict OpenSpec validation. Keep main CI verification pending until merge → evidence/verification.md
+- [x] 6.1 [evidence] Record actual cold/warm map-tool reproduction and cache AOT results, exact and canonical pin counts, bundle negative cases and real Release bundle pass, scope of analysis and fast tests, and any unverified user criteria. Run one heavy local job at a time after the gaming check; use hosted CI when blocked. Run the release-notes check and strict OpenSpec validation. Keep main CI verification pending until merge → evidence/verification.md
 
 ## Workflow follow-up
 
