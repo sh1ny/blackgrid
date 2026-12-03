@@ -58,11 +58,7 @@ class PinnedArtworkInputs {
       await verify();
       return build(cache);
     }
-    await cache.directory.parent.create(recursive: true);
-    final lock = await File('${cache.directory.path}.lock')
-        .open(mode: FileMode.append);
-    try {
-      await lock.lock(FileLock.exclusive);
+    return withLockedCache((cache) async {
       await cache.prepare({...sources.keys, ...retain});
       final transport = client ?? http.Client();
       final download = RuntimeArtworkDownloader(transport);
@@ -79,10 +75,47 @@ class PinnedArtworkInputs {
         if (client == null) transport.close();
       }
       await verify();
-      return await build(cache);
+      return build(cache);
+    });
+  }
+
+  /// Holds the repository cache writer lock while [action] uses its files.
+  ///
+  /// The action chooses whether to read or update the cache. Taking the lock
+  /// does not fetch, prune or authorize any entry.
+  Future<T> withLockedCache<T>(
+    Future<T> Function(RuntimeArtworkCache cache) action,
+  ) async {
+    await cache.directory.parent.create(recursive: true);
+    final lock = await File('${cache.directory.path}.lock')
+        .open(mode: FileMode.append);
+    try {
+      await lock.lock(FileLock.exclusive);
+      return await action(cache);
     } finally {
       await lock.close();
     }
+  }
+}
+
+/// Reads the prior authorized source without running the current encoder.
+///
+/// The caller holds the cache lock. If the prior entry is missing or damaged,
+/// restore it with the previously approved toolchain before attempting migration.
+Future<CheckedArtworkSource> readArtworkForEncoderMigration(
+  RuntimeArtworkCache cache,
+  RuntimeArtworkSource source,
+) async {
+  try {
+    return await cache.read(source);
+  } on Exception catch (error) {
+    if (error is! FileSystemException && error is! FormatException) rethrow;
+    throw FormatException(
+      'Encoder migration needs the verified cached source '
+      '${source.path} (${source.sha256}). '
+      'Warm the source cache with the previously approved map toolchain '
+      'before migrating. $error',
+    );
   }
 }
 

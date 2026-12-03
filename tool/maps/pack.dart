@@ -4178,7 +4178,7 @@ stageArtworkRefresh(
           ? await _withMigratingPngCache(
               raw,
               plan,
-              acquisition.cache,
+              acquisition,
               carriers,
               build,
             )
@@ -4246,25 +4246,29 @@ stageArtworkRefresh(
 Future<T> _withMigratingPngCache<T>(
   Directory raw,
   RuntimeArtworkPlan active,
-  RuntimeArtworkCache existing,
+  PinnedArtworkInputs acquisition,
   Map<String, RuntimeArtworkSource> reviewed,
   Future<T> Function(RuntimeArtworkCache) build,
 ) async {
   // Keep the old representation usable until the reviewed generation ships.
   final cache = RuntimeArtworkCache(Directory('${raw.path}/migrated-cache'));
   await cache.prepare(reviewed.keys.toSet());
-  for (final source in reviewed.values) {
-    final prior = active.sourcesByHash[source.sha256];
-    if (prior == null) {
-      throw FormatException('Encoder migration cannot replace ${source.path}');
+  await acquisition.withLockedCache((existing) async {
+    for (final source in reviewed.values) {
+      final prior = active.sourcesByHash[source.sha256];
+      if (prior == null) {
+        throw FormatException(
+          'Encoder migration cannot replace ${source.path}',
+        );
+      }
+      final checked = await readArtworkForEncoderMigration(existing, prior);
+      final pin = source.png;
+      final bytes = checked.sha256 == source.sha256 || pin == null
+          ? checked.bytes
+          : canonicalizeRuntimePng(checked.bytes, pin);
+      await cache.save(source, bytes);
     }
-    final checked = await existing.read(prior);
-    final pin = source.png;
-    final bytes = checked.sha256 == source.sha256 || pin == null
-        ? checked.bytes
-        : canonicalizeRuntimePng(checked.bytes, pin);
-    await cache.save(source, bytes);
-  }
+  });
   await proveCanonicalPins(reviewed, cache);
   return build(cache);
 }

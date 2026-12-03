@@ -381,6 +381,8 @@ Any change beyond the recorded toolchain needs an owner check before merge. This
 
 A dependency update that leaves `maps:check` passing needs no new pack. Follow its per-map report for vector or preparation changes. If the canonical PNG encoder no longer reproduces a pin, stop: use a separately reviewed encoder migration, not `maps:rebuild`. The `encoder` mode of `runtime_png_pins.dart` derives replacement file pins from admitted cached bytes and independently verifies that the reviewed pixel hashes did not change.
 
+Warm the source cache with the previously approved map toolchain before changing encoders. Pin derivation and migration staging use those verified files without downloading replacements.
+
 #### Changing floor order
 
 Edit the floor lists in `tool/maps/calibration.dart` and `tool/maps/inventory.dart` from bottom to top. Run `mise run maps:rebuild -- --reviewed-floor-order` to adopt the order without downloading anything. This mode requires the same map and floor IDs and the same raster paint order. It retains the frozen floor records, artwork and other source facts. Run `mise run maps:check` on the new pack and have the owner check the listed maps in the app before merge.

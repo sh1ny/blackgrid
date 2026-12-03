@@ -319,6 +319,29 @@ void main() {
       'sources': [],
       'pins': [_pinRow(blank, approved)],
     });
+    await cached.delete();
+    for (final (name, bytes) in [
+      ('cold-encoder', null),
+      ('damaged-encoder', [1]),
+    ]) {
+      if (bytes != null) await cached.writeAsBytes(bytes);
+      await expectLater(
+        pack.stage(name, migration, pack.offline),
+        throwsA(
+          isA<FormatException>().having(
+            (failure) => failure.message,
+            'message',
+            allOf(
+              contains(blank),
+              contains('previously approved map toolchain'),
+            ),
+          ),
+        ),
+      );
+      expect(await Directory('${pack.root.path}/$name').exists(), isFalse);
+      expect((await pack.active()).id, old);
+    }
+    await cached.writeAsBytes(legacyBytes);
     final staged = await pack.stage('encoder', migration, pack.offline);
     expect(staged.report.paths, [mapPngPinsPath]);
     expect(
