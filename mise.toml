@@ -75,7 +75,7 @@ run = "dart run tool/maps/prepare.dart check --packs assets/maps"
 description = "Rebuild from the active artwork pins and verified source cache, promote metadata, and rewrite the pubspec asset block"
 run = "dart run tool/maps/prepare.dart refresh --packs assets/maps --pubspec pubspec.yaml"
 [tasks."maps:artwork:refresh"]
-description = "Stage fresh reviewed artwork without publication; pass --packs <root> --pubspec <file> --stage <fresh-directory> after --"
+description = "Stage art-free controls from pinned sources without publishing; pass --packs <root> --pubspec <file> --stage <fresh-directory> after --"
 run = "dart run tool/maps/prepare.dart artwork-refresh"
 
 [tasks."maps:artwork:publish"]

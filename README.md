@@ -4,17 +4,15 @@
 
 Targrid is a helper app for Escape from Tarkov that runs next to the game on Windows. It shows where you are on the map, which extracts you have this raid, and whether the item you are looking at is worth keeping or selling.
 
-| Map | Scanner |
-|---|---|
-| ![Map area: Reserve with place labels, extracts, transits and spawns, floor buttons, and the marker filters](docs/screenshots/map.png) | ![Scanner area: advice for a Graphics card, with prices, the quests that need it, and recent items](docs/screenshots/scanner.png) |
+![Scanner: item advice with prices, quest requirements and recent items](docs/screenshots/scanner.png)
 
-*These screenshots show the previous Blackgrid name.*
+*The screenshot shows the previous Blackgrid name.*
 
 ## What Targrid does
 
 Targrid has two areas, Map and Scanner. You switch between them at the top of the window.
 
-**Map.** Targrid has maps of all 13 locations: Factory, Customs, Woods, Shoreline, Interchange, The Lab, Reserve, Lighthouse, Streets, Ground Zero, Terminal, Icebreaker and Labyrinth. You choose which markers to show. There are markers for PMC, Scav and shared extracts, transits, quest items and objectives, bosses, cultists, spawns, hazards, loot containers, locks, switches, BTR stops and stationary weapons. Right-click the map to drop your own pin. Targrid saves pins per map.
+**Map.** Targrid supports all 13 locations: Factory, Customs, Woods, Shoreline, Interchange, The Lab, Reserve, Lighthouse, Streets, Ground Zero, Terminal, Icebreaker and Labyrinth. Releases don't include the map artwork. On first run, Targrid offers to download it from tarkov.dev and GitHub. You can also use **Settings → Maps → Download maps**. Once downloaded, a map can open offline. Choose which markers to show, and right-click to add a pin. Targrid saves pins per map.
 
 **Scanner.** Press Ctrl K to search for an item. Targrid gives one of four answers, with the price:
 
@@ -91,7 +89,7 @@ Close Blackgrid before starting Targrid. Your settings, pins, item history and p
 
 ## For developers
 
-The rest of this page covers building and working on Targrid. Targrid is a Dart/Flutter desktop app. It draws maps natively from a bundled map pack whose files are named by their hashes. One decision engine produces every recommendation, and an unknown or stale input always gives Check / May Need, never Sell.
+The rest of this page covers building and working on Targrid. Targrid is a Dart/Flutter desktop app. It draws maps from verified downloads kept in the player's profile. One decision engine produces every recommendation, and an unknown or stale input always gives Check / May Need, never Sell.
 
 ## Design choices
 
@@ -203,11 +201,11 @@ In Scanner you can look up items in the catalog by hand, or turn on **live scan*
 | `release-notes` | [`tool/changelog.dart`](tool/changelog.dart). Previews the next release's notes from archived proposals. With `-- --check <proposal.md>`, it validates the `## Release Notes` section of one proposal |
 | `release:prepare` / `release:tag` / `build:release` / `package:release` | [`tool/release/release.dart`](tool/release/release.dart). Prepares a release commit, tags the merged release, builds a versioned Release bundle and packages it. See **Releases and changelog** under Reference |
 | `vision:fetch` | [`fetch_runtime.dart`](tool/vision/fetch_runtime.dart). Downloads the pinned vision inputs and checks them |
-| `maps:check` | [`prepare.dart check`](tool/maps/prepare.dart). Rebuilds the committed map pack offline and fails unless the result is identical byte for byte |
-| `maps:rebuild` | [`prepare.dart refresh`](tool/maps/prepare.dart). Rebuilds the committed map pack with the installed toolchain and makes it active. It rewrites the generated asset list in `pubspec.yaml` and deletes older generations. It prints the maps that changed and, if the artwork changed, asks for an owner check |
-| `maps:artwork:refresh` | [`prepare.dart artwork-refresh`](tool/maps/prepare.dart). Builds fresh artwork in a staging folder without publishing it. Pass `--packs`, `--pubspec` and `--stage` after `--` |
-| `maps:artwork:publish` | [`prepare.dart artwork-publish`](tool/maps/prepare.dart). Publishes exactly the staged candidate. Pass `--candidate`, `--packs` and `--pubspec` after `--` |
-| `bundle:check` | [`check_bundle.dart`](tool/vision/check_bundle.dart). Checks a built Release bundle offline |
+| `maps:check` | Reproduces the active pack from its reviewed pins. Fetches missing or damaged sources; pass `-- --cache-only` to forbid downloads |
+| `maps:rebuild` | Rebuilds from the active pack's pinned artwork and frozen metadata, publishes the validated controls, and rewrites the map asset list in `pubspec.yaml` |
+| `maps:artwork:refresh` | Builds an art-free candidate without publishing it. Pass `--packs`, `--pubspec` and `--stage` after `--` |
+| `maps:artwork:publish` | Rebuilds independently, then publishes the exact staged controls if they match. Pass `--candidate`, `--packs` and `--pubspec` after `--` |
+| `bundle:check` | Checks a built Release bundle offline and rejects bundled map artwork |
 | `capture:selftest` | The native capture self-test ([`selftest.ps1`](windows/capture/selftest.ps1)). It refuses to run unless `BLACKGRID_NO_GAMES_RUNNING=1` confirms that no game is running |
 | `qualification:freeze` / `:validate` / `:report` | M0 reference evidence tools in [`tool/qualification/`](tool/qualification/m0.dart) |
 
@@ -215,7 +213,7 @@ In Scanner you can look up items in the catalog by hand, or turn on **live scan*
 
 | Tool | What it does |
 |---|---|
-| [`maps/prepare.dart`](tool/maps/prepare.dart) | The offline map pack pipeline. Its commands are `acquire`, `rebuild`, `normalize`, `compile`, `validate`, `promote` (which only moves the active pointer), `assets`, `check`, `refresh`, `artwork-refresh` (staged) and `artwork-publish` (explicit) |
+| [`maps/prepare.dart`](tool/maps/prepare.dart) | Checks, rebuilds and stages map control packs. `--help` also lists the separate raw preparation commands |
 | [`ocr/read_saved_panel.dart`](tool/ocr/read_saved_panel.dart) | Reads one saved screenshot with the built panel OCR DLL |
 | [`m1/catalog_smoke.dart`](tool/m1/catalog_smoke.dart) | Downloads the real catalog for all three modes into a temporary SQLite file, then reopens the file to check it |
 | [`vision/make_self_check_sample.dart`](tool/vision/make_self_check_sample.dart) | Regenerates the fixed [self-check sample](assets/vision/self_check/title.json) |
@@ -338,25 +336,21 @@ When Targrid has data but no confirmed raid or map, it marks the data as assumed
 <details>
 <summary><b>Map pack preparation</b></summary>
 
-At runtime, map artwork and calibration come only from the active pack. Marker data can refresh separately. The commands below are maintenance tools in [`prepare.dart`](tool/maps/prepare.dart). Run any of them with `--help` for details.
+The active pack carries calibration, metadata, notices and download hashes, not artwork. The app draws only verified local downloads. Marker data can refresh separately.
 
 | Command | What it does |
 |---|---|
-| `acquire --raw <dir>` | Downloads all artwork, metadata and licence terms into a new raw folder, with every file's hash recorded, so that a later rebuild can run offline |
-| `rebuild --raw <dir> --candidate <dir>` | Runs `normalize` and then `compile`, offline, using the reviewed calibration, source lock and notice configuration |
-| `validate --candidate <dir>` | Checks every hash, vector file and sample tile |
-| `promote --candidate <dir> --packs <root>` | Adds a new read-only `versions/<sha256>/` folder and switches [`active.json`](assets/maps/active.json) to it in one atomic step |
-| `assets --packs <root>` | Prints the asset list for `pubspec.yaml`. Flutter does not include nested tile folders on its own |
-| `check --packs <root>` | Rebuilds the active generation offline into a temporary folder, from its own inputs, calibration, source lock and notice text. It fails unless the result is identical byte for byte. Only the recorded `toolchain` may differ. Run it as `mise run maps:check`. CI runs it on every pull request |
-| `refresh --packs <root> --pubspec <file> [--reviewed-floor-order]` | Rebuilds the committed inputs offline, validates the result and makes it active. It rewrites the generated asset block in `pubspec.yaml` and deletes superseded generations. Run it as `mise run maps:rebuild`. It downloads no new metadata |
-| `artwork-refresh --packs <root> --pubspec <file> --stage <fresh-dir> [--reviewed-calibration-update]` | Downloads current artwork and builds a candidate in a staging folder. See [Refreshing artwork](#refreshing-artwork). Run it as `mise run maps:artwork:refresh -- --packs assets/maps --pubspec pubspec.yaml --stage <fresh-dir>`, with a new staging folder for each attempt |
-| `artwork-publish --candidate <dir> --packs <root> --pubspec <file>` | Checks a staged candidate and publishes exactly those files, without rebuilding them. See [Publishing artwork](#publishing-artwork). Run it as `mise run maps:artwork:publish -- --candidate <dir> --packs assets/maps --pubspec pubspec.yaml` |
+| `check --packs <root> [--cache-only]` | Rebuilds in a temporary directory, verifies every output and checks the canonical PNG encoder even on cache hits. Only toolchain provenance may differ |
+| `refresh --packs <root> --pubspec <file> [--reviewed-floor-order]` | Rebuilds from the same frozen inputs and verified sources, publishes the controls, rewrites Flutter's asset list and deletes superseded generations. Does not fetch new marker data |
+| `artwork-refresh --packs <root> --pubspec <file> --stage <fresh-dir>` | Stages a validated candidate and reports changes. See [Refreshing artwork](#refreshing-artwork) |
+| `artwork-publish --candidate <dir> --packs <root> --pubspec <file>` | Verifies the stage against an independent rebuild before publishing. See [Publishing artwork](#publishing-artwork) |
+| `assets --packs <root>` | Prints the exact control files to list in `pubspec.yaml` |
 
 #### Refreshing artwork
 
-`artwork-refresh` downloads only what it needs for new artwork: the current reviewed artwork metadata, the source vectors, five licence documents and the reviewed raster images. It builds a compiled candidate from them and reports the result. It keeps the six regular-mode data snapshots from the current verified generation. It does not publish anything, rewrite `pubspec.yaml` or change `active.json`.
+`artwork-refresh` starts with the active generation's reviewed artwork pins, six regular-mode marker snapshots and frozen calibration and notices. It downloads missing artwork from the pinned carriers and checks every source before use. SVGs must match their exact hash. A re-encoded PNG is accepted only if its visible pixels match the approved pixel hash; the cache keeps the pinned canonical PNG. The cache is at `.dart_tool/maps/sources-v1` and stays out of Git and release bundles.
 
-The reviewed configuration holds the source URLs and expected hashes. Where they exist, the command checks pinned repository revisions and provenance. It downloads and hashes every raster tile, and checks each tile's bytes against the hash and URL recorded at acquisition in the current calibration. It also opens each distinct tile to check its PNG dimensions and transparency.
+Run `mise run maps:artwork:refresh -- --packs assets/maps --pubspec pubspec.yaml --stage <fresh-dir>`. On a developer machine, run the gaming check before using commands that can download artwork.
 
 The staging folder has rules:
 
@@ -365,9 +359,9 @@ The staging folder has rules:
 - Neither it nor any parent folder may be a link, and it must not collide with `pubspec.yaml`.
 - Download scratch files go in a sibling folder, not inside the candidate.
 
-The command never writes to the active pack or to `pubspec.yaml`, and it deletes the downloaded inputs after the build. If the build fails after it started, keep the staging folder to find out why, and use a different new staging path for the next attempt.
+The stage contains no drawing files. A separate cache retains verified inputs for the next run. Use a fresh staging directory each time.
 
-By default, the reviewed configuration must match the calibration stored in the active generation. On a mismatch, the command names the path and stops before downloading anything. With `--reviewed-calibration-update`, the command adopts the current reviewed calibration instead. That calibration must still agree with the current artwork metadata and pass the usual geometry, frame, floor and dependency checks.
+To stage changed raster art, prepare a review document from separately reviewed, hash-pinned originals using [`runtime_png_pins.dart`](tool/maps/runtime_png_pins.dart) in `originals` mode. Review that document, then pass `--reviewed <json>` to both stage and publish. Use `--reviewed-source-update` to adopt a separately reviewed source lock and notice, or `--reviewed-calibration-update` for separately reviewed calibration. Changes still have to pass geometry, frame, floor and dependency checks.
 
 Older marker overrides apply only while the marker they target keeps the identity and position the override expects. An override that no longer fits is ignored, so it does not block valid metadata changes.
 
@@ -375,21 +369,17 @@ Review the maps, floors, files and manifest values that the command reports. The
 
 #### Publishing artwork
 
-`artwork-publish` checks three things before it publishes: the current active baseline, the full set of candidate files, and the current reviewed source configuration. It hashes the candidate's output and evidence files again and checks them against the source configuration. The candidate's own manifest and recorded hashes cannot approve changed files. The command reports how the candidate compares with the active baseline as it is now, even if the baseline changed after staging. It publishes the staged files exactly as they are, through the same steps `refresh` uses: promotion, the `pubspec.yaml` rewrite, pruning and recovery. It never rebuilds the candidate, and it leaves the candidate folder in place for the operator.
+Run `mise run maps:artwork:publish -- --candidate <dir> --packs assets/maps --pubspec pubspec.yaml` with the same review options used to stage it. The command rebuilds in scratch from the current verified baseline and separate review inputs. It compares all staged controls and output hashes before publishing an exact checked copy. The staged directory stays in place.
 
 #### Running writers safely
 
-Only one command at a time may write to a pack root. This covers `refresh`, `artwork-publish` and a bare `promote`, and the operator is responsible for running them one at a time. The baseline check catches a change made by an earlier command, but it is not a lock and does not catch two commands running at once. If a command is interrupted, read its report of the pointer, `pubspec.yaml`, pruning and candidate cleanup state before you retry.
-
-A bare `promote` only moves the active pointer. It does not rewrite `pubspec.yaml`, delete old generations or run the full publication steps.
+Publication locks the pack while it switches the pointer, rewrites `pubspec.yaml` and prunes old generations. If it is interrupted, read the reported pointer, asset list and cleanup state before retrying. Bare `promote` is for private materialized packs and cannot write over the active download pack.
 
 #### When an owner check is needed
 
 Any change beyond the recorded toolchain needs an owner check before merge. This includes metadata, manifest and evidence-only changes. A result with no changes, or with only a toolchain change, needs no owner check. A command that succeeds has not been reviewed by a person, and it does not add a review step.
 
-A dependency update that leaves `maps:check` passing needs no new pack. When `maps:check` fails, its report lists the maps and floors whose files or manifest values changed.
-
-The ordinary `refresh` command, and `mise run maps:rebuild` with it, rebuilds the exact inputs stored in the verified active generation. It uses that generation's calibration, the `sourceLock` in its manifest and its exact `NOTICE.txt` text. Neither downloads current REST metadata. The raw `rebuild` and `normalize` commands instead take their settings from the reviewed configuration.
+A dependency update that leaves `maps:check` passing needs no new pack. Follow its per-map report for vector or preparation changes. If the canonical PNG encoder no longer reproduces a pin, stop: use a separately reviewed encoder migration, not `maps:rebuild`. The `encoder` mode of `runtime_png_pins.dart` derives replacement file pins from admitted cached bytes and independently verifies that the reviewed pixel hashes did not change.
 
 #### Changing floor order
 
@@ -603,8 +593,7 @@ Escape from Tarkov is a trademark of Battlestate Games Limited. Game names, item
 
 ### Other
 
-- Targrid was inspired by [TarkovTracker](https://github.com/sayser/TarkovTracker), a C# desktop companion. Targrid is a separate Dart/Flutter implementation and contains no code from it.
-- Map artwork and metadata come from the tarkov-dev SVG maps project, Tarkov.dev and TarkovBOT.eu. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and each pack's evidence files record their terms.
+- Players download map artwork from tarkov.dev and the [tarkov-dev SVG maps project on GitHub](https://github.com/the-hideout/tarkov-dev-svg-maps). TarkovBOT.eu is credited for Icebreaker. [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) records the source terms.
 - Item vision uses OpenCV, Tesseract, Leptonica and tessdata, pinned in [`third_party.lock.json`](windows/vision/third_party.lock.json).
 - Project direction is in [STRATEGY.md](STRATEGY.md), the [architecture](openspec/architecture.md) and the [decisions](docs/adr/README.md).
-- Targrid's source code is released under the [MIT License](LICENSE). Bundled third-party code, models and map artwork keep their own licences, listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The map artwork is not MIT. Most of it is CC BY-NC-SA 4.0, which forbids commercial use and requires that changed versions be shared under the same terms.
+- Targrid's source code is under the [MIT License](LICENSE). Releases do not bundle map artwork. Downloaded artwork and bundled third-party code and models keep their own licences. The SVG artwork's CC BY-NC-SA 4.0 terms prohibit commercial use and require changed versions to use the same licence.

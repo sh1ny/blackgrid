@@ -63,7 +63,7 @@ It does this without touching the game. It reads only the game's log files, the 
 
 ## Evidence on Hand
 
-- Current app screenshots: `docs/screenshots/map.png` and `docs/screenshots/scanner.png` (README), and the before-redesign record in `.impeccable/review/current/`.
+- App screenshots: `docs/screenshots/scanner.png` (README) and the before-redesign Scanner and dialog captures in `.impeccable/review/current/`.
 - Ember brand kit: `brand/` (BRAND.md, tokens, specimen, Flutter token and theme files, fonts with their OFL licences).
 - Product strategy and roadmap: `STRATEGY.md` and `openspec/roadmap.md`.
 - There are no user testimonials, usage numbers, telemetry or benchmarks of user behaviour, and none may be invented. Decision-latency and recognition figures exist only as local benchmark targets in STRATEGY.md.
