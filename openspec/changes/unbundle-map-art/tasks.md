@@ -79,8 +79,8 @@
 
 ## 1. Architecture and proof inputs
 
-- [ ] 1.1 Record ADR-0063 and update the architecture index, affected CI/pack contracts, ownership and failure states. Carry C2, C3, C6, C9 and C10. Run strict OpenSpec validation and check the new architecture links and ADR precedence.
-- [ ] 1.2 Verify A1 and A2 before depending on live sources or the bundle inventory: retain change 2's production and all-original evidence, record the cold-cache and actual bundle commands and compare their results in integration. Do not fetch or build locally without the gaming check. If cold admission changes, fail closed and apply design-drift rules rather than re-pin. Verify the source and retained image inventories against the approved design.
+- [x] 1.1 Record ADR-0063 and update the architecture index, affected CI/pack contracts, ownership and failure states. Carry C2, C3, C6, C9 and C10. Run strict OpenSpec validation and check the new architecture links and ADR precedence.
+- [x] 1.2 Verify A1 and A2 before depending on live sources or the bundle inventory: retain change 2's production and all-original evidence, record the cold-cache and actual bundle commands and compare their results in integration. Do not fetch or build locally without the gaming check. If cold admission changes, fail closed and apply design-drift rules rather than re-pin. Verify the source and retained image inventories against the approved design.
 
 ## 2. Shared source cache and downloaded pack
 
