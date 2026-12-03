@@ -81,8 +81,8 @@
 
 ## 6. Integration evidence
 
-- [ ] 6.1 [evidence] Verify A1 with the production request headers and admission rules, with the gaming gate clear. Use one approved carrier per required pin, no additional hosts, pin edits, or player profile. Stop on a true mismatch and use the design-drift rule. Record the original and canonical AOT output hash parity, fake HTTP and interruption results, and scoped checks run, including skipped local verification and the source availability check without marking the owner's check as passed → evidence/verification.md
-- [ ] 6.2 Check the pinned Flutter analyzer and the project's fast offline suite, or use the same CI gates if the gaming check prohibits heavy local work. Run `mise run release-notes -- --check openspec/changes/add-runtime-map-art/proposal.md` and `openspec validate add-runtime-map-art --strict` before handoff.
+- [x] 6.1 [evidence] Verify A1 with the production request headers and admission rules, with the gaming gate clear. Use one approved carrier per required pin, no additional hosts, pin edits, or player profile. Stop on a true mismatch and use the design-drift rule. Record the original and canonical AOT output hash parity, fake HTTP and interruption results, and scoped checks run, including skipped local verification and the source availability check without marking the owner's check as passed → evidence/verification.md
+- [x] 6.2 Check the pinned Flutter analyzer and the project's fast offline suite, or use the same CI gates if the gaming check prohibits heavy local work. Run `mise run release-notes -- --check openspec/changes/add-runtime-map-art/proposal.md` and `openspec validate add-runtime-map-art --strict` before handoff.
 
 ## Workflow follow-up
 
