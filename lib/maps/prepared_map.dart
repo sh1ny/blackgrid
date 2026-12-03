@@ -88,6 +88,7 @@ class PreparedMapPack {
     required this.version,
     required this.assetRoot,
     required Iterable<PreparedMap> maps,
+    this.downloadedArtwork = false,
   }) : maps = List.unmodifiable(maps) {
     byId = Map.unmodifiable({for (final map in this.maps) map.id: map});
     if (byId.length != this.maps.length) {
@@ -97,6 +98,9 @@ class PreparedMapPack {
   final String version;
   final String assetRoot;
   final List<PreparedMap> maps;
+
+  /// The records describe artwork that is not shipped with the metadata.
+  final bool downloadedArtwork;
 
   /// Runtime bindings retained from reviewed prepared-manifest metadata.
   List<LiveMapBinding> get liveMapBindings => List.unmodifiable([
@@ -115,6 +119,7 @@ class PreparedMapPack {
 class PreparedMap {
   PreparedMap._({
     required this.id,
+    required this.localArtwork,
     required this.name,
     required this.kind,
     required this.geometry,
@@ -471,6 +476,7 @@ class PreparedMap {
     };
     return PreparedMap._(
       id: id,
+      localArtwork: assetRoot.startsWith(localArtworkAssetPrefix),
       name: _string(json, 'name'),
       kind: kind,
       geometry: geometry,
@@ -494,6 +500,9 @@ class PreparedMap {
   }
 
   final String id;
+
+  /// Whether this record resolves artwork through a verified profile lease.
+  final bool localArtwork;
   final String name;
   final String kind;
   final MapGeometry geometry;
