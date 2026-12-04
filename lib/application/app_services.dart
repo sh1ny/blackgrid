@@ -453,7 +453,13 @@ class AppServices {
     final mode = mapSession.effectiveMode;
     var epochChanged = false;
     if (mode != _appliedMode) {
-      unawaited(_selectLiveMapMode(mode));
+      unawaited(
+        mapData.selectMode(
+          mode: mode,
+          pack: maps.pack,
+          packFailure: maps.packLoadFailure,
+        ),
+      );
       _appliedMode = mode;
       ++_modeTransition;
       epochChanged = true;
@@ -498,17 +504,6 @@ class AppServices {
     }
     return refresh();
   });
-
-  Future<void> _selectLiveMapMode([GameMode? selected]) async {
-    final mode = selected ?? mapSession.effectiveMode;
-    final pack = maps.pack;
-    final failure =
-        maps.packLoadFailure ??
-        (maps.unavailable
-            ? StateError('The active prepared map is unavailable.')
-            : null);
-    await mapData.selectMode(mode: mode, pack: pack, packFailure: failure);
-  }
 
   /// Performs the separate map-data refresh action.
   Future<void> refreshMapData() => mapData.refresh();
