@@ -4,20 +4,26 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:image/image.dart' as image;
+import 'package:targrid/maps/artwork_prepare.dart' show vectorPayloadFormat;
+import 'package:targrid/maps/runtime_artwork_cache.dart';
 import 'package:targrid/maps/runtime_artwork_install.dart';
 import 'package:targrid/maps/runtime_artwork_plan.dart';
 import 'package:targrid/maps/runtime_artwork_store.dart';
 
-import '../../../tool/maps/pack.dart' show FrozenInputs;
+// The release's decoder is transitively resolved with the compiler.
+// ignore: depend_on_referenced_packages
+import 'package:vector_graphics_codec/vector_graphics_codec.dart';
+
+import '../../../tool/maps/pinned_artwork.dart';
 import 'runtime_artwork_fixture.dart' show fixtureSha, testRgbaPng;
 
 Future<void> main(List<String> args) async {
   final destination = Directory(args.single);
-  final plan = await RuntimeArtworkPlan.load(
-    (path) => File(path).readAsBytes(),
-  );
+  final plan = await readPinnedArtworkPlan(Directory('assets/maps'));
+  final cache = RuntimeArtworkCache(Directory(pinnedArtworkCachePath));
+  final proof = await proveCanonicalPins(plan.sourcesByHash, cache);
   final generation = Directory('assets/maps/versions/${plan.version}');
-  final frozen = await FrozenInputs.fromGeneration(generation);
+  final actualInputs = <String, String>{};
   final raw = jsonDecode(
     await File('${generation.path}/manifest.json').readAsString(),
   ) as Map;
@@ -41,16 +47,23 @@ Future<void> main(List<String> args) async {
     fullTile.value,
     '65d9b3b64a77c00aec4c582fb2577b101010d970923a129e9760c1edbefe2ea8',
   };
+  if (!expected.containsValue(replacements.last)) {
+    throw StateError(
+      'The independently re-encoded witness is no longer planned',
+    );
+  }
   for (final canonical in [false, true]) {
     final timer = Stopwatch()..start();
     final root = await Directory(
-      '${destination.path}/${canonical ? 'canonical' : 'exact'}',
+      '${destination.path}/${canonical ? 'reencoded' : 'cache'}',
     ).create();
     final store = RuntimeArtworkStore(root);
     await store.cacheDirectory.create(recursive: true);
     final fakes = <Uri, Uint8List>{};
     for (final source in plan.sourcesByHash.values) {
-      final bytes = await frozen.bytes(source.path);
+      final checked = await cache.read(source);
+      final bytes = checked.bytes;
+      actualInputs[source.sha256] = checked.sha256;
       if (canonical && replacements.contains(source.sha256)) {
         final decoded = image
             .decodePng(bytes)!
@@ -60,7 +73,8 @@ Future<void> main(List<String> args) async {
           if (rgba[i] == 0) rgba[i - 3] ^= 0x7f;
         }
         final fixture = testRgbaPng(rgba);
-        if (fixtureSha(fixture) == source.sha256) {
+        if (fixtureSha(fixture) == source.sha256 ||
+            fixtureSha(fixture) == source.png?.fileSha256) {
           throw StateError('Expected an independent re-encoding');
         }
         fakes[source.uri] = fixture;
@@ -88,7 +102,7 @@ Future<void> main(List<String> args) async {
       );
     }
     for (final map in plan.maps.values) {
-      final choice = await store.resolve(map, bundled: false);
+      final choice = await store.resolve(map);
       final installed = choice.generation;
       if (choice.availability != RuntimeArtworkAvailability.current ||
           installed == null) {
@@ -99,18 +113,23 @@ Future<void> main(List<String> args) async {
           final original =
               expected[entry.key] ??
               (throw StateError('Unexpected output ${entry.key}'));
+          final input = actualInputs[original];
           final wanted = canonical && replacements.contains(original)
               ? plan.sourcesByHash[original]!.png!.fileSha256
-              : original;
-          if (fixtureSha(
-                    await File('${installed.directory.path}/${entry.key}')
-                        .readAsBytes(),
-                  ) !=
-                  wanted ||
-              entry.value != wanted) {
+              : input ?? original;
+          final bytes = await File('${installed.directory.path}/${entry.key}')
+              .readAsBytes();
+          if (fixtureSha(bytes) != wanted || entry.value != wanted) {
             throw StateError(
               'Wrong AOT output hash for ${map.id}/${entry.key}',
             );
+          }
+          if (entry.key.endsWith('.vec')) {
+            if (vectorPayloadFormat(bytes, entry.key) !=
+                raw['vectorCodecFormat']) {
+              throw StateError('Wrong AOT vector format for ${entry.key}');
+            }
+            VectorGraphicsCodec().decode(ByteData.sublistView(bytes), null);
           }
         }
       } finally {
@@ -118,10 +137,12 @@ Future<void> main(List<String> args) async {
       }
     }
     final actualPaths = <String>{};
+    var diskBytes = 0;
     await for (final file in Directory(
       '${root.path}/map-art/maps',
     ).list(recursive: true)) {
       final normalized = file.path.replaceAll('\\', '/');
+      if (file is File) diskBytes += await file.length();
       final path = RegExp(
         r'/map-art/maps/[^/]+/[^/]+/((?:artwork|evidence/tile-alpha)/.+)$',
       ).firstMatch(normalized)?.group(1);
@@ -133,8 +154,13 @@ Future<void> main(List<String> args) async {
         'AOT output paths do not match the independent manifest',
       );
     }
+    if (diskBytes > runtimeArtworkRunLimit) {
+      throw StateError(
+        'Verified installation exceeded the artwork disk limit: $diskBytes',
+      );
+    }
     stdout.writeln(
-      '${canonical ? 'Canonical' : 'Original'} AOT: 13 maps, ${actualPaths.length} output paths, ${client.requests.length} fake HTTP requests, ${timer.elapsed}.',
+      '${canonical ? 'Re-encoded' : 'Cached'} AOT: 13 maps, ${actualPaths.length} output paths, ${client.requests.length} fake HTTP requests, $diskBytes installed bytes, ${proof.exact} exact and ${proof.canonical} canonical cache sources verified, ${timer.elapsed}.',
     );
   }
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 
 import '../domain/settings.dart' show supportedMaps;
+import 'downloaded_map_pack.dart';
 import 'prepared_map.dart';
 
 /// Explains that a pack's vector format differs from [supported].
@@ -35,11 +36,16 @@ class PreparedMapPackLoader {
   Future<PreparedMapPack> load() => _pack ??= _readPack();
 
   /// Loads a complete asset path in its original immutable source namespace.
-  Future<ByteData> loadAsset(String path) =>
-      (path.startsWith(localArtworkAssetPrefix) ? _loadLocalBytes : null)?.call(
-        path,
-      ) ??
-      _loadBytes(path);
+  Future<ByteData> loadAsset(String path) async {
+    if (path.startsWith(localArtworkAssetPrefix)) {
+      final load = _loadLocalBytes;
+      if (load == null) {
+        throw const FormatException('Local artwork is not available');
+      }
+      return load(path);
+    }
+    return _loadBytes(path);
+  }
 
   Future<Map<String, dynamic>> _json(String path) async {
     final bytes = await _loadBytes(path);
@@ -139,6 +145,11 @@ class PreparedMapPackLoader {
         unsupportedVectorFormatMessage(recorded, preparedVectorCodecFormat),
       );
     }
-    return PreparedMapPack(version: version, assetRoot: root, maps: maps);
+    return PreparedMapPack(
+      version: version,
+      assetRoot: root,
+      maps: maps,
+      downloadedArtwork: manifest[mapArtworkStorageKey] == mapArtworkDownloaded,
+    );
   }
 }

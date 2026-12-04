@@ -40,7 +40,7 @@ void main() {
       RuntimeArtworkAvailability.current,
     );
     final updating = b.plan.maps['customs']!;
-    final before = await store.resolve(updating, bundled: false);
+    final before = await store.resolve(updating);
     final oldId = before.generation!.identity;
     expect(before.availability, RuntimeArtworkAvailability.earlier);
     await before.generation!.close();
@@ -76,7 +76,7 @@ void main() {
     expect(await started, RuntimeArtworkRun.stopped);
     expect(seen.where((url) => url.host == 'assets.tarkov.dev'), hasLength(1));
     final reopened = RuntimeArtworkStore(profile);
-    final kept = await reopened.resolve(updating, bundled: false);
+    final kept = await reopened.resolve(updating);
     expect(kept.generation!.identity, oldId);
     expect(kept.availability, RuntimeArtworkAvailability.earlier);
     await kept.generation!.close();
@@ -141,10 +141,7 @@ void main() {
     final canonical = File('${store.cacheDirectory.path}/${blank.sha256}');
     expect(fixtureSha(await canonical.readAsBytes()), blank.png!.fileSha256);
     expect(requested.where((uri) => uri == blank.uri), hasLength(1));
-    final installed = (await store.resolve(
-      customs,
-      bundled: false,
-    )).generation!;
+    final installed = (await store.resolve(customs)).generation!;
     final tile = installed.outputs.keys.firstWhere(
       (path) => path.startsWith('artwork/'),
     );
@@ -275,7 +272,7 @@ Future<RuntimeArtworkAvailability> _availability(
   RuntimeArtworkStore store,
   RuntimeArtworkMap map,
 ) async {
-  final choice = await store.resolve(map, bundled: false);
+  final choice = await store.resolve(map);
   await choice.generation?.close();
   return choice.availability;
 }

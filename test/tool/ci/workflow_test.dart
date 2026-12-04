@@ -187,13 +187,54 @@ void main() {
   test('the map pack check runs after test and before the release build, '
       'with no env or condition', () {
     final check = gateIndex('mise run maps:check');
-    expect(check, gateIndex('mise run test') + 1);
+    expect(check, greaterThan(gateIndex('mise run test')));
     expect(check, lessThan(gateIndex('mise run build:release')));
     expect(run(steps[check]), 'mise run maps:check');
     expect(steps[check]['name'], 'Map pack check');
     expect(steps[check], isNot(contains('env')));
     expect(steps[check], isNot(contains('if')));
     expect(steps[check], isNot(contains('continue-on-error')));
+  });
+
+  test('map inputs restore from reviewed source and PNG pins; only default-branch CI saves', () {
+    final restore = steps.indexWhere((step) => step['id'] == 'map-sources');
+    final save = steps.indexWhere(
+      (step) =>
+          step['name'] == 'Save verified map sources on the default branch',
+    );
+    final check = gateIndex('mise run maps:check');
+    expect(restore, isNonNegative);
+    expect(restore, lessThan(check));
+    expect(save, greaterThan(gateIndex('mise run ci:qualification')));
+    final restored = steps[restore];
+    final saved = steps[save];
+    expect(usesAction(restored, 'actions/cache/restore'), isTrue);
+    expect(usesAction(saved, 'actions/cache/save'), isTrue);
+    final inputs = asMap(restored['with']);
+    expect(inputs['path'], '.dart_tool/maps/sources-v1');
+    expect(
+      inputs['key'],
+      allOf(
+        contains('evidence/sources.json'),
+        contains('runtime-png-pins.json'),
+      ),
+    );
+    expect(inputs['restore-keys'], 'targrid-map-sources-v1-');
+    expect(asMap(saved['with'])['path'], inputs['path']);
+    expect(
+      asMap(saved['with'])['key'],
+      contains('map-sources.outputs.cache-primary-key'),
+    );
+    expect(
+      saved['if'],
+      allOf(
+        contains("inputs.release_tag == ''"),
+        contains("github.event_name == 'push'"),
+        contains(
+          "github.ref == format('refs/heads/{0}', github.event.repository.default_branch)",
+        ),
+      ),
+    );
   });
 
   test('the package step sets no env and has no condition', () {
@@ -269,8 +310,8 @@ void main() {
     expect(run(steps[sums]), contains('build/release/SHA256SUMS.txt'));
     expect(run(steps[sums]), contains('sums_sha256='));
     expect(steps[sums]['if'], releaseOnly);
-    // Only the four release-mode steps carry a condition; every gate, cache
-    // and the install is unconditional, so release and CI run identical gates.
+    // Only the four release-mode steps and default-branch cache save carry
+    // conditions. Release and CI run identical gates.
     final conditional = {
       for (final (i, s) in steps.indexed)
         if (s.containsKey('if')) i,
@@ -278,6 +319,9 @@ void main() {
     expect(conditional, {
       steps.indexWhere(isGuard),
       gateIndex(verifyTag),
+      steps.indexWhere(
+        (s) => s['name'] == 'Save verified map sources on the default branch',
+      ),
       sums,
       upload,
     });
@@ -413,12 +457,15 @@ void main() {
     expect(seen, isPositive);
   });
 
-  test('caches hold only the mise downloads and the vision inputs keyed by '
-      'their pins, never build output', () {
+  test('caches hold input downloads, never build output', () {
     final cacheSteps = steps
         .where((s) => '${s['uses'] ?? ''}'.startsWith('actions/cache'))
         .toList();
-    expect(cacheSteps, hasLength(2), reason: 'one restore, one save');
+    expect(
+      cacheSteps,
+      hasLength(4),
+      reason: 'restore and save for vision and maps',
+    );
     final restore = steps.indexWhere(
       (s) => usesAction(s, 'actions/cache/restore'),
     );
@@ -429,6 +476,10 @@ void main() {
     expect(save, lessThan(gateIndex('mise run ci:qualification')));
     expect(restore, lessThan(gateIndex('mise run build:release')));
     for (final step in cacheSteps) {
+      if (step['id'] == 'map-sources' ||
+          step['name'] == 'Save verified map sources on the default branch') {
+        continue;
+      }
       final inputs = asMap(step['with']);
       expect(inputs['path'], '.dart_tool/blackgrid_vision_inputs');
       expect(

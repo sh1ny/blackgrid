@@ -11,6 +11,7 @@ import '../../tool/maps/prepare.dart' show runPrepare;
 String _lock(Iterable<String> skip) {
   const versions = {
     'xml': '6.6.1',
+    'archive': '4.7.1',
     'image': '4.12.0',
     'vector_graphics_compiler': '1.3.4',
     'vector_graphics': '1.2.5',
@@ -35,13 +36,15 @@ String _lock(Iterable<String> skip) {
 
 void main() {
   group('toolchainFromLock', () {
-    test('complete lock returns the five resolved versions', () {
+    test('complete lock returns encoder and renderer provenance', () {
       expect(toolchainFromLock(_lock(const [])), {
         'xml': '6.6.1',
+        'archive': '4.7.1',
         'image': '4.12.0',
         'vector_graphics_compiler': '1.3.4',
         'vector_graphics': '1.2.5',
         'vector_graphics_codec': '1.1.13',
+        'dart': Platform.version.split(' ').first,
       });
     });
 

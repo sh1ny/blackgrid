@@ -12,10 +12,13 @@ import 'map_workspace.dart';
 /// status lives in Settings under Diagnostics.
 class MapScreen extends StatelessWidget {
   /// Creates the screen for [services].
-  const MapScreen({super.key, required this.services});
+  const MapScreen({super.key, required this.services, this.onOpenMapsSettings});
 
   /// The services whose map and settings the screen shows.
   final AppServices services;
+
+  /// Opens the settings that can download a missing map.
+  final VoidCallback? onOpenMapsSettings;
 
   @override
   Widget build(BuildContext context) => Column(
@@ -28,7 +31,10 @@ class MapScreen extends StatelessWidget {
         // longer sat beside the map (map_viewport_test).
         child: Semantics(
           container: true,
-          child: MapWorkspace(services: services),
+          child: MapWorkspace(
+            services: services,
+            onOpenMapsSettings: onOpenMapsSettings,
+          ),
         ),
       ),
       ListenableBuilder(

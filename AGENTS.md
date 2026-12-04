@@ -42,10 +42,12 @@ These rules apply to every agent that writes or changes Dart, including subagent
 
 ## Map pack toolchain upgrades
 
-Applies when a change touches `vector_graphics`, `vector_graphics_compiler`, `vector_graphics_codec`, `image` or `xml` in `pubspec.yaml` or `pubspec.lock`, such as the weekly dependency update.
+Applies when a change touches `vector_graphics`, `vector_graphics_compiler`, `vector_graphics_codec`, `image`, `xml`, `archive` or the Dart SDK, including Flutter upgrades.
 
+- `maps:check`, `maps:rebuild` and `maps:artwork:refresh` can fetch pinned inputs. On a developer machine, run the gaming check before using any command that can make those requests. Use `maps:check -- --cache-only` to require existing, verified inputs without HTTP.
 - After the change, run `mise run test` and `mise run maps:check`.
 - If both pass, nothing else is needed. The PR may quote the `Map pack <id> reproduced byte-identically with ...` line that `maps:check` prints as proof.
-- If `maps:check` fails, run `mise run maps:rebuild`. Commit the new generation together with `assets/maps/active.json`, `pubspec.yaml` and the deleted old generation. This is a regeneration step like build_runner, not a code change.
+- An encoder pin mismatch requires a separately reviewed encoder migration, not `maps:rebuild`. The original file and pixel pins remain unchanged; independently prove that the new canonical encoding preserves the reviewed pixels.
+- For a reproducible-source failure that calls for `maps:rebuild`, regenerate the pack and commit the new metadata generation with `assets/maps/active.json`, `pubspec.yaml` and the deleted old generation. Do not commit the cache.
 - If the rebuild prints `Artwork changed`, mark the PR "artwork changed: owner check" in its summary and include the per-map summary the rebuild printed. The owner then checks only those maps in the app before merge. Record that check as unverified until the owner reports it.
-- A codec-format test failure (`test/maps/vector_format_test.dart`) also needs `preparedVectorCodecFormat` updated in the same change, before `mise run maps:rebuild`.
+- An incompatible codec or preparation version needs a separately reviewed compatibility plan before changing the app or the download plan.

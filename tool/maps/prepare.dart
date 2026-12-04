@@ -1,9 +1,19 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
+import 'package:targrid/application/output_path_guard.dart';
+import 'package:targrid/data/conditional_download.dart';
+import 'package:targrid/maps/downloaded_map_pack.dart';
+import 'package:targrid/maps/runtime_artwork_cache.dart';
+import 'package:targrid/maps/runtime_artwork_plan.dart'
+    show runtimeArtworkControlLimit;
 
 import 'calibration.dart';
 import 'pack.dart';
+import 'pinned_artwork.dart';
+import 'reviewed_artwork.dart';
 
 import 'package:targrid/maps/live_map_normalizer.dart' show canonicalJson;
 
@@ -15,142 +25,39 @@ const usage = '''Independent offline map preparation (standalone Dart)
   dart run tool/maps/prepare.dart validate --candidate <compiled-directory>
   dart run tool/maps/prepare.dart promote --candidate <compiled-directory> --packs <pack-root>
   dart run tool/maps/prepare.dart assets --packs <repo-relative-pack-root>
-  dart run tool/maps/prepare.dart check --packs <pack-root>
+  dart run tool/maps/prepare.dart check --packs <pack-root> [--cache-only]
   dart run tool/maps/prepare.dart refresh --packs <repo-relative-pack-root> --pubspec <pubspec.yaml> [--reviewed-floor-order]
-  dart run tool/maps/prepare.dart artwork-refresh --packs <repo-relative-pack-root> --pubspec <pubspec.yaml> --stage <fresh-directory> [--reviewed-calibration-update]
-  dart run tool/maps/prepare.dart artwork-publish --candidate <staged-directory> --packs <repo-relative-pack-root> --pubspec <pubspec.yaml>
+  dart run tool/maps/prepare.dart artwork-refresh --packs <repo-relative-pack-root> --pubspec <pubspec.yaml> --stage <fresh-directory> [--reviewed <json>] [--reviewed-calibration-update] [--reviewed-source-update]
+  dart run tool/maps/prepare.dart artwork-publish --candidate <staged-directory> --packs <repo-relative-pack-root> --pubspec <pubspec.yaml> [--reviewed <json>] [--reviewed-calibration-update] [--reviewed-source-update]
 
-Preparation v4 requires the complete canonical inventory:
-factory, customs, woods, shoreline, interchange, thelab, reserve, lighthouse,
-streetsoftarkov, groundzero, terminal, icebreaker and labyrinth. Every map
-carries a `labels` list (empty when its metadata has none): the place names of
-the frozen interactive metadata with their floors, assigned from a reviewed
-height-band table. Validation derives them again from the candidate's own
-evidence/metadata/maps.json and requires them to match.
-Artwork, metadata, marker/task/trader dictionaries, translations and published
-terms are acquired into a fresh hash-locked raw generation. Source IDs are not
-selector aliases: Labs uses the-lab, Streets streets-of-tarkov, Ground Zero
-ground-zero and Labyrinth the-labyrinth upstream.
+The active v5 download plan carries metadata, source identities and hashes,
+not artwork. check and refresh rehash cached inputs and fetch missing or
+damaged pinned sources with the same admission rules as the app. A PNG
+equivalent must match both the reviewed pixel hash and canonical file pin;
+SVGs and vectors must match exact hashes. check --cache-only forbids HTTP.
+check proves every canonical PNG pin even on a warm cache, and compares the
+reproduced manifest excluding toolchain provenance. Encoder drift requires a
+separately reviewed encoder migration; it is not fixed by maps:rebuild.
 
-The selected SVGs use their original source viewBox, ordered floor groups and
-publisher-declared attachments. Labs retains the original 2800-square display
-frame, revision-one pins and the 256/175 display-to-native pixel conversion.
-Icebreaker retains its original 4096-square frame and all 16 floor grids.
-Customs and Reserve use tarkov.dev's default Abstract rendition: the publisher
-SVG, with the tile-only floors (Customs fourth, Reserve second-through-fifth)
-packaged as raster overlays in their own z4 tile frame and placed over the SVG
-through the shared metadata transform. The SVG frame is the original
-revision-zero pin basis, so stored pin coordinates are unchanged.
-Ground Zero packages all four metadata-declared alternative raster grids; they
-are not embedded SVG overlays and are not painted twice. Labyrinth uses the
-actual interactive tiled backing; its selected metadata declares no SVG wrapper.
+refresh uses active reviewed pins, calibration and frozen metadata, publishes
+only validated controls, and rewrites pubspec.yaml. --reviewed-floor-order
+permutes reviewed floors without changing raster paint order. For six-source
+metadata renewal, derive FrozenInputs.withMetadata from the verified baseline
+and call refreshActive(metadataInputs: ...); the preservation gate rejects
+any drift outside those six reviewed source inputs and their derived records.
 
-Unknown floors, source/frame/calibration changes, unsafe or non-local
-references, missing paint targets and missing or malformed raster dependencies
-fail explicitly. A <use> whose target is one of the known publisher-deleted
-symbols (Customs path493, Streets stairs) is dropped, matching browser
-rendering; any other missing symbol fails and none is synthesized. No partial
-inventory or uncompiled-vector promotion is supported. Acquisition alone is
-not evidence of source closure or independent placement/redistribution
-qualification.
+artwork-refresh builds a fresh art-free stage without modifying the active
+pack. It uses the active sources unless given independently reviewed
+replacements. The six frozen runtime marker sources are always retained.
+artwork-publish independently derives the expected candidate and compares
+the exact staged controls and output oracle before publishing a checked copy.
+Use the same review flags on both commands. Writers refuse interrupted
+promotion state and report which changes took effect before a failure.
 
-acquire downloads the complete raw inventory for offline rebuilds;
-artwork-refresh selectively downloads current reviewed artwork sources and
-builds a fresh non-publishing candidate. normalize preserves dependency-closed
-source SVG and native effect metadata without compiler execution. compile is a
-separate step that compiles the normalized vectors.
-rebuild performs normalize+compile offline with the reviewed configuration
-context. check and refresh rebuild offline from the exact frozen inputs and
-builder context carried by the verified active generation:
-`mise run maps:rebuild` does not download fresh metadata. Each step reads
-pubspec.lock once, before any write, and records the resolved xml, image,
-vector_graphics_compiler, vector_graphics and vector_graphics_codec versions
-as the manifest toolchain; compile replaces the normalize-time record. Every
-vector is compiled twice and a build fails when the two outputs differ.
-validate/promote bind canonical vector component paths and actual compiled
-payloads to dependency-closed source SVGs: validation recompiles every vector
-from its evidence and requires identical bytes, and every payload header must
-match the manifest's vectorCodecFormat. Validation requires preparation v5
-with floor extents and vectorCodecFormat. Offline refresh can rebuild a
-verified active v4 generation into v5; validation does not accept v4 candidates.
-Preparation v5 preserves v2's content-addressed original PNG witnesses for transparent tiles;
-empty records are decoded and hash-bound just like visible tiles, not inferred
-from byte size or trusted from the manifest. Crops must remain wholly inside
-the unchanged original artwork frame. New rebuilds require a complete
-inventory; old raw partial inputs do not silently become complete candidates.
-promote atomically replaces only active.json. refresh keeps only the active
-generation. No command mutates an active version.
-check rebuilds the active generation offline from the inputs it carries, into
-a system temp folder that is always deleted, and succeeds only when every file
-and manifest value matches except the recorded toolchain. It fails before
-anything else when an interrupted promotion left active.next.json or a
-versions/.<id>.staging folder. A mismatch ends with the instruction to run
-mise run maps:rebuild.
-The CLI's refresh rebuilds the active generation from its carried inputs; it
-does not acquire a new source snapshot. The --reviewed-floor-order flag
-adopts only the bottom-to-top order from the reviewed lists, with the same
-map and floor IDs and the same raster paint order. This mode requires the
-current pack format. It leaves every floor record and other source unchanged.
-Publish the floor-order refresh before staging any separate artwork update.
-
-The separate artwork-refresh operation
-retains the verified generation's six regular-mode snapshots while acquiring
-only reviewed metadata, primary vector sources, the five locked terms documents
-and raster resources, then builds a compiled non-publishing candidate and
-prints changed maps, floors, files and manifest values. Exact source URLs and
-hashes come from reviewed configuration; repository revisions and provenance
-are recorded where available. The mutable website has no invented revision.
-Reviewed calibration supplies exact raster resource URLs; acquired raster
-hashes establish candidate integrity, not prior-byte approval. By default the
-reviewed calibration must match the generation. The explicit
-`--reviewed-calibration-update` option selects and freezes current reviewed
-calibration, which still must reconcile and pass geometry, frame, floor,
-dependency and marker-ownership validation. The stage directory must be new;
-acquisition scratch is removed on exit, while a candidate left by a later
-build failure is kept for diagnosis. Use another fresh stage directory on
-retry. Nothing is published, and the active pointer and pubspec are untouched.
-An explicit `artwork-publish --candidate <dir> --packs <root> --pubspec <file>`
-verifies the current active generation and every candidate output and frozen
-source, checks locked sources against current reviewed URLs, hashes, repository
-revisions and provenance, and checks raster source URLs against current reviewed
-calibration. It prints the comparison with the current baseline and publishes
-that exact candidate without rebuilding. The operator retains the candidate
-after success or failure. Serialize every writer to a pack root, including
-`refresh`, `artwork-publish` and bare `promote`; this check is not a lock and
-cannot prevent concurrent writes. Failures name whether the pointer, pubspec,
-pruning or candidate cleanup took effect. Inspect the reported state before
-retrying; after a pointer switch, use the existing recovery guidance rather than
-assuming the command succeeded. `promote --candidate ... --packs ...` remains a
-pointer-only operation and does not update `pubspec.yaml` or prune generations.
-
-The report is not proof of human review. When anything other than the toolchain
-record changes—including artwork, metadata, manifest or evidence-only changes—
-the existing before-merge owner check remains the operator's responsibility.
-A true no-change or toolchain-only outcome needs no owner check; automated
-command success does not create a new review gate.
-An explicit metadata renewal is an apply-time staged operation through
-`refreshActive(metadataInputs: ...)`: verify
-the active generation, acquire only the six fixed regular-mode REST responses
-into a fresh stage, then derive `FrozenInputs.withMetadata` from the committed
-generation-backed build-read closure. The derived index changes only those six
-hashes; all other carried and missing source behavior stays unchanged, so
-unused historical index entries are not materialized and artwork is not
-fetched. Do not use `acquire` for this boundary or add a refresh CLI flag.
-The existing refresh owner verifies the baseline and source closure, rebuilds
-with the generation's frozen calibration, source lock and exact NOTICE.txt
-bytes, validates every map, then rejects any changed preserved output or
-reviewed marker floor assignment before it prints the report or promotes.
-
-The publication refresh paths fail first on an incomplete pubspec.lock, an
-interrupted promotion or missing/duplicated/misordered pubspec markers. After
-validation, the existing owner reports changed maps and requires the owner to
-check them before merge, rewrites the pubspec lines between the "BEGIN/END
-generated map pack assets" markers, promotes the candidate, prunes superseded generations
-and removes the candidate. A failure after rebuilding starts keeps and names
-the candidate; follow its reported recovery state rather than deleting it or
-retrying blindly. Run the offline CLI refresh as mise run maps:rebuild.
-assets prints the complete pubspec assets section for the promoted generation;
-Flutter directory declarations do not recursively include nested tiles.
+The raw acquire, normalize, compile, rebuild and promote commands are for
+private materialized fixtures and source work. Bare promote switches only a
+private pack's pointer; it cannot overwrite an active downloaded-art pack.
+assets prints the exact file declarations for the active pack.
 ''';
 
 Future<void> main(List<String> arguments) async {
@@ -180,15 +87,38 @@ Future<void> runPrepare(
       toolchainFromLock(await File(lockPath).readAsString());
   final command = arguments.first;
   final values = <String, String>{};
+  final artworkCommand =
+      command == 'artwork-refresh' || command == 'artwork-publish';
+  String? reviewPath;
   var reviewedCalibrationUpdate = false;
+  var reviewedSourceUpdate = false;
   var reviewedFloorOrder = false;
+  var cacheOnly = false;
   var i = 1;
   while (i < arguments.length) {
     final key = arguments[i];
-    if (key == '--reviewed-calibration-update') {
-      if (command != 'artwork-refresh' || reviewedCalibrationUpdate) {
+    if (key == '--cache-only') {
+      if (command != 'check' || cacheOnly) {
+        throw const FormatException('--cache-only is valid once on check');
+      }
+      cacheOnly = true;
+      i++;
+      continue;
+    }
+    if (key == '--reviewed-source-update') {
+      if (!artworkCommand || reviewedSourceUpdate) {
         throw const FormatException(
-          '--reviewed-calibration-update is valid once on artwork-refresh',
+          '--reviewed-source-update is valid once on artwork staging or publication',
+        );
+      }
+      reviewedSourceUpdate = true;
+      i++;
+      continue;
+    }
+    if (key == '--reviewed-calibration-update') {
+      if (!artworkCommand || reviewedCalibrationUpdate) {
+        throw const FormatException(
+          '--reviewed-calibration-update is valid once on artwork staging or publication',
         );
       }
       reviewedCalibrationUpdate = true;
@@ -203,6 +133,19 @@ Future<void> runPrepare(
       }
       reviewedFloorOrder = true;
       i++;
+      continue;
+    }
+    if (key == '--reviewed') {
+      if (!artworkCommand ||
+          reviewPath != null ||
+          i + 1 >= arguments.length ||
+          arguments[i + 1].startsWith('--')) {
+        throw const FormatException(
+          '--reviewed takes one independent JSON file on artwork staging or publication',
+        );
+      }
+      reviewPath = arguments[i + 1];
+      i += 2;
       continue;
     }
     if (i + 1 >= arguments.length ||
@@ -230,6 +173,32 @@ Future<void> runPrepare(
       'Required arguments for $command: ${required.join(' ')}',
     );
   }
+  Future<ReviewedArtwork?> readReview() async {
+    if (reviewPath case final path?) {
+      final candidate = values['--candidate'] ?? values['--stage']!;
+      final unsafe = unsafeOutputReason(
+        path,
+        protectedDirectories: [candidate, values['--packs']!],
+      );
+      if (unsafe != null) {
+        throw FormatException(
+          'Review must be independent of staged and active files: $unsafe',
+        );
+      }
+      return ReviewedArtwork.parse(
+        jsonDecode(
+          utf8.decode(
+            await readBoundedArtworkFile(
+              File(path),
+              limit: runtimeArtworkControlLimit,
+            ),
+          ),
+        ),
+      );
+    }
+    return null;
+  }
+
   switch (command) {
     case 'acquire':
       await acquireInputs(Directory(values['--raw']!));
@@ -256,9 +225,18 @@ Future<void> runPrepare(
     case 'validate':
       await validateCandidate(Directory(values['--candidate']!));
     case 'promote':
+      final packs = Directory(values['--packs']!);
+      if (await File('${packs.path}/active.json').exists()) {
+        final active = await verifyCommittedGeneration(packs);
+        if (active.manifest[mapArtworkStorageKey] == mapArtworkDownloaded) {
+          throw const FormatException(
+            'Use artwork-publish for a downloaded-art pack',
+          );
+        }
+      }
       final version = await promoteCandidate(
         Directory(values['--candidate']!),
-        Directory(values['--packs']!),
+        packs,
       );
       stdout.write(
         canonicalJson({
@@ -271,6 +249,7 @@ Future<void> runPrepare(
         await checkActive(
           Directory(values['--packs']!),
           toolchain: await readToolchain(),
+          artworkInputs: PinnedArtworkInputs(cacheOnly: cacheOnly),
         ),
       );
     case 'refresh':
@@ -293,18 +272,30 @@ Future<void> runPrepare(
       );
       stdout.writeln('Map pack ${result.id} is now active.');
     case 'artwork-publish':
-      final result = await publishStagedCandidate(
-        Directory(values['--candidate']!),
-        Directory(values['--packs']!),
-        File(values['--pubspec']!),
-        assetRoot: values['--packs']!,
-        reviewedContext: MapBuildContext.reviewedConfiguration(),
-      );
-      stdout.writeln(
-        'Published candidate ${result.id}; staged candidate retained at '
-        '${values['--candidate']}.',
-      );
+      final review = await readReview();
+      final client = http.Client();
+      try {
+        final result = await publishStagedCandidate(
+          Directory(values['--candidate']!),
+          Directory(values['--packs']!),
+          File(values['--pubspec']!),
+          assetRoot: values['--packs']!,
+          reviewedContext: MapBuildContext.reviewedConfiguration(),
+          toolchain: await readToolchain(),
+          review: review,
+          reviewedCalibrationUpdate: reviewedCalibrationUpdate,
+          reviewedSourceUpdate: reviewedSourceUpdate,
+          fetch: (uri) => _fetchNonArt(client, uri),
+        );
+        stdout.writeln(
+          'Published candidate ${result.id}; staged candidate retained at '
+          '${values['--candidate']}.',
+        );
+      } finally {
+        client.close();
+      }
     case 'artwork-refresh':
+      final review = await readReview();
       final client = http.Client();
       try {
         final result = await stageArtworkRefresh(
@@ -314,19 +305,9 @@ Future<void> runPrepare(
           toolchain: await readToolchain(),
           reviewedContext: MapBuildContext.reviewedConfiguration(),
           reviewedCalibrationUpdate: reviewedCalibrationUpdate,
-          fetch: (uri) async {
-            final response = await client.get(
-              uri,
-              headers: {'User-Agent': mapPreparationUserAgent, 'Accept': '*/*'},
-            );
-            if (response.statusCode != 200) {
-              throw HttpException(
-                'Required source returned HTTP ${response.statusCode}',
-                uri: uri,
-              );
-            }
-            return response.bodyBytes;
-          },
+          reviewedSourceUpdate: reviewedSourceUpdate,
+          review: review,
+          fetch: (uri) => _fetchNonArt(client, uri),
         );
         stdout.writeln('Candidate: ${result.candidate.path}');
         for (final line in result.report.lines) {
@@ -363,4 +344,17 @@ Future<void> runPrepare(
         stdout.writeln(line);
       }
   }
+}
+
+Future<Uint8List> _fetchNonArt(http.Client client, Uri uri) async {
+  final result = await fetchConditionalBytes(
+    client,
+    uri,
+    maxBytes: runtimeArtworkControlLimit,
+    timeout: const Duration(seconds: 30),
+    accept: '*/*',
+    acceptEncoding: 'identity',
+    userAgent: mapPreparationUserAgent,
+  );
+  return (result as DownloadedBody).response.bodyBytes;
 }

@@ -17,7 +17,7 @@ class RuntimeMapArtworkController extends ChangeNotifier {
     required this._installer,
     required this._maps,
     Future<RuntimeArtworkPlan> Function()? loadPlan,
-  }) : _loadPlan = loadPlan ?? _loadBundledPlan {
+  }) : _loadPlan = loadPlan ?? _loadReleasePlan {
     _maps.addListener(_reapRetiredSources);
   }
 
@@ -31,11 +31,11 @@ class RuntimeMapArtworkController extends ChangeNotifier {
   final _rejectedLocal = <String>{};
   final _progress = <String, RuntimeArtworkProgress>{};
   final _released = <Future<void>>{};
-  PreparedMapPack? _bundle;
   Future<RuntimeArtworkPlan>? _plan;
   Future<void>? _opening;
   Future<void>? _running;
   String? _message;
+  bool _checkingSaved = false;
   bool _installStopped = false;
   int _observedArtwork = 0;
   bool _offeredPrompt = false;
@@ -59,10 +59,11 @@ class RuntimeMapArtworkController extends ChangeNotifier {
 
   /// The artwork the player can use while a map is prepared.
   RuntimeArtworkAvailability availabilityFor(String mapId) =>
-      _availability[mapId] ??
-      (_bundle?.byId.containsKey(mapId) == true
-          ? RuntimeArtworkAvailability.bundled
-          : RuntimeArtworkAvailability.unavailable);
+      _availability[mapId] ?? RuntimeArtworkAvailability.unavailable;
+
+  /// Whether startup is still checking the saved artwork for this map.
+  bool checkingSaved(String mapId) =>
+      _checkingSaved && !_availability.containsKey(mapId);
 
   /// Whether a published file generation failed verification for this map.
   bool rejectedLocal(String mapId) => _rejectedLocal.contains(mapId);
@@ -71,8 +72,9 @@ class RuntimeMapArtworkController extends ChangeNotifier {
   Future<void> open() => _opening ??= _open();
 
   Future<void> _open() async {
-    _bundle = _maps.pack;
-    if (_closed || _bundle == null) return;
+    if (_closed || _maps.pack == null) return;
+    _checkingSaved = true;
+    _notify();
     try {
       if (!await _store.hasLocalArtwork()) return;
       final plan = await _releasePlan();
@@ -83,6 +85,7 @@ class RuntimeMapArtworkController extends ChangeNotifier {
     } on Exception {
       _message = 'Saved map artwork could not be opened.';
     } finally {
+      _checkingSaved = false;
       _notify();
     }
   }
@@ -173,11 +176,7 @@ class RuntimeMapArtworkController extends ChangeNotifier {
     bool expectCurrent = false,
   }) async {
     if (_closed) return;
-    final bundled = _bundle?.byId[id];
-    final choice = await _store.resolve(
-      plan.maps[id]!,
-      bundled: bundled != null,
-    );
+    final choice = await _store.resolve(plan.maps[id]!);
     final generation = choice.generation;
     if (_closed) {
       await generation?.close();
@@ -188,7 +187,7 @@ class RuntimeMapArtworkController extends ChangeNotifier {
     } else {
       _rejectedLocal.remove(id);
     }
-    PreparedMap? candidate = bundled;
+    PreparedMap? candidate;
     if (generation == null) {
       _wanted.remove(id);
     } else {
@@ -277,7 +276,7 @@ class RuntimeMapArtworkController extends ChangeNotifier {
 
 // AssetBundle stays on the UI isolate; only checked control documents are
 // transferred, and the large JSON decode and plan construction run off it.
-Future<RuntimeArtworkPlan> _loadBundledPlan() async {
+Future<RuntimeArtworkPlan> _loadReleasePlan() async {
   final requests = ReceivePort();
   final receive = requests.sendPort;
   final subscription = requests.listen((request) async {

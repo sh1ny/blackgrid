@@ -1,0 +1,7 @@
+# Proof inputs
+
+The active baseline is `61e9616110fc14be4f9381a2270bdcb8f7b0229fbec9faaff91e25ba2ac4c2d8`. The archived `add-runtime-map-art/evidence/verification.md` records that the production audit admitted 1,068 exact sources and 118 authorized PNG encodings over the production HTTP path. Its all-original release-mode run reproduced 1,296 output paths across all 13 maps. These are baseline observations, not results from this branch's new tools.
+
+The tracked source and image listing includes raw SVG evidence, prepared SVG and vector files, PNG tiles and witnesses, and the Map screenshots called out in the design. Separate app and marker icons, synthetic test inputs, screenshot-free attribution and the cropped first-run dialog and Maps progress fixtures do not authorize any map artwork in the bundle.
+
+Before shipping, run `mise run maps:check` with a cold source cache and again with the verified cache. Record actual representation counts and encoder proof. Run `mise run build:release`, which invokes `bundle:check`, and the targeted negative bundle cases; check the real bundle's retained plan and permitted icon inventory. A failed or unreachable pin fails closed; no pin is updated to make these checks pass. No new carrier or bundle result is claimed here.

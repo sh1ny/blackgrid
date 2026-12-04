@@ -475,6 +475,8 @@ class _BlackgridShellState extends State<BlackgridShell> {
                   MapScreen(
                     key: const PageStorageKey('map'),
                     services: widget.services,
+                    onOpenMapsSettings: () =>
+                        _openSettings(section: SettingsSection.maps),
                   ),
                   ScannerScreen(
                     key: const PageStorageKey('scanner'),
