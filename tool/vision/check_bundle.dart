@@ -1,7 +1,6 @@
 // Offline integrity check for a built Windows Release bundle (design D10).
 // Runs the steps inventory, bindings, pins, imports, runtimeVersions, notices,
-// map-marker-icons and app-icon (the executable carries the committed
-// application icon and the bundle the committed header logo), writes a JSON
+// map-marker-icons, app-icon and downloaded map controls. Writes a JSON
 // report and returns non-zero if any step failed.
 // It uses no network and never starts the app.
 import 'dart:convert';
@@ -16,6 +15,7 @@ import 'package:targrid/data/vision/marker_template.dart'
 
 import '../markers/icon_set.dart';
 import '../app_icon/ico.dart';
+import 'check_bundle_maps.dart';
 import 'make_marker_template.dart' show footprintFor;
 import 'pe.dart';
 
@@ -56,7 +56,7 @@ Options:
   --app-logo <path>   compiled header logo, default $defaultAppLogoPath
 
 Steps: inventory, bindings, pins, imports, runtimeVersions, notices,
-map-marker-icons, app-icon.
+map-marker-icons, app-icon, downloaded-map-artwork.
 Exit codes: 0 all steps passed, 1 a step failed, 2 usage or input error.
 ''';
 
@@ -138,6 +138,7 @@ BundleReport checkBundle({
   String markerManifestPath = defaultMarkerManifestPath,
   String appIconPath = defaultAppIconPath,
   String appLogoPath = defaultAppLogoPath,
+  Directory? mapPacks,
 }) {
   final inventory = _readJson(inventoryPath, 'inventory')! as Map;
   if (inventory['format'] != 1) {
@@ -419,20 +420,30 @@ BundleReport checkBundle({
   steps.add(StepResult('notices', noteFailures));
 
   // Step 7: bundled map marker icons (design D5).
-  steps.add(
-    StepResult(
-      'map-marker-icons',
-      markerIconFailures(markerManifestPath, bundleDir),
-    ),
-  );
+  final markerFailures = markerIconFailures(markerManifestPath, bundleDir);
+  steps.add(StepResult('map-marker-icons', markerFailures));
 
   // Step 8: the executable carries the committed application icon (design D5).
+  final appIcon = appIconStep(
+    bytesOf(appExecutablePath),
+    appIconPath,
+    bundledVec: bytesOf(bundledAppLogoPath),
+    vecPath: appLogoPath,
+  );
+  steps.add(appIcon);
   steps.add(
-    appIconStep(
-      bytesOf(appExecutablePath),
-      appIconPath,
-      bundledVec: bytesOf(bundledAppLogoPath),
-      vecPath: appLogoPath,
+    StepResult(
+      'downloaded-map-artwork',
+      downloadedMapBundleFailures(
+        bundleRoot: prefix,
+        entries: allFiles,
+        checkout: mapPacks ?? Directory('assets/maps'),
+        verifiedDrawing: (path) =>
+            (path == bundledAppLogoPath && appIcon.ok) ||
+            (markerFailures.isEmpty &&
+                path.startsWith('$bundledMarkerDirectory/compiled/') &&
+                path.endsWith('.vec')),
+      ),
     ),
   );
 
@@ -925,6 +936,7 @@ Future<int> runCli(
   List<String> args, {
   StringSink? out,
   StringSink? err,
+  Directory? mapPacks,
 }) async {
   final stdoutSink = out ?? stdout;
   final stderrSink = err ?? stderr;
@@ -996,6 +1008,7 @@ Future<int> runCli(
       markerManifestPath: markerIcons,
       appIconPath: appIcon,
       appLogoPath: appLogo,
+      mapPacks: mapPacks,
     );
   } on FormatException catch (e) {
     stderrSink.writeln('error: ${e.message}');
@@ -1026,7 +1039,7 @@ Future<int> runCli(
         appIcon,
         appLogo,
       ],
-      protectedDirectories: [dir.path],
+      protectedDirectories: [dir.path, mapPacks?.path ?? 'assets/maps'],
     );
     if (unsafe != null) {
       stderrSink.writeln('error: refusing report path: $unsafe');

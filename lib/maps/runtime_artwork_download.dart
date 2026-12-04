@@ -20,6 +20,19 @@ class RuntimeArtworkDownloadFailure implements Exception {
   String toString() => message;
 }
 
+/// The downloaded pixels match but their canonical encoding has drifted.
+final class RuntimeArtworkCanonicalMismatch
+    extends RuntimeArtworkDownloadFailure {
+  RuntimeArtworkCanonicalMismatch(this.path, this.original)
+    : super('$path: canonical file differs from its release pin.');
+
+  /// The logical name of the affected source.
+  final String path;
+
+  /// The reviewed original file identity.
+  final String original;
+}
+
 /// An installation-wide stop, rather than a failure isolated to one map.
 final class RuntimeArtworkDownloadStopped
     extends RuntimeArtworkDownloadFailure {
@@ -155,6 +168,8 @@ class RuntimeArtworkDownloader {
     }
     try {
       return await _canonical(bytes, png);
+    } on RuntimeCanonicalPngMismatch {
+      throw RuntimeArtworkCanonicalMismatch(source.path, source.sha256);
     } on FormatException catch (error) {
       throw RuntimeArtworkDownloadFailure('${source.path}: ${error.message}.');
     }

@@ -161,7 +161,12 @@ class MapController extends ChangeNotifier implements QuestMapSource {
   bool get loading => _loading;
   String? get error => _error;
   bool get unavailable =>
-      _pack != null && _preparedMap == null && _selectedMapId != null;
+      _pack != null &&
+      _selectedMapId != null &&
+      (_preparedMap == null || !_canReadArtwork(_preparedMap!));
+
+  bool _canReadArtwork(PreparedMap map) =>
+      _pack?.downloadedArtwork != true || map.localArtwork;
 
   /// Opens the local inventory with the caller's already-persisted selection.
   Future<void> initialize({
@@ -300,6 +305,7 @@ class MapController extends ChangeNotifier implements QuestMapSource {
     _pack = PreparedMapPack(
       version: previous.version,
       assetRoot: previous.assetRoot,
+      downloadedArtwork: previous.downloadedArtwork,
       maps: previous.maps.map((entry) => entry.id == map.id ? map : entry),
     );
     ++_artworkGeneration;
@@ -763,7 +769,10 @@ class MapController extends ChangeNotifier implements QuestMapSource {
             viewport: MapExtent(viewport.width, viewport.height),
             padding: _fitPadding,
           );
-    if (map == null || floors == null || !_hasViewport) {
+    if (map == null ||
+        !_canReadArtwork(map) ||
+        floors == null ||
+        !_hasViewport) {
       if (replacement != null && nextState != null) {
         _clearScene();
         _finishArtwork(

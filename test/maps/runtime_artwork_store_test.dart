@@ -28,66 +28,52 @@ void main() {
     store = RuntimeArtworkStore(profile);
   });
 
-  test('ignores staging and prefers current local, then current bundle, then earlier local', () async {
-    final old = a.plan.maps['factory']!;
-    final current = b.plan.maps['factory']!;
-    await Directory('${profile.path}/map-art/staging/work-interrupted')
-        .create(recursive: true);
-    expect(
-      (await store.resolve(old, bundled: true)).availability,
-      RuntimeArtworkAvailability.bundled,
-    );
-    expect(
-      (await store.resolve(old, bundled: false)).availability,
-      RuntimeArtworkAvailability.unavailable,
-    );
-    await _install(store, (
-      plan: a.plan,
-      originals: Map.of(a.originals)
-        ..removeWhere((uri, _) => !uri.path.endsWith('/factory.svg')),
-    ));
-    expect(
-      (await store.resolve(
-        a.plan.maps['customs']!,
-        bundled: true,
-      )).availability,
-      RuntimeArtworkAvailability.bundled,
-    );
-    final selected = await store.resolve(old, bundled: true);
-    expect(selected.availability, RuntimeArtworkAvailability.current);
-    final installed = selected.generation!;
-    final vec = installed.outputs.keys.firstWhere(
-      (path) => path.endsWith('.vec'),
-    );
-    expect(
-      fixtureSha(await installed.readAsset(vec)),
-      old.outputs[vec]!.originalSha256,
-    );
-    await installed.close();
-    expect(
-      (await store.resolve(current, bundled: true)).availability,
-      RuntimeArtworkAvailability.bundled,
-    );
-    final earlier = await store.resolve(current, bundled: false);
-    expect(earlier.availability, RuntimeArtworkAvailability.earlier);
-    await earlier.generation!.close();
-    await File('${installed.directory.path}/$vec').writeAsBytes([1]);
-    final rejected = await store.resolve(current, bundled: false);
-    expect(rejected.availability, RuntimeArtworkAvailability.unavailable);
-    expect(rejected.rejectedLocal, isTrue);
-    final fallback = await store.resolve(current, bundled: true);
-    expect(fallback.availability, RuntimeArtworkAvailability.bundled);
-    expect(fallback.rejectedLocal, isTrue);
-  });
+  test(
+    'ignores staging and chooses current, earlier, or unavailable local art',
+    () async {
+      final old = a.plan.maps['factory']!;
+      final current = b.plan.maps['factory']!;
+      await Directory('${profile.path}/map-art/staging/work-interrupted')
+          .create(recursive: true);
+      expect(
+        (await store.resolve(old)).availability,
+        RuntimeArtworkAvailability.unavailable,
+      );
+      await _install(store, (
+        plan: a.plan,
+        originals: Map.of(a.originals)
+          ..removeWhere((uri, _) => !uri.path.endsWith('/factory.svg')),
+      ));
+      expect(
+        (await store.resolve(a.plan.maps['customs']!)).availability,
+        RuntimeArtworkAvailability.unavailable,
+      );
+      final selected = await store.resolve(old);
+      expect(selected.availability, RuntimeArtworkAvailability.current);
+      final installed = selected.generation!;
+      final vec = installed.outputs.keys.firstWhere(
+        (path) => path.endsWith('.vec'),
+      );
+      expect(
+        fixtureSha(await installed.readAsset(vec)),
+        old.outputs[vec]!.originalSha256,
+      );
+      await installed.close();
+      final earlier = await store.resolve(current);
+      expect(earlier.availability, RuntimeArtworkAvailability.earlier);
+      await earlier.generation!.close();
+      await File('${installed.directory.path}/$vec').writeAsBytes([1]);
+      final rejected = await store.resolve(current);
+      expect(rejected.availability, RuntimeArtworkAvailability.unavailable);
+      expect(rejected.rejectedLocal, isTrue);
+    },
+  );
 
   test(
     'a failed directory rename leaves the last good map published',
     () async {
       await _install(store, a);
-      final old = (await store.resolve(
-        a.plan.maps['factory']!,
-        bundled: false,
-      )).generation!;
+      final old = (await store.resolve(a.plan.maps['factory']!)).generation!;
       final previous = old.identity;
       await old.close();
       var attempted = false;
@@ -106,7 +92,7 @@ void main() {
       expect(attempted, isTrue);
       expect(run, RuntimeArtworkRun.stopped);
       final retained = await RuntimeArtworkStore(profile)
-          .resolve(b.plan.maps['factory']!, bundled: false);
+          .resolve(b.plan.maps['factory']!);
       expect(retained.availability, RuntimeArtworkAvailability.earlier);
       expect(retained.generation!.identity, previous);
       await retained.generation!.close();
@@ -125,7 +111,7 @@ void main() {
       a,
       overrides: {blank.uri: testRgbaPng(Uint8List(256 * 256 * 4)..[0] = 100)},
     );
-    final choice = await store.resolve(map, bundled: true);
+    final choice = await store.resolve(map);
     expect(choice.availability, RuntimeArtworkAvailability.current);
     final local = choice.generation!;
     final file = File('${local.directory.path}/receipt.json');
@@ -136,15 +122,15 @@ void main() {
     receipt['sha256'] = fixtureSha(utf8.encode(canonicalJson(payload)));
     await file.writeAsString(jsonEncode(receipt));
     expect(
-      (await store.resolve(map, bundled: true)).availability,
-      RuntimeArtworkAvailability.bundled,
+      (await store.resolve(map)).availability,
+      RuntimeArtworkAvailability.unavailable,
     );
   });
 
   test('a validly sealed receipt cannot opt into an unsupported preparation format', () async {
     final map = a.plan.maps['factory']!;
     await _install(store, a);
-    final local = (await store.resolve(map, bundled: false)).generation!;
+    final local = (await store.resolve(map)).generation!;
     final file = File('${local.directory.path}/receipt.json');
     await local.close();
     final receipt = jsonDecode(await file.readAsString()) as Map;
@@ -153,7 +139,7 @@ void main() {
     receipt['sha256'] = fixtureSha(utf8.encode(canonicalJson(payload)));
     await file.writeAsString(jsonEncode(receipt));
     expect(
-      (await store.resolve(map, bundled: false)).availability,
+      (await store.resolve(map)).availability,
       RuntimeArtworkAvailability.unavailable,
     );
   });
@@ -162,10 +148,7 @@ void main() {
     'an old generation leased by a different process cannot be pruned',
     () async {
       await _install(store, a);
-      final first = (await store.resolve(
-        a.plan.maps['factory']!,
-        bundled: false,
-      )).generation!;
+      final first = (await store.resolve(a.plan.maps['factory']!)).generation!;
       final lockPath =
           '${profile.path}/map-art/leases/factory/${first.identity}.lock';
       await first.close();
@@ -183,10 +166,7 @@ void main() {
         expect(signal, 'locked');
         await _install(store, b);
         await _install(store, c);
-        final chosen = await store.resolve(
-          c.plan.maps['factory']!,
-          bundled: false,
-        );
+        final chosen = await store.resolve(c.plan.maps['factory']!);
         expect(chosen.availability, RuntimeArtworkAvailability.earlier);
         await chosen.generation!.close();
         expect(await first.directory.exists(), isTrue);
@@ -196,10 +176,7 @@ void main() {
         expect(await process.exitCode, 0, reason: await errors);
       }
       await _install(store, c);
-      final current = await store.resolve(
-        c.plan.maps['factory']!,
-        bundled: false,
-      );
+      final current = await store.resolve(c.plan.maps['factory']!);
       expect(current.availability, RuntimeArtworkAvailability.current);
       await current.generation!.close();
       expect(await first.directory.exists(), isFalse);
@@ -246,10 +223,7 @@ void main() {
             );
         expect(result, RuntimeArtworkRun.complete);
         expect(failed, ['factory']);
-        final customs = await store.resolve(
-          c.plan.maps['customs']!,
-          bundled: false,
-        );
+        final customs = await store.resolve(c.plan.maps['customs']!);
         expect(customs.availability, RuntimeArtworkAvailability.current);
         await customs.generation!.close();
         expect(await leftover.exists(), isTrue);
@@ -259,10 +233,7 @@ void main() {
         expect(await process.exitCode, 0, reason: await errors);
       }
       await _install(store, c);
-      final factory = await store.resolve(
-        c.plan.maps['factory']!,
-        bundled: false,
-      );
+      final factory = await store.resolve(c.plan.maps['factory']!);
       expect(factory.availability, RuntimeArtworkAvailability.current);
       await factory.generation!.close();
       expect(await leftover.exists(), isFalse);
