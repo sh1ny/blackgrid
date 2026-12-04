@@ -403,7 +403,13 @@ void _giveFloorBandHeights(
   }
 }
 
-Future<Directory> materializeFullRaw(Directory raw) async {
+/// Materializes the complete synthetic source closure for the calibration.
+///
+/// Omitting [calibration] uses the full reviewed fixture inventory.
+Future<Directory> materializeFullRaw(
+  Directory raw, {
+  Map<String, dynamic>? calibration,
+}) async {
   await raw.create();
   final sources = <Map<String, Object?>>[];
   final createdParents = <String>{};
@@ -422,13 +428,17 @@ Future<Directory> materializeFullRaw(Directory raw) async {
     });
   }
 
-  final locals = [
-    for (final key in supportedMapSources.values) calibrationFor(key),
-  ];
-  await put(
-    'calibration.json',
-    utf8.encode(canonicalJson({'schemaVersion': 1, 'maps': locals})),
-  );
+  final frozenCalibration =
+      calibration ??
+      {
+        'schemaVersion': 1,
+        'maps': [
+          for (final key in supportedMapSources.values) calibrationFor(key),
+        ],
+      };
+  final locals = (frozenCalibration['maps'] as List)
+      .cast<Map<String, Object?>>();
+  await put('calibration.json', utf8.encode(canonicalJson(frozenCalibration)));
   final metadata = [];
   final mapData = <String, Object?>{};
   final solid = png(256, 256), empty = png(256, 256, empty: true);
