@@ -1,0 +1,6 @@
+regex:^assets/maps/versions/[0-9a-f]{64}/artwork/
+regex:^assets/maps/versions/[0-9a-f]{64}/evidence/.+\.(svg|png)$
+regex:^docs/screenshots/map\.png$
+regex:^docs/vision/mapscreen\.png$
+regex:^docs/qualification/m3/[^/]+\.png$
+regex:^\.impeccable/review/current/(0[1-8]-map-[^/]+|17-map-narrow-960)\.png$
