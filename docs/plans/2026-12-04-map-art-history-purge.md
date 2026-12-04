@@ -6,7 +6,7 @@
 - Runs it: the owner. This document plans the purge; it does not run it. Nothing here has been rewritten or force-pushed.
 - Companion files, in `docs/plans/2026-12-04-map-art-history-purge/`:
   - `paths-to-purge.txt`: the path rules, in the format `git filter-repo --paths-from-file` reads.
-  - `art-blob-ids.txt`: the 1,325 blob IDs those rules match. The checks in step 6 use it.
+  - `art-blob-ids.txt`: the 1,325 blob IDs those rules match. The checks in section 6 use it.
 
 Since #187 (`3fe368b9`), `main` and new releases carry no map art. Every older commit, every branch and all 11 release tags still do. The purge rewrites history so that no reachable commit contains a map tile, a map source SVG or a screenshot of map art. Everything else stays byte for byte.
 
@@ -74,7 +74,7 @@ git rev-list --objects --all \
 diff ../purge-blobs.txt ../art-blob-ids.txt && echo "blob list unchanged"
 ```
 
-`git log --raw` misses blobs that only a merge resolution introduced. Against `git rev-list --objects --all`, the pair list missed three blobs, all text files (`map_scene_test.dart`, a spec and `architecture.md`). No art is lost that way, and the check in step 6 uses `rev-list`, which sees everything.
+`git log --raw` misses blobs that only a merge resolution introduced. Against `git rev-list --objects --all`, the pair list missed three blobs, all text files (`map_scene_test.dart`, a spec and `architecture.md`). No art is lost that way, and check 1 in section 6 uses `rev-list`, which sees everything.
 
 How the rules were checked:
 
@@ -106,20 +106,30 @@ tr -d '\r' < "$PLAN/art-blob-ids.txt" > /f/Temp/targrid-purge/art-blob-ids.txt
 git clone --mirror https://github.com/sh1ny/targrid.git targrid.git
 cd targrid.git
 git count-objects -vH > ../size-before.txt
+# Snapshot each tag's tree without the purged paths, for check 3 in section 6.
+sed -n 's/^regex://p' ../paths-to-purge.txt > ../purge.re
+# Same rules, anchored after the tab that precedes each path in the ls-tree lines below.
+sed 's/^\^/\t/' ../purge.re > ../purge-tab.re
+mkdir -p ../trees
+for t in $(git tag); do
+  git ls-tree -r --format='%(objectmode) %(objectname)%x09%(path)' "$t^{commit}" \
+    | grep -v -E -f ../purge-tab.re > "../trees/$t.before"
+  git rev-list --count "$t" > "../trees/$t.count-before"
+done
 git filter-repo --sensitive-data-removal \
   --invert-paths --paths-from-file ../paths-to-purge.txt \
   --prune-empty never --prune-degenerate never
 ```
 
 - `--sensitive-data-removal` is the mode GitHub's guide asks for. It writes `.git/filter-repo/changed-refs` and prints a "First Changed Commit(s)" note, which a GitHub Support request needs (section 4).
-- `--prune-empty never` and `--prune-degenerate never` keep every commit, so the step 6 checks can compare commit counts and trees exactly. **Q1**: keep them, or let filter-repo drop the commits that only added art?
+- `--prune-empty never` and `--prune-degenerate never` keep every commit, so the section 6 checks can compare commit counts and trees exactly. **Q1**: keep them, or let filter-repo drop the commits that only added art?
 - The rewrite also rewrites abbreviated commit IDs inside commit messages. Commit IDs written in files (ADRs, evidence, the CHANGELOG) are not rewritten and will point at commits that no longer exist. That is expected.
 - 128 squash-merge commits signed by GitHub lose their signatures, so they no longer show "Verified". The 11 tags are annotated but unsigned, and keep their tagger and message.
 
-Before pushing, run the step 6 checks inside this clone, then push:
+Before pushing, run the section 6 checks inside this clone, then push:
 
 ```bash
-git remote -v || true   # if origin is gone, run: git remote add origin https://github.com/sh1ny/targrid.git
+git remote get-url origin || git remote add origin https://github.com/sh1ny/targrid.git
 git push --force --mirror origin
 ```
 
@@ -183,7 +193,7 @@ Measured with KintsugiBot's read access on 2026-12-04:
   gh workflow enable release.yml -R sh1ny/targrid
   ```
 
-  The push to `main` starts `ci.yml` on the new `main`. That run is one of the checks in step 6.
+  The push to `main` starts `ci.yml` on the new `main`. That run is one of the checks in section 6.
 
 **Tags and releases.** All 11 tags (`v0.1.0`, `v0.4.0`, `v0.5.0`, `v0.6.0-beta.1`, `v0.6.0`, `v0.7.0`, `v0.8.0`, `v0.8.5`, `v0.9.0`, `v0.10.0`, `v0.11.0`) point at commits from before #187, so every tag is rewritten. The force push moves each tag name to its new commit. For the 8 GitHub Releases:
 
@@ -217,39 +227,30 @@ F:/Dev/Orca/Workspace/blackgrid/release-0-11-0           0f06c019 [release/v0.11
 F:/Dev/Orca/Workspace/blackgrid/unbundle-map-art         11772946 [feat/unbundle-map-art]
 ```
 
-They share one object store, which also holds refs that only local tools use (`refs/t3/*` checkpoints, `refs/orca/*`, a `backup/` branch). Any of those refs keeps the old art reachable on this PC. After the push:
+They share one object store, which also holds refs that only local tools use (`refs/t3/*` checkpoints, `refs/orca/*`, a `backup/` branch). Any of those refs keeps the old art reachable on this PC. Items 1 and 2 come before the backup; items 3 and 4 come after the push.
 
-1. Make sure nothing local is unpushed. On 2026-12-04, four local branches had commits that aren't on GitHub: `backup/main-before-fir-cleanup-fa3eaf2` (1), `bugfix/keep-panel-labels-on-one-line` (6), `docs/contributor-files` (3) and `test/m0-reference-qualification` (2). **Q6**: keep any of them? To keep one, export it with `git format-patch` before step 3.
-2. Close the Orca worktrees (`orca` or `git worktree remove <path>`). Their branches are merged.
+1. Make sure nothing local is unpushed. On 2026-12-04, four local branches had commits that aren't on GitHub: `backup/main-before-fir-cleanup-fa3eaf2` (1), `bugfix/keep-panel-labels-on-one-line` (6), `docs/contributor-files` (3) and `test/m0-reference-qualification` (2). **Q6**: keep any of them? To keep one, export it with `git format-patch` before the backup in section 3.
+2. Close the Orca worktrees (`orca` or `git worktree remove <path>`) before the backup, as the freeze in section 7 requires. Their branches are merged.
 3. Rename `F:\Dev\Dart\blackgrid` to `F:\Dev\Dart\blackgrid-pre-purge`, clone fresh into `F:\Dev\Dart\blackgrid`, and re-apply any saved patches.
-4. Once step 6 passes, delete `blackgrid-pre-purge` and `F:\Temp\targrid-purge`. The bundle from step 3 is the only copy of the old history to keep.
+4. Once the section 6 checks pass, delete `blackgrid-pre-purge` and `F:\Temp\targrid-purge`. The bundle from section 3 is the only copy of the old history to keep.
 
 Other agents' and tools' refs (`refs/t3/*`, `refs/orca/*`) are dropped by the re-clone. **Q7**: is that fine, or do those tools need something kept?
 
 ## 6. Checks that prove it worked
 
-Before running filter-repo, inside `targrid.git`, record each tag's tree without the purged paths:
+Section 2 records each tag's tree in `../trees/` before the rewrite. Check 3 is only valid if that snapshot was taken before `git filter-repo` ran.
+
+After filter-repo, and before pushing, inside `targrid.git`. filter-repo also rewrote the local copies of the `refs/pull/*` refs, so these checks cover every ref:
 
 ```bash
-sed -n 's/^regex://p' ../paths-to-purge.txt > ../purge.re
-mkdir -p ../trees
-for t in $(git tag); do
-  git ls-tree -r --format='%(path) %(objectmode) %(objectname)' "$t^{commit}" \
-    | grep -v -E -f ../purge.re > "../trees/$t.before"
-  git rev-list --count "$t" > "../trees/$t.count-before"
-done
-```
-
-After filter-repo, and before pushing:
-
-```bash
-# 1. No art path in any reachable commit (expect no output).
-git log --all --format= --name-only | grep -E -f ../purge.re | sort -u
-# 2. No art blob reachable under any name (expect 0).
+# 1. No art path in any reachable tree, merges included (expect no output).
+git rev-list --objects --all | cut -s -d' ' -f2- | grep -E -f ../purge.re | sort -u
+# 2. No listed art blob reachable under any name (expect 0). The list misses
+#    blobs that only a merge resolution added; check 1 covers those by path.
 git rev-list --objects --all | cut -d' ' -f1 | grep -c -x -F -f ../art-blob-ids.txt
 # 3. Every tag keeps every other file byte for byte, and the same number of commits.
 for t in $(git tag); do
-  git ls-tree -r --format='%(path) %(objectmode) %(objectname)' "$t^{commit}" | diff -q - "../trees/$t.before" >/dev/null \
+  git ls-tree -r --format='%(objectmode) %(objectname)%x09%(path)' "$t^{commit}" | diff -q - "../trees/$t.before" >/dev/null \
     && [ "$(git rev-list --count "$t")" = "$(cat "../trees/$t.count-before")" ] \
     && echo "ok $t" || echo "FAIL $t"
 done
@@ -262,7 +263,16 @@ The pack is 81.67 MiB before. Removing 55.5 MiB of packed art should leave about
 
 After the push:
 
-5. **Fresh clone.** In a new folder, `git clone --mirror https://github.com/sh1ny/targrid.git` and repeat checks 1, 2 and 4 against GitHub's copy. GitHub's repository size on the repo page or `gh api repos/sh1ny/targrid --jq .size` (81,107 KB before) updates only after GitHub's own cleanup, so it may lag.
+5. **Branches and tags on GitHub.** Fetch only branches and tags into a new empty repository, then repeat checks 1, 2 and 4 there. A `--mirror` clone would also fetch the 128 `refs/pull/*` refs, which still hold the old commits (section 4), so checks 1 and 2 would fail even after a correct purge.
+
+   ```bash
+   cd /f/Temp/targrid-purge
+   git init --bare verify.git && cd verify.git
+   git fetch https://github.com/sh1ny/targrid.git '+refs/heads/*:refs/heads/*' '+refs/tags/*:refs/tags/*'
+   ```
+
+   GitHub's repository size on the repo page or `gh api repos/sh1ny/targrid --jq .size` (81,107 KB before) updates only after GitHub's own cleanup, so it may lag.
+   - **All refs, a separate gate.** Checks 1 and 2 on a fresh `git clone --mirror` pass only once GitHub has dropped the old PR refs, after a Support cleanup or a recreated repository. Until then, old PR pages still show the art. Whether the M12 exit criterion needs this gate is part of **Q5**.
 6. **Main CI.** The push to `main` starts `ci.yml`, which builds the Release bundle, runs `bundle:check` and `maps:check` from the pinned source cache, and runs the tests. It must pass. Recent runs on `main` took about 55 minutes.
 7. **Release tags.** No tag can rebuild as it was. All 11 tags predate #187, so their `pubspec.yaml` lists `artwork/` folders as Flutter assets, and with those folders gone `flutter build` stops. Check 3 is the real guarantee: each rewritten tag holds exactly the files it had, minus the art. No other byte changed, so every tag still builds the same as before except for the map art it used to bundle. **Q8**: is check 3 plus a green `main` CI enough for "release tags still build"? Two other options:
    - check out `v0.11.0`, add a commit with the #187 pubspec asset list, and run `mise run build:release` on a scratch branch, never pushed as a tag;
@@ -299,7 +309,7 @@ Freeze from the backup to the end of the local re-clone:
 - **Q2**: where do the backup bundle and the release-asset copies live, off GitHub?
 - **Q3**: which branch protection or rulesets exist (KintsugiBot can't see them), and which must be paused for the force push?
 - **Q4**: what happens to the uploaded release zips and installers, which still contain the art?
-- **Q5**: ask GitHub Support to remove cached views and PR references, knowing they may decline for non-credential data? Or recreate the repository?
+- **Q5**: ask GitHub Support to remove cached views and PR references, knowing they may decline for non-credential data? Or recreate the repository? And does "gone from git history" in the M12 exit criterion cover the old PR refs, or only branches and tags?
 - **Q6**: keep any of the four local branches with unpushed commits?
 - **Q7**: can the re-clone drop the local `refs/t3/*` and `refs/orca/*` refs?
 - **Q8**: is "each tag holds the same files minus the art" plus a green `main` CI enough for "release tags still build"?
