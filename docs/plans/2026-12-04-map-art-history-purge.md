@@ -10,7 +10,7 @@
 
 Since #187 (`3fe368b9`), `main` and new releases carry no map art. Every older commit, every branch and all 11 release tags still do. The purge rewrites history so that no reachable commit contains a map tile, a map source SVG or a screenshot of map art. Everything else stays byte for byte.
 
-Questions for the owner are marked **Q1** to **Q9**. Section 8 lists them together.
+The owner's answers to questions **Q1** to **Q9** are in section 8 and in the steps they affect.
 
 ## 1. What gets removed
 
@@ -122,7 +122,7 @@ git filter-repo --sensitive-data-removal \
 ```
 
 - `--sensitive-data-removal` is the mode GitHub's guide asks for. It writes `filter-repo/changed-refs` inside the Git directory (in this bare mirror, `targrid.git/filter-repo/changed-refs`; `git rev-parse --git-path filter-repo/changed-refs` prints it) and prints a "First Changed Commit(s)" note, which a GitHub Support request needs (section 4).
-- `--prune-empty never` and `--prune-degenerate never` keep every commit, so the section 6 checks can compare commit counts and trees exactly. **Q1**: keep them, or let filter-repo drop the commits that only added art?
+- `--prune-empty never` and `--prune-degenerate never` keep every commit, so the section 6 checks can compare commit counts and trees exactly. The owner chose to keep the art-only commits as empty commits (Q1).
 - The rewrite also rewrites abbreviated commit IDs inside commit messages. Commit IDs written in files (ADRs, evidence, the CHANGELOG) are not rewritten and will point at commits that no longer exist. That is expected.
 - 128 squash-merge commits signed by GitHub lose their signatures, so they no longer show "Verified". The 11 tags are annotated but unsigned, and keep their tagger and message.
 
@@ -148,15 +148,15 @@ sha256sum targrid-pre-purge-2026-12-04.bundle > targrid-pre-purge-2026-12-04.bun
 git -C backup.git for-each-ref --format='%(objectname) %(refname)' > refs-before.txt
 ```
 
-Also download the release assets, because section 4 may change them:
+Also download the release assets into the backup folder, because the owner deletes them from GitHub later (section 4):
 
 ```bash
 for t in v0.6.0-beta.1 v0.6.0 v0.7.0 v0.8.0 v0.8.5 v0.9.0 v0.10.0 v0.11.0; do
-  gh release download "$t" -R sh1ny/targrid -D "release-assets/$t"
+  gh release download "$t" -R sh1ny/targrid -D "/e/Backups/targrid/release-assets/$t"
 done
 ```
 
-Store the bundle, its `.sha256`, `refs-before.txt` and `release-assets/` in two places that are not GitHub and not `F:\Temp`. **Q2**: where? A folder on another drive, plus an offline or external copy, is enough. Remember that the bundle contains the art, so keep it private.
+Copy the bundle, its `.sha256` and `refs-before.txt` to `E:\Backups\targrid`, on the local HDD (Q2). The patches from section 5 and the release assets are already there. The bundle contains the art, so keep the folder private.
 
 Verify the backup before going further:
 
@@ -184,7 +184,7 @@ Measured with KintsugiBot's read access on 2026-12-04:
 
 - **Open PRs: none.** Keep it that way until the push is done (section 7).
 - **Forks: none.** If one appears before the purge, its owner gets the section 5 note. GitHub can't purge a fork.
-- **Branch protection and rulesets:** the API showed no ruleset and no protection on `main`. KintsugiBot isn't an admin, so it may not see them. **Q3**: check under Settings → Rules and Settings → Branches. Note what is there, turn off anything that blocks force pushes to branches or tags, and turn it back on after the push.
+- **Branch protection and rulesets:** the API showed no ruleset and no protection on `main`. KintsugiBot isn't an admin, so it may not see them. The owner checks Settings → Rules and Settings → Branches, lifts anything that blocks force pushes to branches or tags before the push, and restores it after (Q3).
 - **Workflows:** pushing tags starts `release.yml` for each `v*` tag. Its preflight refuses tags that already have a release, so nothing would publish, but it makes 11 failed runs. Pause it first and restore it after:
 
   ```bash
@@ -200,7 +200,7 @@ Measured with KintsugiBot's read access on 2026-12-04:
 - The release stays published and attached to the tag name. Its title, notes and uploaded assets don't change.
 - "Source code (zip/tar.gz)" is generated from the tag, so it comes from the new commit and holds no art. Its bytes differ from before.
 - The notes link PR numbers (`#156`), which still work. Links to old commit IDs, in notes, the CHANGELOG or anywhere else, stop resolving once GitHub cleans up (see below).
-- **The uploaded assets still contain the art.** Each `*-windows-x64.zip` and `*-setup.exe` for v0.6.0-beta.1 through v0.11.0 bundles the map pack. A git purge does not touch them. **Q4**: leave them, delete those assets (keeping the release notes), or delete the old releases? Deleting the assets means anyone pinned to an old version can't download it again. v0.11.0 is the latest release, so its zip and installer still ship art until a release built after #187 replaces it.
+- **The uploaded assets still contain the art.** Each `*-windows-x64.zip` and `*-setup.exe` for v0.6.0-beta.1 through v0.11.0 bundles the map pack. A git purge does not touch them. Once the next release, built after #187, ships, the owner deletes the zip and setup.exe assets of v0.6.0-beta.1 through v0.11.0 and keeps the release notes (Q4). Copies are in `E:\Backups\targrid\release-assets` (section 3). After that, nobody can download those old versions from GitHub.
 
 **What a purge doesn't remove.** GitHub's guide to removing data from a repository says old commits stay reachable after a rewrite and force push:
 
@@ -208,7 +208,7 @@ Measured with KintsugiBot's read access on 2026-12-04:
 - Clones and forks keep the old history. GitHub can't reach them; only their owners can.
 - GitHub Support removes cached views and old PR references only for sensitive data, and the guide says they act only where "the risk can't be mitigated by rotating affected credentials". Map art under a missing redistribution right isn't a credential, so Support may decline. A request needs the owner and repository name, the number of affected PRs (inside `targrid.git`: `grep -c '^refs/pull/.*/head$' "$(git rev-parse --git-path filter-repo/changed-refs)"`), the "First Changed Commit(s)" from the filter-repo output, and the type of data and why it must go.
 
-**Q5**: after the push, should the owner ask GitHub Support to remove cached views and old PR references? If Support declines, the stronger option is to delete the GitHub repository and create it again from the purged mirror. That removes every old object, but also issues, PR history, releases and stars. This plan does not recommend that unless the owner wants it.
+The owner decided that clean branches and tags are enough (Q5). There is no GitHub Support request and no recreated repository, so the old PR refs and cached views stay.
 
 ## 5. Note for existing clones and forks
 
@@ -229,12 +229,19 @@ F:/Dev/Orca/Workspace/blackgrid/unbundle-map-art         11772946 [feat/unbundle
 
 They share one object store, which also holds refs that only local tools use (`refs/t3/*` checkpoints, `refs/orca/*`, a `backup/` branch). Any of those refs keeps the old art reachable on this PC. Items 1 and 2 come before the backup; items 3 and 4 come after the push.
 
-1. Make sure nothing local is unpushed. On 2026-12-04, four local branches had commits that aren't on GitHub: `backup/main-before-fir-cleanup-fa3eaf2` (1), `bugfix/keep-panel-labels-on-one-line` (6), `docs/contributor-files` (3) and `test/m0-reference-qualification` (2). **Q6**: keep any of them? To keep one, export it with `git format-patch` before the backup in section 3.
+1. Make sure nothing local is unpushed. On 2026-12-04, four local branches had commits that aren't on GitHub: `backup/main-before-fir-cleanup-fa3eaf2` (1), `bugfix/keep-panel-labels-on-one-line` (6), `docs/contributor-files` (3) and `test/m0-reference-qualification` (2). Export all four as patches into the backup folder before the backup in section 3 (Q6):
+
+   ```bash
+   cd /f/Dev/Dart/blackgrid
+   for b in backup/main-before-fir-cleanup-fa3eaf2 bugfix/keep-panel-labels-on-one-line docs/contributor-files test/m0-reference-qualification; do
+     git format-patch "$b" --not --remotes=origin -o "/e/Backups/targrid/patches/$b"
+   done
+   ```
 2. Close the Orca worktrees (`orca` or `git worktree remove <path>`) before the backup, as the freeze in section 7 requires. Their branches are merged.
 3. Rename `F:\Dev\Dart\blackgrid` to `F:\Dev\Dart\blackgrid-pre-purge`, clone fresh into `F:\Dev\Dart\blackgrid`, and re-apply any saved patches.
 4. Once the section 6 checks pass, delete `blackgrid-pre-purge` and `F:\Temp\targrid-purge`. The bundle from section 3 is the only copy of the old history to keep.
 
-Other agents' and tools' refs (`refs/t3/*`, `refs/orca/*`) are dropped by the re-clone. **Q7**: is that fine, or do those tools need something kept?
+The re-clone drops the local `refs/t3/*` and `refs/orca/*` refs (Q7).
 
 ## 6. Checks that prove it worked
 
@@ -272,11 +279,9 @@ After the push:
    ```
 
    GitHub's repository size on the repo page or `gh api repos/sh1ny/targrid --jq .size` (81,107 KB before) updates only after GitHub's own cleanup, so it may lag.
-   - **All refs, a separate gate.** Checks 1 and 2 on a fresh `git clone --mirror` pass only once GitHub has dropped the old PR refs, after a Support cleanup or a recreated repository. Until then, old PR pages still show the art. Whether the M12 exit criterion needs this gate is part of **Q5**.
+   - **All refs, for information only.** Checks 1 and 2 on a fresh `git clone --mirror` fail while GitHub keeps the old PR refs, and old PR pages still show the art. Per Q5 this is not an exit gate.
 6. **Main CI.** The push to `main` starts `ci.yml`, which builds the Release bundle, runs `bundle:check` and `maps:check` from the pinned source cache, and runs the tests. It must pass. Recent runs on `main` took about 55 minutes.
-7. **Release tags.** No tag can rebuild as it was. All 11 tags predate #187, so their `pubspec.yaml` lists `artwork/` folders as Flutter assets, and with those folders gone `flutter build` stops. Check 3 is the real guarantee: each rewritten tag holds exactly the files it had, minus the art. No other byte changed, so every tag still builds the same as before except for the map art it used to bundle. **Q8**: is check 3 plus a green `main` CI enough for "release tags still build"? Two other options:
-   - check out `v0.11.0`, add a commit with the #187 pubspec asset list, and run `mise run build:release` on a scratch branch, never pushed as a tag;
-   - run `mise run test` on the `v0.11.0` checkout and accept failures only in tests that load bundled map art.
+7. **Release tags.** No tag can rebuild as it was. All 11 tags predate #187, so their `pubspec.yaml` lists `artwork/` folders as Flutter assets, and with those folders gone `flutter build` stops. Check 3 is the real guarantee: each rewritten tag holds exactly the files it had, minus the art. No other byte changed, so every tag still builds the same as before except for the map art it used to bundle. Per Q8, "release tags still build" means check 3 passes and `main` CI is green.
 8. **First-run download.** The download fetches pinned files from tarkov.dev and tarkov.dev's own repositories on GitHub, not from this repository, so the purge can't break it. Confirm it anyway: with the game closed and a clean profile, build `main` after the purge, run first run, download maps, and check that all 13 maps draw. This is the owner's check, like the other M12 clean-profile check, and can be done in the same sitting.
 
 ## 7. Timing and freeze
@@ -299,18 +304,18 @@ Freeze from the backup to the end of the local re-clone:
 
 - No open PRs, and none opened. A PR opened from an old branch would bring the old commits back.
 - No Orca workers, Codex or other agents running on this repository. Close their worktrees first (section 5).
-- No scheduled or automatic jobs that push. The weekly dependency run (`auto-blackgrid-deps-run-*` branches) must not start. **Q9**: when does it run next, and how is it paused?
+- No scheduled or automatic jobs that push. Ormy pauses the "blackgrid deps" and "Dependency updates: weekly sweep" automations for the freeze and turns them back on afterwards (Q9).
 - No releases and no tag pushes besides the purge push.
 - After the freeze, every agent and machine works from a fresh clone.
 
-## 8. Questions for the owner
+## 8. Owner decisions (2026-12-04)
 
-- **Q1**: keep the art-only commits as empty commits (`--prune-empty never`, the plan's default), or drop them?
-- **Q2**: where do the backup bundle and the release-asset copies live, off GitHub?
-- **Q3**: which branch protection or rulesets exist (KintsugiBot can't see them), and which must be paused for the force push?
-- **Q4**: what happens to the uploaded release zips and installers, which still contain the art?
-- **Q5**: ask GitHub Support to remove cached views and PR references, knowing they may decline for non-credential data? Or recreate the repository? And does "gone from git history" in the M12 exit criterion cover the old PR refs, or only branches and tags?
-- **Q6**: keep any of the four local branches with unpushed commits?
-- **Q7**: can the re-clone drop the local `refs/t3/*` and `refs/orca/*` refs?
-- **Q8**: is "each tag holds the same files minus the art" plus a green `main` CI enough for "release tags still build"?
-- **Q9**: how is the weekly dependency job paused during the freeze?
+- **Q1**: keep art-only commits as empty commits (`--prune-empty never`, the plan's default).
+- **Q2**: the backup bundle and release-asset copies go to `E:\Backups\targrid`, on the local HDD.
+- **Q3**: the owner lifts any branch protection or rulesets before the force push and restores them after. KintsugiBot can't see them.
+- **Q4**: once the next release, built after #187, ships, delete the zip and setup.exe assets of v0.6.0-beta.1 through v0.11.0 and keep the release notes. Download copies to the backup folder first.
+- **Q5**: done means branches and tags are clean. No GitHub Support request and no recreated repository. The PR-refs check is for information only, not an exit gate.
+- **Q6**: export all four local branches with unpushed commits as patches (`git format-patch`) into the backup folder before the backup.
+- **Q7**: the re-clone drops the local `refs/t3/*` and `refs/orca/*` refs.
+- **Q8**: "release tags still build" means each rewritten tag holds the same files minus the art (check 3), plus a green `main` CI.
+- **Q9**: Ormy pauses the "blackgrid deps" and "Dependency updates: weekly sweep" automations for the freeze and turns them back on afterwards.
