@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' show Size;
 
 import 'package:targrid/application/app_services.dart';
 import 'package:targrid/application/catalog_controller.dart';
@@ -9,17 +10,21 @@ import 'package:targrid/application/live_map_data_controller.dart';
 import 'package:targrid/application/progress_authority.dart';
 import 'package:targrid/application/map_controller.dart';
 import 'package:targrid/data/database.dart';
+import 'package:targrid/data/live_map_cache.dart';
 import 'package:targrid/domain/catalog.dart';
 import 'package:targrid/data/raid_panel_ocr.dart';
 import 'package:targrid/domain/map_coordinates.dart';
 import 'package:targrid/domain/raid_panel_text_parser.dart';
 import 'package:targrid/maps/prepared_map.dart';
+import 'package:targrid/maps/live_map_snapshot.dart';
 import 'package:targrid/maps/native_map_scene.dart';
 import 'package:targrid/maps/prepared_map_loader.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:vector_graphics_compiler/vector_graphics_compiler.dart'
+    as compiler;
 
 import '../fixtures/m1/catalog/fixture.dart';
 import 'support/fake_progress_access.dart' show progressPublished;
@@ -227,20 +232,23 @@ class _FixtureRaidPanelOcr extends RaidPanelOcr {
       );
 }
 
+Map<String, dynamic> _fixtureWoods() =>
+    minimalPreparedMap('woods')
+      ..['markers'] = [
+        {
+          'id': 'woods-exit',
+          'name': 'Fixture exit',
+          'category': 'extracts',
+          'filterKey': 'PmcExtracts',
+          'position': {'x': 1, 'z': 2},
+          'details': <String, Object?>{},
+          'source': {'mapId': 'woods'},
+          'outline': <Object?>[],
+        },
+      ];
+
 MapController _fixtureMapController() {
-  final woods = minimalPreparedMap('woods')
-    ..['markers'] = [
-      {
-        'id': 'woods-exit',
-        'name': 'Fixture exit',
-        'category': 'extracts',
-        'filterKey': 'PmcExtracts',
-        'position': {'x': 1, 'z': 2},
-        'details': <String, Object?>{},
-        'source': {'mapId': 'woods'},
-        'outline': <Object?>[],
-      },
-    ];
+  final woods = _fixtureWoods();
   final loader = PreparedMapPackLoader(
     loadBytes: preparedPackBytes(preparedPackManifest(maps: [woods])),
   );
@@ -248,6 +256,133 @@ MapController _fixtureMapController() {
     loader: loader,
     resources: NativeMapResourceOwner(loader),
   );
+}
+
+Map<String, String> _markerSources(String exitName) => {
+  'maps': jsonEncode({
+    'data': {
+      'maps': {
+        'woods': {
+          'id': 'woods',
+          'normalizedName': 'woods',
+          'bosses': [],
+          'extracts': [
+            {
+              'id': 'pve-exit',
+              'name': exitName,
+              'position': {'x': 4, 'z': 5},
+            },
+          ],
+        },
+      },
+    },
+  }),
+  'tasks': '{"data":{"tasks":{},"questItems":{}}}',
+  for (final path in ['maps_en', 'tasks_en', 'traders', 'traders_en'])
+    path: '{"data":{}}',
+};
+
+class _MarkerRefreshRig {
+  _MarkerRefreshRig() {
+    final manifest = preparedPackManifest(maps: [_woods])
+      ..['artworkStorage'] = 'downloaded';
+    final loader = PreparedMapPackLoader(
+      loadBytes: preparedPackBytes(manifest),
+      loadLocalBytes: (_) async => ByteData.sublistView(
+        compiler.encodeSvg(
+          xml:
+              '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">'
+              '<rect width="32" height="32" fill="#336699"/></svg>',
+          debugName: 'downloaded-woods-fixture',
+          enableClippingOptimizer: false,
+          enableMaskingOptimizer: false,
+          enableOverdrawOptimizer: false,
+        ),
+      ),
+    );
+    maps = MapController(
+      loader: loader,
+      resources: NativeMapResourceOwner(loader),
+    )..updateViewport(const Size(320, 320));
+    final sources = _markerSources('Fresh PvE exit');
+    services = AppServices(
+      database: database,
+      clock: () => fixtureNow,
+      mapController: maps,
+      client: MockClient((request) async {
+        final segments = request.url.pathSegments;
+        if (request.url.host != 'json.tarkov.dev' || segments.first != 'pve') {
+          return http.Response('', 503);
+        }
+        final path = segments.last;
+        if (path == 'maps' && ++fetches == 1 && !await releaseFirst.future) {
+          return http.Response('', 503);
+        }
+        final body = sources[path];
+        return body == null ? http.Response('', 503) : http.Response(body, 200);
+      }),
+    );
+  }
+
+  final _woods = {..._fixtureWoods(), 'sourceKey': 'woods'};
+  final database = BlackgridDatabase(NativeDatabase.memory());
+  final releaseFirst = Completer<bool>();
+  late final AppServices services;
+  late final MapController maps;
+  int fetches = 0;
+
+  Future<void> seedCache() {
+    final sources = _markerSources('Cached PvE exit');
+    return LiveMapCacheStore(database: database).commit(
+      LiveMapSnapshot(
+        mode: GameMode.pve,
+        checkedAt: DateTime.utc(2020),
+        sources: [
+          for (final dataset in LiveMapSourceDataset.values)
+            LiveMapSourceBody(
+              dataset: dataset,
+              bytes: Uint8List.fromList(utf8.encode(sources[dataset.path]!)),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<LiveMapDataState> launch() async {
+    final mapData = services.mapData;
+    final admitted = Completer<LiveMapDataState>();
+    void observe() {
+      final state = mapData.state;
+      if (!admitted.isCompleted &&
+          state.mode == GameMode.pve &&
+          (state.refreshing || state.source == LiveMapDataSource.unavailable)) {
+        admitted.complete(state);
+      }
+    }
+
+    mapData.addListener(observe);
+    try {
+      await services.settings.save(
+        services.settings.settings.copyWith(
+          mode: GameMode.pve,
+          selectedMap: 'woods',
+        ),
+      );
+      await services.initialize();
+      return await admitted.future;
+    } finally {
+      mapData.removeListener(observe);
+    }
+  }
+
+  Future<bool> publishVerifiedWoods() => maps.replaceArtwork(
+    PreparedMap.fromJson(_woods, assetRoot: 'local-map-art/woods/verified/'),
+  );
+
+  Future<void> dispose() async {
+    if (!releaseFirst.isCompleted) releaseFirst.complete(false);
+    await services.dispose();
+  }
 }
 
 Map<String, List<PreparedMarker>> _markersWithExit(AppServices services) {
@@ -277,6 +412,8 @@ Map<String, List<PreparedMarker>> _markersWithExit(AppServices services) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late RefreshRig rig;
   late CatalogLog log;
   late AppServices services;
@@ -533,6 +670,62 @@ void main() {
     expect(services.mapData.state.failure, same(failure));
     expect(services.mapData.state.refreshing, isFalse);
     expect(net.requests, isEmpty);
+  });
+
+  test('first run without map artwork still refreshes marker data automatically and manually', () async {
+    await rig.dispose();
+    final markerRig = _MarkerRefreshRig();
+    addTearDown(markerRig.dispose);
+
+    final startup = await markerRig.launch();
+    final maps = markerRig.maps;
+    expect(maps.unavailable, isTrue);
+    expect(maps.scene, isNull);
+    expect(startup.source, LiveMapDataSource.bundled);
+    expect(startup.dataMode, GameMode.pvp);
+    expect(maps.activeMarkers.single.name, 'Fixture exit');
+
+    markerRig.releaseFirst.complete(true);
+    final services = markerRig.services;
+    await services.refreshMapData();
+    expect(markerRig.fetches, 1);
+    expect(services.mapData.state.source, LiveMapDataSource.refreshed);
+    expect(services.mapData.state.dataMode, GameMode.pve);
+    expect(maps.activeMarkers.single.name, 'Fresh PvE exit');
+
+    await services.refreshMapData();
+    expect(markerRig.fetches, 2);
+    expect(maps.unavailable, isTrue);
+    expect(maps.scene, isNull);
+  });
+
+  test('verified artwork makes the map available with cached markers for the same mode', () async {
+    await rig.dispose();
+    final markerRig = _MarkerRefreshRig();
+    addTearDown(markerRig.dispose);
+    await markerRig.seedCache();
+
+    final startup = await markerRig.launch();
+    final maps = markerRig.maps;
+    expect(maps.unavailable, isTrue);
+    expect(startup.source, LiveMapDataSource.cached);
+    expect(startup.checkedAt, DateTime.utc(2020));
+    expect(maps.activeMarkers.single.name, 'Cached PvE exit');
+
+    markerRig.releaseFirst.complete(false);
+    final services = markerRig.services;
+    await services.refreshMapData();
+    expect(services.mapData.state.failure, isNotNull);
+    expect(markerRig.fetches, 1);
+
+    expect(await markerRig.publishVerifiedWoods(), isTrue);
+    expect(maps.unavailable, isFalse);
+    expect(maps.scene?.map.id, 'woods');
+    expect(maps.activeMarkers.single.name, 'Cached PvE exit');
+    expect(services.mapData.state.mode, GameMode.pve);
+    expect(services.mapData.state.source, LiveMapDataSource.cached);
+    expect(services.mapData.state.refreshing, isFalse);
+    expect(markerRig.fetches, 1);
   });
 
   test(
