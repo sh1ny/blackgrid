@@ -1,4 +1,5 @@
 @Tags(['qualification'])
+@fullRebuildTimeout
 library;
 
 import 'dart:convert';

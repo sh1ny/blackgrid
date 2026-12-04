@@ -51,15 +51,26 @@ class _AdmittedStage {
 }
 
 Future<_AdmittedStage> _createAdmittedStage(Directory root) async {
-  final fixtures = await MapPreparationFixtures.create(root);
+  final baseContext = MapBuildContext.reviewedConfiguration();
+  final raw = await materializeFullRaw(
+    Directory('${root.path}/raw'),
+    calibration: baseContext.calibration,
+  );
+  final candidateBaseline = Directory('${root.path}/baseline');
+  await rebuildCandidate(
+    await FrozenInputs.open(raw),
+    candidateBaseline,
+    context: baseContext,
+    toolchain: fixtureToolchain,
+  );
   final packs = Directory('${root.path}/packs');
   final versions = Directory('${packs.path}/versions')
     ..createSync(recursive: true);
   final baselineId = _sha256(
-    await packFile(fixtures.first, 'manifest.json').readAsBytes(),
+    await packFile(candidateBaseline, 'manifest.json').readAsBytes(),
   );
   final baseline = Directory('${versions.path}/$baselineId');
-  await copyPack(fixtures.first, baseline);
+  await candidateBaseline.rename(baseline.path);
   await File('${packs.path}/active.json').writeAsString(
     canonicalJson({
       'schemaVersion': 1,
@@ -70,7 +81,6 @@ Future<_AdmittedStage> _createAdmittedStage(Directory root) async {
   final pubspec = File('${root.path}/pubspec.yaml');
   await pubspec.writeAsString(_pubspecText('old'));
 
-  final baseContext = MapBuildContext.reviewedConfiguration();
   final extraSources = <String, List<int>>{
     'terms/tarkov-dev-README.md': utf8.encode('Reviewed fixture README'),
     'terms/tarkov-dev-software-LICENSE.txt': utf8.encode(
@@ -83,7 +93,7 @@ Future<_AdmittedStage> _createAdmittedStage(Directory root) async {
   );
   for (final path in hashes.keys.toList()) {
     hashes[path] = _sha256(
-      extraSources[path] ?? await packFile(fixtures.raw, path).readAsBytes(),
+      extraSources[path] ?? await packFile(raw, path).readAsBytes(),
     );
   }
   final sourceLock =
@@ -99,7 +109,7 @@ Future<_AdmittedStage> _createAdmittedStage(Directory root) async {
       Uri.parse(entry.value): entry.key,
   };
   final metadata = jsonDecode(
-    await packFile(fixtures.raw, 'metadata/maps.json').readAsString(),
+    await packFile(raw, 'metadata/maps.json').readAsString(),
   ) as List;
   for (final rawLocal in context.calibration['maps'] as List) {
     final local = Map<String, Object?>.from(rawLocal as Map);
@@ -134,7 +144,7 @@ Future<_AdmittedStage> _createAdmittedStage(Directory root) async {
       }
     }
   }
-  final transport = _StageTransport(fixtures.raw, routes)
+  final transport = _StageTransport(raw, routes)
     ..overrides.addAll(extraSources);
   transport.changedTile = routes.entries
       .where(
@@ -467,7 +477,7 @@ class _BaselineChangeOperations implements MapPackPublicationOperations {
 }
 
 void main() {
-  group('validated staged-candidate publication', () {
+  group('staged-candidate publication', timeout: fullRebuildTimeout, () {
     late Directory fixtureRoot;
     late Directory temporary;
     late _AdmittedStage admitted;

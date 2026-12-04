@@ -4,14 +4,10 @@ library;
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:crypto/crypto.dart';
+import 'package:targrid/maps/live_map_normalizer.dart' show canonicalJson;
 import 'package:test/test.dart';
 
 import '../../tool/maps/pack.dart';
-
-import 'package:targrid/maps/live_map_normalizer.dart'
-    show canonicalJson, prepareMarkers;
-
 import '../support/map_preparation_fixtures.dart';
 
 const _assetBegin =
@@ -38,60 +34,24 @@ void main() {
   tearDown(() => temporary.delete(recursive: true));
 
   test('pendingConfigDoesNotContaminateBaseline', () async {
-    final fixtureRoot = await Directory('${temporary.path}/fixtures')
-        .create(recursive: true);
-    final fixtures = await MapPreparationFixtures.create(fixtureRoot);
-    final baseline = Directory('${temporary.path}/baseline');
-    await copyPack(fixtures.first, baseline);
+    final reviewed = MapBuildContext.reviewedConfiguration().calibration;
+    final maps = (reviewed['maps'] as List)
+        .cast<Map<String, dynamic>>()
+        .toList();
+    final iceIndex = maps.indexWhere((map) => map['id'] == 'icebreaker');
+    final ice = {...maps[iceIndex]};
+    final helipad = (ice['floors'] as List)
+        .cast<Map<String, dynamic>>()
+        .singleWhere((floor) => floor['id'] == 'Helipad');
+    // Keep a complete historical grid without inheriting the pending override.
+    maps[iceIndex] = ice
+      ..remove('markerFloorAssignments')
+      ..['floors'] = [
+        {...helipad, 'base': true},
+      ];
     const baselineNotice =
         'Frozen baseline notice, not pending configuration.\n';
-    await packFile(baseline, 'NOTICE.txt').writeAsString(baselineNotice);
-    final calibrationFile = packFile(baseline, 'evidence/calibration.json');
-    final calibration = jsonDecode(
-      await calibrationFile.readAsString(),
-    ) as Map<String, dynamic>;
-    final iceCalibration = (calibration['maps'] as List)
-        .cast<Map<String, dynamic>>()
-        .singleWhere((map) => map['id'] == 'icebreaker');
-    iceCalibration.remove('markerFloorAssignments');
-    final calibrationBytes = utf8.encode(canonicalJson(calibration));
-    await calibrationFile.writeAsBytes(calibrationBytes);
-
-    final sourceIndexFile = packFile(baseline, 'evidence/sources.json');
-    final sourceIndex = jsonDecode(
-      await sourceIndexFile.readAsString(),
-    ) as Map<String, dynamic>;
-    (sourceIndex['sources'] as List).cast<Map<String, dynamic>>().singleWhere(
-      (source) => source['path'] == 'calibration.json',
-    )['sha256'] = sha256
-        .convert(calibrationBytes)
-        .toString();
-    final sourceIndexBytes = utf8.encode(canonicalJson(sourceIndex));
-    await sourceIndexFile.writeAsBytes(sourceIndexBytes);
-
-    final manifest = await readManifest(baseline);
-    manifest['sourceGeneration'] = sha256.convert(sourceIndexBytes).toString();
-    final markerSnapshot = jsonDecode(
-      await packFile(baseline, 'evidence/markers/maps.json').readAsString(),
-    ) as Map<String, dynamic>;
-    final translations =
-        (jsonDecode(
-              await packFile(
-                baseline,
-                'evidence/markers/maps_en.json',
-              ).readAsString(),
-            ) as Map<String, dynamic>)['data']
-            as Map<String, dynamic>;
-    final iceMap = (manifest['maps'] as List)
-        .cast<Map<String, dynamic>>()
-        .singleWhere((map) => map['id'] == 'icebreaker');
-    iceMap.remove('markerFloorAssignments');
-    iceMap['markers'] = prepareMarkers(
-      markerSnapshot,
-      translations,
-      iceCalibration,
-    );
-    manifest['sourceLock'] = {
+    const sourceLock = {
       'vectorSourceRevision': 'frozen-baseline-revision',
       'vectorSourceUrl': 'https://example.invalid/frozen-baseline.svg',
       'vectorSourceBlob': 'frozen-baseline-blob',
@@ -99,7 +59,27 @@ void main() {
       'metadataBlob': 'frozen-baseline-metadata-blob',
       'primaryHashes': {'frozen-baseline-source': 'frozen-baseline-hash'},
     };
-    await saveManifest(baseline, manifest, refreshOutputs: true);
+    final context = MapBuildContext.reviewed(
+      calibration: {...reviewed, 'maps': maps},
+      sourceLock: sourceLock,
+      noticeBytes: utf8.encode(baselineNotice),
+    );
+    final raw = await materializeFullRaw(
+      Directory('${temporary.path}/raw'),
+      calibration: context.calibration,
+    );
+    final baseline = Directory('${temporary.path}/baseline');
+    await rebuildCandidate(
+      await FrozenInputs.open(raw),
+      baseline,
+      context: context,
+      toolchain: fixtureToolchain,
+    );
+    const calibrationPath = 'evidence/calibration.json';
+    final calibrationBytes = await packFile(
+      baseline,
+      calibrationPath,
+    ).readAsBytes();
 
     final packs = Directory('${temporary.path}/packs');
     await promoteCandidate(baseline, packs);
@@ -118,10 +98,7 @@ void main() {
       await packFile(active.directory, 'NOTICE.txt').readAsString(),
       baselineNotice,
     );
-    expect(
-      (await readManifest(active.directory))['sourceLock'],
-      manifest['sourceLock'],
-    );
+    expect((await readManifest(active.directory))['sourceLock'], sourceLock);
 
     const pubspecBefore =
         'name: compatibility\nflutter:\n  assets:\n'
@@ -143,20 +120,20 @@ void main() {
       await packFile(offlineGeneration.directory, 'NOTICE.txt').readAsString(),
       baselineNotice,
     );
-    expect(offlineGeneration.manifest['sourceLock'], manifest['sourceLock']);
+    expect(offlineGeneration.manifest['sourceLock'], sourceLock);
     expect(
       await packFile(
         offlineGeneration.directory,
-        'evidence/calibration.json',
-      ).readAsString(),
-      await packFile(baseline, 'evidence/calibration.json').readAsString(),
+        calibrationPath,
+      ).readAsBytes(),
+      calibrationBytes,
     );
 
     final replacements = Directory('${temporary.path}/six-source-replacements');
     for (final path in _metadataPaths) {
       final target = packFile(replacements, path);
       await target.parent.create(recursive: true);
-      await packFile(fixtures.raw, path).copy(target.path);
+      await packFile(raw, path).copy(target.path);
     }
     final markerFile = packFile(replacements, 'markers/maps.json');
     final renewalMarkerSnapshot =
@@ -191,12 +168,16 @@ void main() {
       await packFile(renewed, 'NOTICE.txt').readAsString(),
       baselineNotice,
     );
-    expect((await readManifest(renewed))['sourceLock'], manifest['sourceLock']);
+    expect((await readManifest(renewed))['sourceLock'], sourceLock);
     expect(
       (await readManifest(renewed))['sourceGeneration'],
       isNot(offlineGeneration.manifest['sourceGeneration']),
     );
-  });
+    expect(
+      await packFile(renewed, calibrationPath).readAsBytes(),
+      calibrationBytes,
+    );
+  }, timeout: fullRebuildTimeout);
 
   test('metadataPreservationRejectsDrift', () {
     final baseline = <String, dynamic>{
