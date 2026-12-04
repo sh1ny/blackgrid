@@ -77,7 +77,7 @@ Game logs remain read-only. The opt-in [screenshot cleanup](#screenshot-cleanup-
 | [tarkov.dev](https://tarkov.dev) | Items, prices, traders, quests, hideout, crafts and barters. Targrid downloads them at start and when you change game mode | Yes, for item advice |
 | Windows text recognition | Reads extract names from your O screenshots, on your PC | Built into Windows |
 
-Targrid downloads data and never uploads yours. There is no Targrid account, server or telemetry. Your settings, pins and history stay on your PC in `%LOCALAPPDATA%\Targrid\`. Your quest and hideout progress comes from your own game logs and what you enter in Settings, never from another service. The maps ship inside the app. [Data sources and credits](#data-sources-and-credits) says where they come from.
+Targrid downloads data and never uploads yours. There is no Targrid account, server or telemetry. Your settings, pins and history stay on your PC in `%LOCALAPPDATA%\Targrid\`. Your quest and hideout progress comes from your own game logs and what you enter in Settings, never from another service. To see a map on a new profile, choose **Download maps** on first run or use **Settings → Maps → Download maps** later. Targrid downloads map artwork from tarkov.dev and GitHub. A map opens offline if its installed artwork passes verification and is compatible with your version of Targrid. [Data sources and credits](#data-sources-and-credits) lists the artwork sources.
 
 ### Coming from Blackgrid
 
@@ -94,7 +94,7 @@ The rest of this page covers building and working on Targrid. Targrid is a Dart/
 ## Design choices
 
 - **Cautious keep/sell advice.** One pure-Dart [`DecisionEngine`](lib/domain/decision_engine.dart) picks the first answer that applies, in this order: Keep, Keep for later, Check / May Need, Flea, Trader, Price unavailable. It answers Check when the catalog or progress data is missing, when found-in-raid status is unknown, when a requirement is unresolved, or when the price quote is more than one hour old.
-- **Native map, no WebView.** All 13 maps render from a prepared pack in [`assets/maps/`](assets/maps/active.json). Preparation compiles SVG to `vector_graphics` ahead of time. The [scene](lib/maps/native_map_scene.dart) keeps decoded tiles and pictures in a 192 MiB LRU cache.
+- **Native map, no WebView.** All 13 maps render from downloaded artwork. The pack in [`assets/maps/`](assets/maps/active.json) contains the download plan and map metadata, not the artwork. Targrid compiles downloaded SVGs to `vector_graphics` before rendering them. The [scene](lib/maps/native_map_scene.dart) keeps decoded tiles and pictures in a 192 MiB LRU cache.
 - **Session data from files only.** [`SessionLogReader`](lib/data/session_log_reader.dart) reads the newest game log every 250 ms for the map and mode. [Screenshot file names](lib/domain/screenshot_filename.dart) give position and heading. A DLL ([`panel_ocr.cpp`](windows/ocr/panel_ocr.cpp)) reads saved extract panels with Windows `Windows.Media.Ocr`, and the app checks the DLL's hash before loading it.
 - **Progress from local files only.** [`ProgressAuthority`](lib/application/progress_authority.dart) gives the decision engine the effective mode's local progress: the game-log replay plus what you enter in Settings. Anything unrecorded counts as not started, so Keep stays on until you record it. Targrid makes no request to a progress service and stores no account token ([ADR-0046](docs/adr/0046-local-progress-is-the-only-progress-authority.md)).
 - **One local database.** A single Drift SQLite file ([`database.dart`](lib/data/database.dart)) holds settings, pins, item history and one catalog snapshot per mode. [`drift_schemas/`](drift_schemas/) records every schema version. If the file on disk has a newer version than the app knows, the app refuses to open it instead of resetting it.
@@ -548,7 +548,7 @@ The gates run on a GitHub-hosted `windows-2025` runner ([installed software](htt
 
 1. `mise run analyze`
 2. `mise run test`
-3. `mise run maps:check`, which reproduces the bundled map pack byte for byte
+3. `mise run maps:check`, which verifies the active map pack against a rebuild from its pinned sources
 4. `mise run build:release`, from a checkout with full history, including the offline bundle check
 5. `mise run ci:qualification`, the qualification tests against that bundle
 6. `mise run package:release`, which packages the ZIP and installer
