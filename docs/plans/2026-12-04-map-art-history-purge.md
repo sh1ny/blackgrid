@@ -121,7 +121,7 @@ git filter-repo --sensitive-data-removal \
   --prune-empty never --prune-degenerate never
 ```
 
-- `--sensitive-data-removal` is the mode GitHub's guide asks for. It writes `.git/filter-repo/changed-refs` and prints a "First Changed Commit(s)" note, which a GitHub Support request needs (section 4).
+- `--sensitive-data-removal` is the mode GitHub's guide asks for. It writes `filter-repo/changed-refs` inside the Git directory (in this bare mirror, `targrid.git/filter-repo/changed-refs`; `git rev-parse --git-path filter-repo/changed-refs` prints it) and prints a "First Changed Commit(s)" note, which a GitHub Support request needs (section 4).
 - `--prune-empty never` and `--prune-degenerate never` keep every commit, so the section 6 checks can compare commit counts and trees exactly. **Q1**: keep them, or let filter-repo drop the commits that only added art?
 - The rewrite also rewrites abbreviated commit IDs inside commit messages. Commit IDs written in files (ADRs, evidence, the CHANGELOG) are not rewritten and will point at commits that no longer exist. That is expected.
 - 128 squash-merge commits signed by GitHub lose their signatures, so they no longer show "Verified". The 11 tags are annotated but unsigned, and keep their tagger and message.
@@ -143,7 +143,7 @@ Take the backup from a fresh mirror clone, so it holds every branch, every tag a
 cd /f/Temp/targrid-purge
 git clone --mirror https://github.com/sh1ny/targrid.git backup.git
 git -C backup.git bundle create ../targrid-pre-purge-2026-12-04.bundle --all
-git bundle verify targrid-pre-purge-2026-12-04.bundle
+git -C backup.git bundle verify ../targrid-pre-purge-2026-12-04.bundle
 sha256sum targrid-pre-purge-2026-12-04.bundle > targrid-pre-purge-2026-12-04.bundle.sha256
 git -C backup.git for-each-ref --format='%(objectname) %(refname)' > refs-before.txt
 ```
@@ -206,7 +206,7 @@ Measured with KintsugiBot's read access on 2026-12-04:
 
 - The `refs/pull/*` refs for all 128 PRs are read-only and keep pointing at the old commits. Old commits stay visible through those PRs' Commits and Files tabs and through direct `/commit/<old id>` URLs ("cached views").
 - Clones and forks keep the old history. GitHub can't reach them; only their owners can.
-- GitHub Support removes cached views and old PR references only for sensitive data, and the guide says they act only where "the risk can't be mitigated by rotating affected credentials". Map art under a missing redistribution right isn't a credential, so Support may decline. A request needs the owner and repository name, the number of affected PRs (`grep -c '^refs/pull/.*/head$' .git/filter-repo/changed-refs`), the "First Changed Commit(s)" from the filter-repo output, and the type of data and why it must go.
+- GitHub Support removes cached views and old PR references only for sensitive data, and the guide says they act only where "the risk can't be mitigated by rotating affected credentials". Map art under a missing redistribution right isn't a credential, so Support may decline. A request needs the owner and repository name, the number of affected PRs (inside `targrid.git`: `grep -c '^refs/pull/.*/head$' "$(git rev-parse --git-path filter-repo/changed-refs)"`), the "First Changed Commit(s)" from the filter-repo output, and the type of data and why it must go.
 
 **Q5**: after the push, should the owner ask GitHub Support to remove cached views and old PR references? If Support declines, the stronger option is to delete the GitHub repository and create it again from the purged mirror. That removes every old object, but also issues, PR history, releases and stars. This plan does not recommend that unless the owner wants it.
 
@@ -263,7 +263,7 @@ The pack is 81.67 MiB before. Removing 55.5 MiB of packed art should leave about
 
 After the push:
 
-5. **Branches and tags on GitHub.** Fetch only branches and tags into a new empty repository, then repeat checks 1, 2 and 4 there. A `--mirror` clone would also fetch the 128 `refs/pull/*` refs, which still hold the old commits (section 4), so checks 1 and 2 would fail even after a correct purge.
+5. **Branches and tags on GitHub.** Fetch only branches and tags into a new empty repository, then repeat checks 1, 2 and 4 there, writing check 4 to `../size-github.txt` so the local `size-after.txt` stays the number recorded for the M12 close. A `--mirror` clone would also fetch the 128 `refs/pull/*` refs, which still hold the old commits (section 4), so checks 1 and 2 would fail even after a correct purge.
 
    ```bash
    cd /f/Temp/targrid-purge
