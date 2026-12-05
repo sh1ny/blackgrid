@@ -14,36 +14,13 @@ A change that names a GitHub issue resolves it through its PR: the PR descriptio
 - The desktop app needs no server and no account. Features use only the game's log files, the screenshot folder, the player's own input and public data from two hosts: tarkov.dev, and GitHub for the pinned map sources (M12) and the opt-in update check (M13).
 - No webview. Every screen is Flutter, and the Ember theme stays.
 
-## Now: M12 - maps on the player's PC
-
-Targrid stops shipping map art. On first run, one click downloads the pinned source files and prepares the same reviewed artwork on the player's PC. After that, the repo and releases carry no map art, and the art is removed from git history. Labs, Icebreaker and Labyrinth images download like the rest. Every download the app makes is pinned or capped and names its host. Placed before the UI work by the owner on 2026-12-01: the public repo and releases carry art with no redistribution right asserted, and the work sits in the map pipeline and CI, away from the app shell.
-
-**Exit criteria**:
-- Offline tests with a fake HTTP client prove the host allowlist, no redirects, the size caps, rejection of unpinned bytes or changed visible pixels, and that an interrupted download leaves the last good maps in use. (agent)
-- A release-mode test prepares every map from pinned fixtures. Original source bytes reproduce the committed pack hashes byte for byte; equivalent re-encoded PNG tiles reproduce the pinned canonical PNG output instead. (agent)
-- The catalog client refuses an oversized body and sends `If-None-Match`; a 304 keeps the stored data. (agent)
-- `bundle:check` fails on a bundle that contains any art file, and passes on the release bundle. (agent)
-- CI is green on main, and `maps:check` reproduces the pack from the cached pinned sources. (agent)
-- THIRD_PARTY_NOTICES and the README describe the downloaded art. (agent)
-- On a clean profile with the game closed, the owner runs the first-run download, sees the hosts named, and finds all 13 maps drawn as before, including Labs, Icebreaker and Labyrinth. (user)
-- The art is gone from git history and the checks in the purge plan pass. (user)
-
-**Changes** (in order):
-1. `harden-catalog-download` (S) - a body size cap and ETag revalidation on the catalog client, the same approach the live map data client already uses (ADR-0035). First, because the map download reuses the same rules.
-2. `add-runtime-map-art` (L) - the app side. A file-backed pack loader; a downloader with a host allowlist (tarkov.dev and GitHub), no redirects, and per-file and total size caps; exact SHA-256 file pins for original sources, with exact canonical pixel pins for re-encoded PNGs; the normalize and vector compile step the repo runs today, moved into the app and run in an isolate, with output hash checks; a source cache and generation store. Settings gets a Maps section. First run is one click that names the hosts and shows progress per map. A map is usable as soon as it is ready, and during an update the old map stays usable until the new one is complete. A release-mode test proves committed byte identity for original sources and pinned canonical output for re-encoded tiles. New ADR; amends ADR-0005, ADR-0033 and ADR-0035. Depends on 1.
-3. `unbundle-map-art` (M) - the repo and CI side. The pack format marks art as downloaded and keeps its hashes; the repo stops committing art and source copies; `maps:check`, `maps:rebuild` and `maps:artwork:refresh` fetch pinned sources into a hash-checked cache (an Actions cache on CI); `bundle:check` fails if a release contains art; THIRD_PARTY_NOTICES says the player downloads the art and releases don't bundle it. Amends ADR-0024, ADR-0025, ADR-0033 and ADR-0034. Depends on 2.
-
-Changes 2 and 3 ship in one release; no release goes out between them.
-
-**History purge** (run by the owner, not a Specwright change): after change 3 merges, remove the art from git history. It rewrites public history, so it needs a short plan first, written as a doc under `docs/plans/` once change 3 merges: a backup, a note for existing clones and forks, and a check that release tags still build. The owner reviews the plan and runs the purge.
-
-## Next: M13 - one frame
+## Now: M13 - one frame
 
 The whole app gets one frame, following the UI pass design the owner approved on 2026-12-01: a labelled rail on the left for every area, the area's views as tabs in the top bar, a right-hand inspector with tabs, and a status bar that says whether the screenshots folder is being watched. The answer strip becomes a card that appears when there is a current item and stays first on the Scanner. Ember stays; amber marks only the selection and the one primary action. Areas still to come show dimmed in the rail, so the frame doesn't change shape later.
 
-Confirm M13's draft exit criteria with the owner at the M12 close.
+Promoted to Now at the M12 close on 2026-12-05. The owner confirmed the exit criteria as written the same day and added change 2 from the weekly architecture review.
 
-**Exit criteria** (draft):
+**Exit criteria**:
 - Layout tests with the real fonts show the rail, top bar, inspector and status bar at 960 px and full width, with no overflow, in both Ember rooms. (agent)
 - Widget tests prove the answer card appears on Map only with a current item and stays first on the Scanner. (agent)
 - Every price and count in the player-facing text specs uses thousands separators; no input, picker or list uses the serif. (agent)
@@ -55,23 +32,20 @@ Confirm M13's draft exit criteria with the owner at the M12 close.
 
 **Changes** (in order):
 1. `refactor-settings-write-path` (S) - from old M13: give Settings one write path and put each section behind its own interface. Queue a second edit while a save is running instead of refusing it; update the refusal test in `test/application/app_services_test.dart`. The owner first chose this for `add-screenshot-cleanup` on 2026-11-21, but it did not land there; added again by the owner on 2026-11-28 from the weekly architecture review. First, because the new frame moves Settings into the rail and adds sections.
-2. `design-ui-pass-foundation` (S, docs) - DESIGN.md entries for the labelled rail, data table, answer card, guide card, raid clock, spot styles, command palette and empty states; amended X10 (answer strip) and X11 (top bar); a new ADR for the app frame.
-3. `fix-number-and-text-styles` (S) - thousands separators on every price and count, tabular figures, and the serif kept for titles only (not inputs, pickers or lists). Depends on 2.
-4. `redesign-app-shell` (M) - the labelled rail, area tabs, the labelled inspector toggle, the status bar items, and the answer card in place of the strip. Keys 1 to 5 and "," switch areas while Targrid has focus. Stats, Import and Settings move to the rail. Depends on 1 and 2.
-5. `add-empty-and-error-states` (S) - every empty, loading, error and offline state says what is going on and what to do, in the player's words; a map with no visible markers says why. Depends on 4.
-6. `redesign-map-inspector` (M) - Raid, Plan, Markers and Pins tabs; marker group chips and detail switches stay in the inspector (owner decision C2); quests show only this map's objectives. The Plan tab stays empty until M16. Depends on 4.
-7. `add-command-palette` (M) - Ctrl K searches items, quests, maps and commands; item rows carry the price and the verdict; ? opens the shortcuts sheet. Keys are set in Settings, including old M13's "jump to player" and "fit map" keys, and work only while Targrid has focus. Depends on 4.
-8. `add-update-check-and-whats-new` (M) - an opt-in daily check for a new release that never installs on its own, with its own switch in Settings and an ADR on what the request sends; a What's New dialog built from the release notes; Settings shows the real version. Depends on 4.
+2. `refactor-map-artwork-ownership` (M) - one pure module gives each map's exact output closure: the paths with their expected hashes, canonical substitutions included. The runtime plan, the candidate and receipt checks, the loader and the map pack tool's validator all use it; the tool imports the same module, and the Pillow pixel check stays independent. One artwork module owns resolved generations, their leases, reads in the local-map-art namespace and per-map availability, and publishes one status per map. `MapController` asks it instead of inferring `unavailable`, and the Settings Maps section reads it. Behaviour stays the same. From the weekly architecture review, chosen by the owner on 2026-12-05.
+3. `design-ui-pass-foundation` (S, docs) - DESIGN.md entries for the labelled rail, data table, answer card, guide card, raid clock, spot styles, command palette and empty states; amended X10 (answer strip) and X11 (top bar); a new ADR for the app frame.
+4. `fix-number-and-text-styles` (S) - thousands separators on every price and count, tabular figures, and the serif kept for titles only (not inputs, pickers or lists). Depends on 3.
+5. `redesign-app-shell` (M) - the labelled rail, area tabs, the labelled inspector toggle, the status bar items, and the answer card in place of the strip. Keys 1 to 5 and "," switch areas while Targrid has focus. Stats, Import and Settings move to the rail. Depends on 1, 2 and 3.
+6. `add-empty-and-error-states` (S) - every empty, loading, error and offline state says what is going on and what to do, in the player's words; a map with no visible markers says why. Depends on 2 and 5.
+7. `redesign-map-inspector` (M) - Raid, Plan, Markers and Pins tabs; marker group chips and detail switches stay in the inspector (owner decision C2); quests show only this map's objectives. The Plan tab stays empty until M16. Depends on 5.
+8. `add-command-palette` (M) - Ctrl K searches items, quests, maps and commands; item rows carry the price and the verdict; ? opens the shortcuts sheet. Keys are set in Settings, including old M13's "jump to player" and "fit map" keys, and work only while Targrid has focus. Depends on 5.
+9. `add-update-check-and-whats-new` (M) - an opt-in daily check for a new release that never installs on its own, with its own switch in Settings and an ADR on what the request sends; a What's New dialog built from the release notes; Settings shows the real version. Depends on 5.
 
-## Later
-
-The milestones below follow M13. See [Renumbering](#renumbering-on-2026-12-01) for the order the owner approved.
-
-Confirm the draft exit criteria for M14 to M16 when each becomes Next. From M17 on, draft them when the milestone becomes Next.
-
-### M14 - quests in the new frame
+## Next: M14 - quests in the new frame
 
 The Quests area answers "what can I do now, and where". A list comes first, the tree is the second view, and progress is the third. Quest rows carry trader portraits and quest pictures.
+
+Confirm M14's draft exit criteria with the owner at the M13 close.
 
 **Exit criteria** (draft):
 - Picture cache tests prove the host check per picture kind, the size cap, the shared backoff after a connection failure, and the cache budget. (agent)
@@ -81,11 +55,18 @@ The Quests area answers "what can I do now, and where". A list comes first, the 
 - The owner checks the list against the in-game quest list for at least two traders, and the suggestions make sense in play (moved from M11). (user)
 
 **Changes** (in order):
-1. `extend-picture-cache` (M) - trader portraits and quest pictures join the item icon cache under its rules: links only from the catalog, only from tarkov.dev's asset host, downloaded on first show. Adds one offline backoff shared by every picture download. Amends ADR-0022.
-2. `add-trader-portraits` (S) - trader monograms with a state ring everywhere, replaced by the cached portrait once it is there. Depends on 1.
-3. `add-quest-list-view` (M) - the List tab, moved here from M11's `add-quest-suggestions`: traders with their level and available count; Available now, Active, Locked and Done; grouping by map; the next-raid suggestion; lock reasons from M11's season 1 rules. Depends on 2 and M11's `add-quest-suggestions` and `add-progress-goals`.
-4. `redesign-quest-tree` (S) - clearer done, open and locked states, the selected path drawn stronger, a minimap, and the shared quest inspector. Depends on 2 and 3.
-5. `restyle-quest-progress` (S) - M11's progress view in the new frame's data table and progress bars. Depends on M13.
+1. `refactor-progress-reader` (M) - one module owns the mode source (`catalog.mode`, keeping ADR-0046 D1), the read loop and its ordering. It publishes raw and joined winners, facts and a catalog bundle for the current mode. `ProgressAuthority` becomes a view over it; Manual keeps its write validation. A task group stores the source rank by name instead of by enum ordinal, with a migration (ADR-0041). Two small fixes go in the same change: `QuestViewInput` moves out of `ui/`, and quest graph errors become typed instead of being matched on their message prefix. From the weekly architecture review, chosen by the owner on 2026-12-05.
+2. `extend-picture-cache` (M) - trader portraits and quest pictures join the item icon cache under its rules: links only from the catalog, only from tarkov.dev's asset host, downloaded on first show. Adds one offline backoff shared by every picture download. Amends ADR-0022.
+3. `add-trader-portraits` (S) - trader monograms with a state ring everywhere, replaced by the cached portrait once it is there. Depends on 2.
+4. `add-quest-list-view` (M) - the List tab, moved here from M11's `add-quest-suggestions`. Its first task group is a pure per-quest state projection that the list, the node menu and the inspector all render: the recorded state, its source, whether it can be edited, availability with the lock reason, and goal and loyalty summaries. The tab shows traders with their level and available count; Available now, Active, Locked and Done; grouping by map; the next-raid suggestion; lock reasons from M11's season 1 rules. Depends on 1, 3 and M11's `add-quest-suggestions` and `add-progress-goals`.
+5. `redesign-quest-tree` (S) - clearer done, open and locked states, the selected path drawn stronger, a minimap, and the shared quest inspector. Depends on 3 and 4.
+6. `restyle-quest-progress` (S) - M11's progress view in the new frame's data table and progress bars. Depends on M13.
+
+## Later
+
+The milestones below follow M14. See [Renumbering](#renumbering-on-2026-12-01) for the order the owner approved.
+
+Confirm the draft exit criteria for M15 and M16 with the owner when each becomes Now. From M17 on, draft them when the milestone becomes Next.
 
 ### M15 - scanning from screenshots
 
@@ -124,7 +105,7 @@ The map guides the player in a raid: a raid clock, distance and direction to any
 1. `add-raid-clock` (M) - a top-bar chip with a popover. In a raid: time left, end time, time in raid, the run-through mark and Tarkov time. Between raids: Tarkov time for both sides, the scav cooldown, the map's bosses and their chances, raid length, the armored train and the last raid. Time left is the map's raid length minus time in raid (ADR-0031). The train row ships later if no schedule source exists.
 2. `add-objective-glyphs-and-spot-styles` (M) - one glyph per objective type (go to, find, hand over, stash, mark, eliminate, use, extract), in Targrid's own icon set; quest spots drawn as exact, area, or one of several, with the count; floor choice uses the bottom of a zone's height band. Amends ADR-0023.
 3. `add-guide-to-target` (M) - distance, turn and height to any selected extract, transit, pin or quest marker, from the position, facing and height in the newest screenshot's file name; "turn around" near 180 degrees; the player marker drawn above all others; the card says how old the reading is and which screenshot it used. Extract lists show distances.
-4. `add-raid-plan` (L) - the player picks quests for this raid; Targrid orders the stops by distance, counting floors and height, lists what to bring, shows the next stop on the Raid tab, and lists quests ready to hand in after the raid. Plans are stored locally with progress; an ADR decides whether a plan is a progress event or its own table. Depends on 2, 3, M13 change 6 and M11's `add-quest-suggestions`.
+4. `add-raid-plan` (L) - the player picks quests for this raid; Targrid orders the stops by distance, counting floors and height, lists what to bring, shows the next stop on the Raid tab, and lists quests ready to hand in after the raid. Plans are stored locally with progress; an ADR decides whether a plan is a progress event or its own table. Depends on 2, 3, M13 change 7 and M11's `add-quest-suggestions`.
 5. `add-map-hover-hints` (S) - hovering a marker shows what it is, which quest, the distance and the floor before any click; one-of-several spots say "1 of 3". Depends on 2 and 3.
 6. `add-per-map-marker-preferences` (S) - from old M13: each map keeps its own marker filters and sizes, restored when it opens, with a reset; the player and quest markers get their own sizes. Lives in the inspector's Markers tab.
 7. `add-temporary-markers` (S) - from old M13: a few one-click markers that clear at raid end.
@@ -276,3 +257,18 @@ M6 moved the builds to CI: a pushed `v` tag publishes a GitHub Release with a zi
   - [x] Real-font layout tests show no overlap between tree nodes and edges at 960 px or full width. (agent)
   - [x] [CI on `main` at `3536e0d4`](https://github.com/sh1ny/targrid/actions/runs/46719268921/job/142899895204) passed analysis, the offline suite and qualification. (agent)
   - [x] The owner passed the in-game check for at least two traders: tree chains, recorded quest states, unlock paths, reward search, and goal and loyalty progress. The owner checks suggestions in M14, where the player first sees the list. (user, 2026-12-01)
+- M12 - maps on the player's PC - 2026-12-05. Targrid caps catalog downloads and revalidates them with ETags ([#184](https://github.com/sh1ny/targrid/pull/184)). It downloads the pinned map sources and prepares the artwork on the player's PC ([#186](https://github.com/sh1ny/targrid/pull/186)), and the repo and releases no longer carry map art ([#187](https://github.com/sh1ny/targrid/pull/187)). The README says the maps download on first run ([#203](https://github.com/sh1ny/targrid/pull/203)). Two fixes came out of the v0.12.0 release: marker data now loads before the artwork is installed ([#205](https://github.com/sh1ny/targrid/pull/205)), and the map compatibility qualification test no longer hits its timeout ([#208](https://github.com/sh1ny/targrid/pull/208)). The history purge was planned in [#188](https://github.com/sh1ny/targrid/pull/188).
+
+  The owner's first-run check passed on 2026-12-05 on v0.12.0: "All 13 maps draw, hosts named". The art was removed from git history the same day, following the [purge plan](../docs/plans/2026-12-04-map-art-history-purge.md). Clones made before the purge need a fresh clone ([#210](https://github.com/sh1ny/targrid/issues/210)).
+
+  **Exit criteria**:
+  - [x] Offline tests with a fake HTTP client prove the host allowlist, no redirects, the size caps, the rejection of unpinned bytes or changed visible pixels, and that an interrupted download leaves the last good maps in use. (agent)
+  - [x] A release-mode test prepares every map from pinned fixtures. Original source bytes reproduce the committed pack hashes byte for byte, and re-encoded PNG tiles reproduce the pinned canonical output. (agent)
+  - [x] The catalog client refuses an oversized body and sends `If-None-Match`; a 304 keeps the stored data. (agent)
+  - [x] `bundle:check` fails on a bundle that contains any art file and passes on the release bundle. (agent)
+  - [x] [CI on the rewritten `main` at `1eee717c`](https://github.com/sh1ny/targrid/actions/runs/47511146707) passed, and `maps:check` reproduces the pack from the cached pinned sources. (agent)
+  - [x] THIRD_PARTY_NOTICES and the README describe the downloaded art. (agent)
+  - [x] The owner ran the first-run download on v0.12.0: "All 13 maps draw, hosts named". (user, 2026-12-05)
+  - [x] The purge followed the plan. One push rewrote all 51 branches and tags. No art path or blob remains, every commit and tag keeps its old files minus the art, and the release tags were kept. A fresh clone dropped from about 82 MiB to 26 MiB, and CI is green on the rewritten `main`. The note for existing clones is pinned as [#210](https://github.com/sh1ny/targrid/issues/210). The old release zips and installers from v0.6.0-beta.1 to v0.11.0 were removed, and their release notes kept. (user, 2026-12-05)
+
+  Learned: with the artwork downloaded separately, data that waited for it broke. Marker data stayed unavailable until the artwork was installed, and the release candidate caught it ([#205](https://github.com/sh1ny/targrid/pull/205)). A fresh worktree also needs `maps:check` to fill the artwork cache before `release:prepare` passes ([#207](https://github.com/sh1ny/targrid/issues/207)).
