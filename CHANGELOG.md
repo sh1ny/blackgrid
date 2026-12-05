@@ -1,5 +1,19 @@
 # Targrid Changelog
 
+## v0.12.0 - 2026-12-05
+
+Targrid no longer ships with map artwork. On first run, click Download maps to get it from tarkov.dev and GitHub, or do it later under Settings → Maps. Targrid checks every map against pinned hashes. Once a map is ready, it opens offline. Map markers load and refresh before you download the artwork. Targrid caps catalog downloads and checks with the server before downloading data again. No known issues block this release.
+
+Added:
+- The Maps section in Settings shows download progress for each map, including Labs, Icebreaker and Labyrinth. (#186)
+
+Changed:
+- Windows releases carry the map download instructions and verification data, not the artwork itself. (#187)
+
+Fixed:
+- Oversized item data downloads no longer prevent Targrid from using the catalog it already has. (#184)
+- Targrid loads saved markers and checks for updates without waiting for map pictures. When a map finishes downloading, it uses the markers for your current mode without a restart. (#205)
+
 ## v0.11.0 - 2026-12-03
 
 This is the first release under the Targrid name. Targrid installs separately from Blackgrid and starts fresh; your old Blackgrid data stays in %LOCALAPPDATA%\Blackgrid. It adds quest planning: each trader's quests as a graph, search by quest or reward item, quest states you can set and undo, Kappa, Lightkeeper and trader loyalty progress, and quest updates read from the game logs.
